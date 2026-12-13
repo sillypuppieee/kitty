@@ -1,0 +1,5 @@
+{"schema":1,"event":"transaction_started","transaction":"fec36f484bb24c7fa49db91ad0a3e4ac","timestamp":1797178413.2436383}
+{"schema":1,"event":"package_mode","transaction":"fec36f484bb24c7fa49db91ad0a3e4ac","timestamp":1797178413.392804,"mode":"binary"}
+{"schema":1,"event":"resolution_started","transaction":"fec36f484bb24c7fa49db91ad0a3e4ac","timestamp":1797178413.4073172}
+{"schema":1,"event":"resolution_finished","transaction":"fec36f484bb24c7fa49db91ad0a3e4ac","timestamp":1797178413.6431687,"exit_status":1}
+{"schema":1,"event":"transaction_finished","transaction":"fec36f484bb24c7fa49db91ad0a3e4ac","timestamp":1797178413.646406,"exit_status":1,"error_type":null,"elapsed_seconds":0.40276714699939475}

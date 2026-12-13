@@ -1,0 +1,6 @@
+no-binary: no plan, exit 1
+source: ebuild, exit 0
+auto: binary, exit 0
+binary: binary, exit 0
+auto-mismatch: ebuild, exit 0
+binary-mismatch: no plan, exit 1

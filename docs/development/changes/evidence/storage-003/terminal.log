@@ -1,0 +1,9 @@
+7.3.8-debug.tar.gz: OK
+7.3.8-headers.tar.gz: OK
+7.3.8-identity.tar.gz: OK
+7.3.8-image.tar.gz: OK
+7.3.8-module-devel.tar.gz: OK
+7.3.8-modules.tar.gz: OK
+2563bf05f00e5cea302b: removed 4359 generated ELF objects
+574ab6169f36684d068e: removed 5756 generated ELF objects
+Available bytes: 13438791680 -> 19673690112

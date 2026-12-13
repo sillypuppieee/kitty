@@ -1,0 +1,25 @@
+--- a/init/Kconfig
++++ b/init/Kconfig
+@@ -1,4 +1,10 @@
+ # SPDX-License-Identifier: GPL-2.0-only
++config KITTY_BOOT_DIAGNOSTICS
++	bool "Kitty boot diagnostics"
++	help
++	  Log the running kernel release with a stable marker so serial boot
++	  tests and early boot reports can identify the downstream image.
++
+ config CC_VERSION_TEXT
+ 	string
+ 	default "$(CC_VERSION_TEXT)"
+--- a/init/main.c
++++ b/init/main.c
+@@ -1006,6 +1006,9 @@
+ 	boot_cpu_init();
+ 	page_address_init();
+ 	pr_notice("%s", linux_banner);
++	if (IS_ENABLED(CONFIG_KITTY_BOOT_DIAGNOSTICS))
++		pr_notice("Kitty boot diagnostics: release=%s\n",
++			  init_uts_ns.name.release);
+ 	setup_arch(&command_line);
+ 	mm_core_init_early();
+ 	/* Static keys and static calls are needed by LSMs */

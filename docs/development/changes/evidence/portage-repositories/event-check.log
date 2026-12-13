@@ -1,0 +1,3 @@
+plan: exit 0, approved overlay activations ['kitty-approved-fixture']
+install: exit 0, approved overlay activations ['kitty-approved-fixture']
+unmerge: exit 0, approved overlay activations []

@@ -1,0 +1,1 @@
+qemu-system-x86_64: -drive file=/home/lillie/Projects/kitty/logs/kernel/thinkpad-image-test-ny4_xxon/storage.raw,if=none,id=nvme,format=raw,snapshot=on: Could not open temporary file '/var/tmp/vl.CA40Z3': Read-only file system

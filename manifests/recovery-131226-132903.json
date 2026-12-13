@@ -1,0 +1,749 @@
+{
+    "project": "Kitty OS",
+    "operation": "bootstrap-recovery",
+    "timestamp": "131226-132903",
+    "repositories": {
+        "gentoo": {
+            "path": "upstream/gentoo",
+            "commit": "ed2bff5fa42317729f08c98b8b4925611f09e16c",
+            "expected_upstream": "https://github.com/gentoo/gentoo.git"
+        },
+        "portage": {
+            "path": "upstream/portage",
+            "commit": "d7b29f0a71bf3f61e34e64adfbf8695662c1dc8f",
+            "expected_upstream": "https://github.com/gentoo/portage.git"
+        },
+        "catalyst": {
+            "path": "upstream/catalyst",
+            "commit": "bb7c1e561527214141ae6baa6ccd6630d029c6a9",
+            "expected_upstream": "https://github.com/gentoo/catalyst.git"
+        },
+        "releng": {
+            "path": "upstream/releng",
+            "commit": "f6639c29cbe3b6915f05b3ee36d8516f4dd053af",
+            "expected_upstream": "https://github.com/gentoo/releng.git"
+        },
+        "yay": {
+            "path": "upstream/yay",
+            "commit": "959f0d527e34de63cfba5ff0ec4d6ad6976055c6",
+            "expected_upstream": "https://github.com/Jguer/yay.git"
+        },
+        "paru": {
+            "path": "upstream/paru",
+            "commit": "52aac03c165b25c82fa6ddac2c184cc0c71eb93b",
+            "expected_upstream": "https://github.com/Morganamilo/paru.git"
+        },
+        "openrc": {
+            "path": "upstream/openrc",
+            "commit": "2f5bc4e84c1abb8ed594a3d90ba4f37e5f55c1e6",
+            "expected_upstream": "https://github.com/OpenRC/openrc.git"
+        },
+        "linux-firmware": {
+            "path": "upstream/linux-firmware",
+            "commit": "7d1d3d659ed51dc821c846aefa2fff66e988dca2",
+            "expected_upstream": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git"
+        },
+        "kmod": {
+            "path": "upstream/kmod",
+            "commit": "5c4d70331009a8129931b116eca27d4d530704bc",
+            "expected_upstream": "https://github.com/kmod-project/kmod.git"
+        },
+        "musl": {
+            "path": "upstream/musl",
+            "commit": "7813e9119eb5fe681b6750b8a033a0490bca0941",
+            "expected_upstream": "https://git.musl-libc.org/git/musl"
+        },
+        "busybox": {
+            "path": "upstream/busybox",
+            "commit": "cbd1f58e998261938eea291f8eb8bcc1353c0821",
+            "expected_upstream": "https://git.busybox.net/busybox"
+        },
+        "elfutils": {
+            "path": "upstream/elfutils",
+            "commit": "8c77444115dd3907147e1297a8be4111f3078653",
+            "expected_upstream": "https://sourceware.org/git/elfutils.git"
+        },
+        "dbus": {
+            "path": "upstream/dbus",
+            "commit": "90b130b3d4405ab4749889d806ba8f33e1024917",
+            "expected_upstream": "https://gitlab.freedesktop.org/dbus/dbus.git"
+        },
+        "file": {
+            "path": "upstream/file",
+            "commit": "49a0cd3a08d4e565a6532adb38e871529b1c7f9c",
+            "expected_upstream": "https://github.com/file/file.git"
+        }
+    },
+    "existing_sources": {
+        "gentoo-stage3": [
+            {
+                "path": "releases/stage3/stage3-amd64-openrc-20261206T170153Z.tar.xz",
+                "size": 276766396,
+                "sha256": "96b41a94054de38082c7e39292c26d50a9854d130f472bc28b001646338009b5",
+                "verification": "local checksum recorded"
+            }
+        ],
+        "linux": [
+            {
+                "path": "sources/kernel/linux-7.3.8.tar.xz",
+                "size": 162697748,
+                "sha256": "92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec",
+                "verification": "local checksum recorded"
+            }
+        ],
+        "llvm": [
+            {
+                "path": "sources/toolchain/llvm/llvm-project-23.1.7.src.tar.xz",
+                "size": 179158188,
+                "sha256": "dad1251bcc0b96000c6dc68097b571b7de9794cb77c30c0adbd35d297de6923c",
+                "verification": "local checksum recorded"
+            }
+        ],
+        "rust": [
+            {
+                "path": "sources/toolchain/rust/rustc-1.100.1-src.tar.xz",
+                "size": 263344852,
+                "sha256": "0478d9d8c0e462dfc51bc277c77dab80de8f93d83a39ad8f258bf92e6678a5ad",
+                "verification": "local checksum recorded"
+            }
+        ],
+        "go": [
+            {
+                "path": "sources/toolchain/go/go1.27.5.src.tar.gz",
+                "size": 35216288,
+                "sha256": "72b8bac669666b1a72706f0703babf8936f316183afd4cdc479adb2a59b34779",
+                "verification": "local checksum recorded"
+            }
+        ],
+        "python": [
+            {
+                "path": "sources/toolchain/python/Python-3.15.3.tar.xz",
+                "size": 26246652,
+                "sha256": "56662f9aa410e0477977b21dcda5f81884e5e0083c915e7259d2f4ccde4fb1a8",
+                "verification": "local checksum recorded"
+            }
+        ]
+    },
+    "downloads": {
+        "gcc": {
+            "file": "sources/toolchain/gcc/gcc-16.2.0.tar.xz",
+            "url": null,
+            "size": 107200820,
+            "sha256": "e6738e29597f733270731aa90600f37ffdc045079dfc27ec7e8192cc81085c3e",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "gcc-signature": {
+            "file": "sources/toolchain/gcc/gcc-16.2.0.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/gcc/gcc-16.2.0/gcc-16.2.0.tar.xz.sig",
+            "size": 310,
+            "sha256": "43d73202dcede15d31001c6ba0d28723014ef57e4dc815631772daadbe23bcd2",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "binutils": {
+            "file": "sources/toolchain/binutils/binutils-2.47.tar.xz",
+            "url": null,
+            "size": 29034716,
+            "sha256": "154ab23b60070e8f27013c22977f1129425d67d1e8acd6e13010e617811e4cff",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "binutils-signature": {
+            "file": "sources/toolchain/binutils/binutils-2.47.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/binutils/binutils-2.47.tar.xz.sig",
+            "size": 833,
+            "sha256": "9fa42a8770ff1fdb3059a6d5c7b7030899acee58b343364bc42b6facfa35ce65",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "glibc": {
+            "file": "sources/toolchain/glibc/glibc-2.44.tar.xz",
+            "url": null,
+            "size": 20620544,
+            "sha256": "37f600f2bef3c5e8300147059568b2a2e40a7ad6ccc65ce942556d49429cc667",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "glibc-signature": {
+            "file": "sources/toolchain/glibc/glibc-2.44.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/glibc/glibc-2.44.tar.xz.sig",
+            "size": 870,
+            "sha256": "44aabe605a02a56959bab51b92d985945db66dbd0117debe3d741252b2133ec6",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "gmp": {
+            "file": "sources/toolchain/dependencies/gmp-6.3.0.tar.xz",
+            "url": null,
+            "size": 2094196,
+            "sha256": "a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "gmp-signature": {
+            "file": "sources/toolchain/dependencies/gmp-6.3.0.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/gmp/gmp-6.3.0.tar.xz.sig",
+            "size": 374,
+            "sha256": "94def8c1a731854de684689126046ec93589147abd4cd0025f12d741d323aa82",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "mpfr": {
+            "file": "sources/toolchain/dependencies/mpfr-4.2.2.tar.xz",
+            "url": null,
+            "size": 1505596,
+            "sha256": "b67ba0383ef7e8a8563734e2e889ef5ec3c3b898a01d00fa0a6869ad81c6ce01",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "mpfr-signature": {
+            "file": "sources/toolchain/dependencies/mpfr-4.2.2.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/mpfr/mpfr-4.2.2.tar.xz.sig",
+            "size": 119,
+            "sha256": "c63aa4c8a9e678b235e6bdeba3d79f0c0d35c355129ef478a5050655e636bfaa",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "mpc": {
+            "file": "sources/toolchain/dependencies/mpc-1.4.1.tar.xz",
+            "url": null,
+            "size": 531992,
+            "sha256": "91204cd32f164bd3b7c992d4a6a8ce6519511aadab30f78b6982d0bf8d73e931",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "mpc-signature": {
+            "file": "sources/toolchain/dependencies/mpc-1.4.1.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/mpc/mpc-1.4.1.tar.xz.sig",
+            "size": 119,
+            "sha256": "3752a19777570c8c23db295c0b36c447f013338815dc7aec9c38cb6403ddd5bd",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "make": {
+            "file": "sources/base/make-4.4.1.tar.gz",
+            "url": null,
+            "size": 2348200,
+            "sha256": "dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "make-signature": {
+            "file": "sources/base/make-4.4.1.tar.gz.sig",
+            "url": "https://ftp.fau.de/gnu/make/make-4.4.1.tar.gz.sig",
+            "size": 833,
+            "sha256": "b0085e6c3f9a7461e739786a8d28dec9aeb090335bb8818e42b497fdeb73b929",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "coreutils": {
+            "file": "sources/base/coreutils-9.12.tar.xz",
+            "url": null,
+            "size": 6704996,
+            "sha256": "a480198559733e9b3da999e90543ac6f888a2caa544d8d664c5a1f17e528e210",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "coreutils-signature": {
+            "file": "sources/base/coreutils-9.12.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/coreutils/coreutils-9.12.tar.xz.sig",
+            "size": 833,
+            "sha256": "e28e1ee5d29f88bd88bedf64bbbf033106eb28eb2efc9ffc4a0c3c92a80ac353",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "bash": {
+            "file": "sources/base/bash-5.3.tar.gz",
+            "url": null,
+            "size": 11355854,
+            "sha256": "0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "bash-signature": {
+            "file": "sources/base/bash-5.3.tar.gz.sig",
+            "url": "https://ftp.fau.de/gnu/bash/bash-5.3.tar.gz.sig",
+            "size": 95,
+            "sha256": "bd32023612c9554182393b10d9db909fc5e35e2f07b38e327ff65e500288a9ad",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "tar": {
+            "file": "sources/base/tar-1.35.tar.xz",
+            "url": "https://ftp.fau.de/gnu/tar/tar-1.35.tar.xz",
+            "size": 2317208,
+            "sha256": "4d62ff37342ec7aed748535323930c7cf94acf71c3591882b26a7ea50f3edc16",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "tar-signature": {
+            "file": "sources/base/tar-1.35.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/tar/tar-1.35.tar.xz.sig",
+            "size": 95,
+            "sha256": "c4932271b3c79e303cc0fa92b8345c04e236f35499a45b1c4e6793713c497298",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "grep": {
+            "file": "sources/base/grep-3.12.tar.xz",
+            "url": "https://ftp.fau.de/gnu/grep/grep-3.12.tar.xz",
+            "size": 1918448,
+            "sha256": "2649b27c0e90e632eadcd757be06c6e9a4f48d941de51e7c0f83ff76408a07b9",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "grep-signature": {
+            "file": "sources/base/grep-3.12.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/grep/grep-3.12.tar.xz.sig",
+            "size": 833,
+            "sha256": "62d4867d7cfff57a364b745866d798958a90286551fdf45d08df515fa8c79c25",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "sed": {
+            "file": "sources/base/sed-4.10.tar.xz",
+            "url": "https://ftp.fau.de/gnu/sed/sed-4.10.tar.xz",
+            "size": 1732800,
+            "sha256": "b8e72182b2ec96a3574e2998c47b7aaa64cc20ce000d8e9ac313cc07cecf28c7",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "sed-signature": {
+            "file": "sources/base/sed-4.10.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/sed/sed-4.10.tar.xz.sig",
+            "size": 833,
+            "sha256": "b43d0dae9cba8cc2adb268cc37e974d5811475ffd569d66c8963cfd5ae2e224e",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "gawk": {
+            "file": "sources/base/gawk-5.4.2.tar.xz",
+            "url": "https://ftp.fau.de/gnu/gawk/gawk-5.4.2.tar.xz",
+            "size": 3888524,
+            "sha256": "b95e4909533b5f988c6b5e5539b3b3ddf76e7d7df02ca2e5b5b7d6f62db78e6a",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "gawk-signature": {
+            "file": "sources/base/gawk-5.4.2.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/gawk/gawk-5.4.2.tar.xz.sig",
+            "size": 488,
+            "sha256": "9030992e721a3a053b731de17576bc475bcc81ad1e7129f4fe6cbec49b1f4b88",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "gzip": {
+            "file": "sources/base/gzip-1.15.tar.xz",
+            "url": "https://ftp.fau.de/gnu/gzip/gzip-1.15.tar.xz",
+            "size": 808900,
+            "sha256": "9aa0cc780dec156b8282844833b342ab7cb08c25d2cd9a1869cdd0df31deff48",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "gzip-signature": {
+            "file": "sources/base/gzip-1.15.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/gzip/gzip-1.15.tar.xz.sig",
+            "size": 833,
+            "sha256": "50ead97fe85a1101b1da9053bfceb159f701730ab5225b720633d7995dd1b0a3",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "bison": {
+            "file": "sources/base/bison-3.8.2.tar.xz",
+            "url": "https://ftp.fau.de/gnu/bison/bison-3.8.2.tar.xz",
+            "size": 2817324,
+            "sha256": "9bba0214ccf7f1079c5d59210045227bcf619519840ebfa80cd3849cff5a5bf2",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "bison-signature": {
+            "file": "sources/base/bison-3.8.2.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/bison/bison-3.8.2.tar.xz.sig",
+            "size": 195,
+            "sha256": "aeff6fd7d7d7cad905ba3bc5228a2ccb95500c0f51fb4483e229c47c7c50f835",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "m4": {
+            "file": "sources/base/m4-1.4.21.tar.xz",
+            "url": "https://ftp.fau.de/gnu/m4/m4-1.4.21.tar.xz",
+            "size": 2080016,
+            "sha256": "f25c6ab51548a73a75558742fb031e0625d6485fe5f9155949d6486a2408ab66",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "m4-signature": {
+            "file": "sources/base/m4-1.4.21.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/m4/m4-1.4.21.tar.xz.sig",
+            "size": 488,
+            "sha256": "e8c5fb8a54f98c9f9504423ce99279a4e4365e30010a67e13e099a3e8242b8f2",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "diffutils": {
+            "file": "sources/base/diffutils-3.12.tar.xz",
+            "url": "https://ftp.fau.de/gnu/diffutils/diffutils-3.12.tar.xz",
+            "size": 1938800,
+            "sha256": "7c8b7f9fc8609141fdea9cece85249d308624391ff61dedaf528fcb337727dfd",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "diffutils-signature": {
+            "file": "sources/base/diffutils-3.12.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/diffutils/diffutils-3.12.tar.xz.sig",
+            "size": 833,
+            "sha256": "ad05b321b2f23441275af68072123a5907b05ad989335a9f1f6e3781cb0846a6",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "findutils": {
+            "file": "sources/base/findutils-4.11.0.tar.xz",
+            "url": "https://ftp.fau.de/gnu/findutils/findutils-4.11.0.tar.xz",
+            "size": 2451424,
+            "sha256": "bfd19cb06cc71f3352d567e90284d8cdac02ac89774bbeadf0b533b0c11432fd",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "findutils-signature": {
+            "file": "sources/base/findutils-4.11.0.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/findutils/findutils-4.11.0.tar.xz.sig",
+            "size": 833,
+            "sha256": "532caaa3173e1bd500db929cd7bc1c9a8769e4607d97a754d57c274fc00f7c5c",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "patch": {
+            "file": "sources/base/patch-2.8.1.tar.xz",
+            "url": "https://ftp.fau.de/gnu/patch/patch-2.8.1.tar.xz",
+            "size": 940364,
+            "sha256": "3240c7959c5347c8ed347e3c4201c0337bf4240d5cf09d68889e58eeaba30e17",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "patch-signature": {
+            "file": "sources/base/patch-2.8.1.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/patch/patch-2.8.1.tar.xz.sig",
+            "size": 833,
+            "sha256": "79a50400369ed5df1bd2624035b00be9da78386edea241b27491d224cb1b9ce4",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "gettext": {
+            "file": "sources/base/gettext-1.0.tar.xz",
+            "url": "https://ftp.fau.de/gnu/gettext/gettext-1.0.tar.xz",
+            "size": 10721600,
+            "sha256": "71132a3fb71e68245b8f2ac4e9e97137d3e5c02f415636eb508ae607bc01add7",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "gettext-signature": {
+            "file": "sources/base/gettext-1.0.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/gettext/gettext-1.0.tar.xz.sig",
+            "size": 228,
+            "sha256": "f0a94f0bde80f56a7dc079b9a22aaf3594915acd66fdd916e1508a10ccee506a",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "automake": {
+            "file": "sources/base/automake-1.20.tar.xz",
+            "url": "https://ftp.fau.de/gnu/automake/automake-1.20.tar.xz",
+            "size": 1694124,
+            "sha256": "f6f34dad4cbe395715762b0710f7c511e39bd5cf777e6b95818ccbecf7714248",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "automake-signature": {
+            "file": "sources/base/automake-1.20.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/automake/automake-1.20.tar.xz.sig",
+            "size": 228,
+            "sha256": "f0b1f2c9468f940d01008e941df09f00a4b08a055a9095d71b326c5ebba6291b",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "autoconf": {
+            "file": "sources/base/autoconf-2.73.tar.xz",
+            "url": "https://ftp.fau.de/gnu/autoconf/autoconf-2.73.tar.xz",
+            "size": 1417428,
+            "sha256": "9fd672b1c8425fac2fa67fa0477b990987268b90ff36d5f016dae57be0d6b52e",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "autoconf-signature": {
+            "file": "sources/base/autoconf-2.73.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/autoconf/autoconf-2.73.tar.xz.sig",
+            "size": 870,
+            "sha256": "65dc8e41784c40ed3547ac1c888c9b4865a449689bdf56396d25bf36f35eea54",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "libtool": {
+            "file": "sources/base/libtool-2.6.2.tar.xz",
+            "url": "https://ftp.fau.de/gnu/libtool/libtool-2.6.2.tar.xz",
+            "size": 1093564,
+            "sha256": "2ef1067c16c97db930fd740cc9bc3d3ba9a583804ae5ac42cc3e8719e49e191e",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "libtool-signature": {
+            "file": "sources/base/libtool-2.6.2.tar.xz.sig",
+            "url": "https://ftp.fau.de/gnu/libtool/libtool-2.6.2.tar.xz.sig",
+            "size": 833,
+            "sha256": "abb5cfb4304df7b8a2c55a6fcd8a37b6c526816e452ace43e1cf43d4f1c3eac3",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "gperf": {
+            "file": "sources/base/gperf-3.3.tar.gz",
+            "url": "https://ftp.fau.de/gnu/gperf/gperf-3.3.tar.gz",
+            "size": 1831294,
+            "sha256": "fd87e0aba7e43ae054837afd6cd4db03a3f2693deb3619085e6ed9d8d9604ad8",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "gperf-signature": {
+            "file": "sources/base/gperf-3.3.tar.gz.sig",
+            "url": "https://ftp.fau.de/gnu/gperf/gperf-3.3.tar.gz.sig",
+            "size": 228,
+            "sha256": "f11b03c1ec4a61817b90f79a157c6e424e8216e2ccde4b69ecfa7907f92a41ce",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "readline": {
+            "file": "sources/base/readline-8.3.tar.gz",
+            "url": "https://ftp.fau.de/gnu/readline/readline-8.3.tar.gz",
+            "size": 3419642,
+            "sha256": "fe5383204467828cd495ee8d1d3c037a7eba1389c22bc6a041f627976f9061cc",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "readline-signature": {
+            "file": "sources/base/readline-8.3.tar.gz.sig",
+            "url": "https://ftp.fau.de/gnu/readline/readline-8.3.tar.gz.sig",
+            "size": 95,
+            "sha256": "9bdfb4c2582cbe401f7d50c1f380889bf4fc1150cdeaad9b5135bbf11e74017c",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "ncurses": {
+            "file": "sources/base/ncurses-6.6.tar.gz",
+            "url": "https://ftp.fau.de/gnu/ncurses/ncurses-6.6.tar.gz",
+            "size": 3791150,
+            "sha256": "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "ncurses-signature": {
+            "file": "sources/base/ncurses-6.6.tar.gz.sig",
+            "url": "https://ftp.fau.de/gnu/ncurses/ncurses-6.6.tar.gz.sig",
+            "size": 438,
+            "sha256": "459822d985aa13f2c4df94ea624868c8d0015fa7f8ef9eb62900fc9ed13f1324",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "which": {
+            "file": "sources/base/which-2.26.tar.gz",
+            "url": "https://ftp.fau.de/gnu/which/which-2.26.tar.gz",
+            "size": 205751,
+            "sha256": "758dc7d6fb44b9a2812a2884cacc6d19227dd3258d165357381a752cfa94f4b2",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "which-signature": {
+            "file": "sources/base/which-2.26.tar.gz.sig",
+            "url": "https://ftp.fau.de/gnu/which/which-2.26.tar.gz.sig",
+            "size": 119,
+            "sha256": "4b78c57115217de0edfcbaad0427e6769bd871f1338d04314449ce81394f9182",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "less": {
+            "file": "sources/base/less-581.2.tar.gz",
+            "url": "https://ftp.fau.de/gnu/less/less-581.2.tar.gz",
+            "size": 349230,
+            "sha256": "ce34b47caf20a99740672bf560fc48d5d663c5e78e67bc254e616b9537d5d83b",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "less-signature": {
+            "file": "sources/base/less-581.2.tar.gz.sig",
+            "url": "https://ftp.fau.de/gnu/less/less-581.2.tar.gz.sig",
+            "size": 72,
+            "sha256": "30dcc793199d8f6dbd073fdddd5580f04389fbef881ee7ac5414035c3e70ad17",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "cmake": {
+            "file": "sources/base/cmake/cmake-v4.5.1.tar.gz",
+            "url": "https://api.github.com/repos/Kitware/CMake/tarball/v4.5.1",
+            "size": 13916452,
+            "sha256": "e7ffd58fe731ad092c6ae0ffb8fd4d553da6b133adb9c9b3583082e528586efa",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "ninja": {
+            "file": "sources/base/ninja/ninja-v1.13.2.tar.gz",
+            "url": "https://api.github.com/repos/ninja-build/ninja/tarball/v1.13.2",
+            "size": 292407,
+            "sha256": "0d5c9cf4822dd4f346d049e10f5a530c14b0a864b6d0680cb2a843491f03b4ea",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "meson": {
+            "file": "sources/base/meson/meson-1.12.1.tar.gz",
+            "url": "https://api.github.com/repos/mesonbuild/meson/tarball/1.12.1",
+            "size": 5092887,
+            "sha256": "181cc4a6c87356f13f77acdcbe1697f97a01049f0c5be728ebb176592378c4c7",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "xz": {
+            "file": "sources/base/xz/xz-v5.8.5.tar.gz",
+            "url": "https://api.github.com/repos/tukaani-project/xz/tarball/v5.8.5",
+            "size": 1859663,
+            "sha256": "729b8a5e8605381bb9cf7cb0d0f7c6420159a65820747caab72b14755b60596f",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "zlib": {
+            "file": "sources/base/zlib/zlib-v1.4.tar.gz",
+            "url": "https://api.github.com/repos/madler/zlib/tarball/refs/tags/v1.4",
+            "size": 1569193,
+            "sha256": "b5f97f4f8d2a20084b0b829a785f14180f6280c826ba3fa39deb5d4c50f25034",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "openssl": {
+            "file": "sources/base/openssl/openssl-openssl-4.1.1.tar.gz",
+            "url": "https://api.github.com/repos/openssl/openssl/tarball/openssl-4.1.1",
+            "size": 56041711,
+            "sha256": "b32d666df4fe6131c12b54dbbd44955995b928571476590d746f96d1908b0c80",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "curl": {
+            "file": "sources/base/curl/curl-curl-8_24_0.tar.gz",
+            "url": "https://api.github.com/repos/curl/curl/tarball/curl-8_24_0",
+            "size": 3823755,
+            "sha256": "ff6f3b87b6ac15f279749efa6b054de70bed5f6dc84dfe54037985945c6072c5",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "ccache": {
+            "file": "sources/base/ccache/ccache-v4.14.4.tar.gz",
+            "url": "https://api.github.com/repos/ccache/ccache/tarball/v4.14.4",
+            "size": 801146,
+            "sha256": "f5b0230c94ddcde736ee722686dbc70313f009aaba8aff85b77eab21fd435e84",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "sccache": {
+            "file": "sources/base/sccache/sccache-v0.21.0.tar.gz",
+            "url": "https://api.github.com/repos/mozilla/sccache/tarball/v0.21.0",
+            "size": 650597,
+            "sha256": "9e43523b4ba1883d4dd1a9a83b4863a09fefadcb59d5e5bfd39bbb17e182ac38",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "util-linux": {
+            "file": "sources/base/util-linux/util-linux-v2.42.4.tar.gz",
+            "url": "https://api.github.com/repos/util-linux/util-linux/tarball/refs/tags/v2.42.4",
+            "size": 18193758,
+            "sha256": "7b33ff27ebadcd4d953f5dbaab8b930d89b35ca1243bf72a5bca592594a839c6",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "e2fsprogs": {
+            "file": "sources/base/e2fsprogs/e2fsprogs-v1.47.4.tar.gz",
+            "url": "https://api.github.com/repos/tytso/e2fsprogs/tarball/refs/tags/v1.47.4",
+            "size": 10154925,
+            "sha256": "8f1e23ea29bb3712913d8c1450bf59742943ee812179695799b7ef26c7977b2b",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "btrfs-progs": {
+            "file": "sources/base/btrfs-progs/btrfs-progs-v7.3.tar.gz",
+            "url": "https://api.github.com/repos/kdave/btrfs-progs/tarball/v7.3",
+            "size": 5518971,
+            "sha256": "970ba52007b16b6a51e778bfaecfbb28f30df3b22f6054408b3584a8559b1fc6",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "libarchive": {
+            "file": "sources/base/libarchive/libarchive-v3.8.11.tar.gz",
+            "url": "https://api.github.com/repos/libarchive/libarchive/tarball/v3.8.11",
+            "size": 6845659,
+            "sha256": "848f3d858b28ee68919c7d92b0c5e09f7ce48f9fe7df0eefaa052cc2eb497378",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "libffi": {
+            "file": "sources/base/libffi/libffi-v3.8.3.tar.gz",
+            "url": "https://api.github.com/repos/libffi/libffi/tarball/v3.8.3",
+            "size": 752987,
+            "sha256": "a7db81988192f90e1bffda8d7e436bfe47d3b5ad72c5a0175b746ca9d05dd5af",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "pkgconf": {
+            "file": "sources/base/pkgconf/pkgconf-pkgconf-3.0.11.tar.gz",
+            "url": "https://api.github.com/repos/pkgconf/pkgconf/tarball/pkgconf-3.0.11",
+            "size": 271715,
+            "sha256": "b94c565450ef8591f820dfddb72314ad22d22e7d19cbb666c389bc7ea4e8a18b",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "expat": {
+            "file": "sources/base/expat/expat-R_2_11_0.tar.gz",
+            "url": "https://api.github.com/repos/libexpat/libexpat/tarball/R_2_11_0",
+            "size": 8519330,
+            "sha256": "50eaa5e725ae5d913fd13f5845c56dbef56c79a9cd5e762e0112970711950448",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "pcre2": {
+            "file": "sources/base/pcre2/pcre2-pcre2-10.49.tar.gz",
+            "url": "https://api.github.com/repos/PCRE2Project/pcre2/tarball/pcre2-10.49",
+            "size": 3454764,
+            "sha256": "c0b31d1645b5808ec278abee50423fa3d3fe7b2cad98256e29f5367a33991e06",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "flex": {
+            "file": "sources/base/flex/flex-v2.7.20.tar.gz",
+            "url": "https://api.github.com/repos/westes/flex/tarball/v2.7.20",
+            "size": 756086,
+            "sha256": "2ac3b80ecf7bf288bd51d17a9b41692893c8d3c8d26cedfe380dabc713b3653e",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "jq": {
+            "file": "sources/base/jq/jq-jq-1.8.2.tar.gz",
+            "url": "https://api.github.com/repos/jqlang/jq/tarball/jq-1.8.2",
+            "size": 1440282,
+            "sha256": "87d8440d3a44429646d51c0aa4641eeb4589ae7d7dbdd04681a3d33af0e79419",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "fish": {
+            "file": "sources/base/fish/fish-4.9.3.tar.gz",
+            "url": "https://api.github.com/repos/fish-shell/fish-shell/tarball/4.9.3",
+            "size": 6220695,
+            "sha256": "26017a9e487954fe8718d8a67c6cdf98d431b58e7ec11ce856ac99a5f52a7c90",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        },
+        "sudo": {
+            "file": "sources/base/sudo/sudo-v1.9.17p2.tar.gz",
+            "url": "https://api.github.com/repos/sudo-project/sudo/tarball/v1.9.17p2",
+            "size": 4871755,
+            "sha256": "55d5a60ecf8c8fa322504b80ae7a689d81befe513cb352ca6b8e628c2ed9fe70",
+            "published_checksum_verified": false,
+            "signature_verified": false
+        }
+    },
+    "failures": {
+        "zstd": "All download mirrors failed: api.github.com -4: curl exit 28 | api.github.com -6: curl exit 6"
+    },
+    "warnings": []
+}

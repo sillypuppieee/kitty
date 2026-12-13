@@ -1,0 +1,50 @@
+Normal GNU config.guess
+x86_64-pc-linux-gnu
+
+Simulated Linux sysname, numerical release 7.3.8
+x86_64-pc-linux-gnu
+
+Simulated Kitty sysname, same numerical release 7.3.8
+/usr/share/gnuconfig/config.guess: unable to guess system type
+
+This script (version 2026-05-17), has failed to recognize the
+operating system you are using. If your script is old, overwrite *all*
+copies of config.guess and config.sub with the latest versions from:
+
+  https://git.savannah.gnu.org/cgit/config.git/plain/config.guess
+and
+  https://git.savannah.gnu.org/cgit/config.git/plain/config.sub
+
+If /usr/share/gnuconfig/config.guess has already been updated, send the following data and any
+information you think might be pertinent to config-patches@gnu.org to
+provide the necessary information to handle your system.
+
+config.guess timestamp = 2026-05-17
+
+uname -m = x86_64
+uname -r = 7.3.8
+uname -s = Kitty
+uname -v = #1 SMP PREEMPT_DYNAMIC Tue Nov 10 19:49:24 -00 2026
+
+/usr/bin/uname -p = AMD Ryzen 5 5500U with Radeon Graphics
+/bin/uname -X     = 
+
+hostinfo               = 
+/bin/universe          = 
+/usr/bin/arch -k       = 
+/bin/arch              = x86_64
+/usr/bin/oslevel       = 
+/usr/convex/getsysinfo = 
+
+UNAME_MACHINE = "x86_64"
+UNAME_RELEASE = "7.3.8"
+UNAME_SYSTEM  = "Kitty"
+UNAME_VERSION = "#1 SMP PREEMPT_DYNAMIC Tue Nov 10 19:49:24 -00 2026"
+PASS: changing the UTS name breaks this GNU host-detection path
+
+Installed toolchain and runtime probes
+Linux linux
+x86_64-pc-linux-gnu
+x86_64-pc-linux-gnu
+target_os="linux"
+Flatpak 1.18.4

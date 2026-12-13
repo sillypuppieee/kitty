@@ -1,0 +1,42 @@
+++ mktemp -d /scratch/fixture.XXXXXX
++ repo=/scratch/fixture.mnMvrx
++ mkdir -p /scratch/fixture.mnMvrx/profiles /scratch/fixture.mnMvrx/metadata /scratch/fixture.mnMvrx/app-test/kitty-staged-test /etc/portage/repos.conf
++ printf '%s\n' kitty-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ cat
++ cat
++ export 'FEATURES=-sandbox -usersandbox -userpriv -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -strict -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -strict -news -parallel-install -preserve-libs'
++ export CLEAN_DELAY=0 UNMERGE_DELAY=0
++ CLEAN_DELAY=0
++ UNMERGE_DELAY=0
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ options=(--color=n --ignore-default-opts --package-moves=n)
++ atom=app-test/kitty-staged-test
++ marker=/usr/share/kitty-staged-test/marker
++ [[ cleanup == cleanup ]]
++ emerge --color=n --ignore-default-opts --package-moves=n --unmerge app-test/kitty-staged-test
+ * This action can remove important packages! In order to be safer, use
+ * `emerge -pv --depclean <atom>` to check for reverse dependencies before
+ * removing packages.
+
+ app-test/kitty-staged-test
+    selected: 1 
+   protected: none 
+     omitted: none 
+
+All selected packages: =app-test/kitty-staged-test-1
+
+>>> 'Selected' packages are slated for removal.
+>>> 'Protected' and 'omitted' packages will not be removed.
+
+>>> Unmerging (1 of 1) app-test/kitty-staged-test-1...
+
+ * GNU info directory index is up-to-date.
++ test '!' -e /usr/share/kitty-staged-test/marker
++ exit
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 73744166912 18323017728  81% /home/lillie/Projects/kitty

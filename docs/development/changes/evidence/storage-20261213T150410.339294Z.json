@@ -1,0 +1,195 @@
+{
+  "action": "safe",
+  "at": "2026-12-13T15:04:10.339070+00:00",
+  "eligible": [
+    {
+      "id": "kernel-574ab6169f36684d068e",
+      "paths": [
+        {
+          "bytes": 1527171664,
+          "path": "build/kernel/variants/574ab6169f36684d068e/vmlinux.o"
+        },
+        {
+          "bytes": 1340795792,
+          "path": "build/kernel/variants/574ab6169f36684d068e/vmlinux.unstripped"
+        },
+        {
+          "bytes": 1318114488,
+          "path": "build/kernel/variants/574ab6169f36684d068e/.tmp_vmlinux1"
+        }
+      ],
+      "preserved": {
+        "build": [
+          {
+            "path": "logs/kernel/131226/14-39-38-dpvuc3m1/build.json",
+            "sha256": "60ef003e3b07476efba92cfebc5fab6e1bb2225fde5d10d70c4f6334f259e392"
+          },
+          {
+            "path": "logs/kernel/131226/14-39-38-dpvuc3m1/environment.log",
+            "sha256": "52fc2cda54de909f742eff0b734ebd5bcb6de5eb9f61bd30dd43d611957a5444"
+          },
+          {
+            "path": "logs/kernel/131226/14-39-38-dpvuc3m1/compilation.log",
+            "sha256": "b11b03e4e624a755cb8ac5b35c17a8007af218a0ef53ae98c9e77f33d4e90ed6"
+          },
+          {
+            "path": "logs/kernel/131226/14-39-38-dpvuc3m1/modules.log",
+            "sha256": "3e21004e9ecb0b7643eec7a44d3eede5a1a38a18f4e86ee5c9809b532a0f46e9"
+          }
+        ],
+        "configuration": [
+          {
+            "path": "build/storage-registry/reproduction/574ab6169f36684d068e/.config",
+            "sha256": "b57719fd16077f9a26d7cff2c09a2ed175b59817ff6c0f11c45101ae04a2861d"
+          },
+          {
+            "path": "build/storage-registry/reproduction/574ab6169f36684d068e/base.config",
+            "sha256": "5c7cf56e57f2c428b8a18de88478cf79a3467d1861651ae45eeb818ec91fab5e"
+          },
+          {
+            "path": "build/storage-registry/reproduction/574ab6169f36684d068e/kitty.config",
+            "sha256": "390d141a144404bcb1707c8182159c67ce5c2412ed3df62ecb2741281f66c0cf"
+          },
+          {
+            "path": "build/storage-registry/reproduction/574ab6169f36684d068e/base-config-migration.json",
+            "sha256": "268fcf022dde9d7615ef20c7ceb1b42cfad5761410d417f568bc54b3969cfb3a"
+          },
+          {
+            "path": "build/storage-registry/reproduction/574ab6169f36684d068e/module-inventory.txt",
+            "sha256": "126c94e34577d5703455f5393b9386ea212c987baa9bf36c4309846f58c0297d"
+          },
+          {
+            "path": "build/storage-registry/reproduction/574ab6169f36684d068e/configuration.json",
+            "sha256": "c4883c61f17ee6b35e6e701e8717d9486911562ca8d3ed8aacfe682c97214245"
+          }
+        ],
+        "documentation": [
+          {
+            "path": "kernel/documentation/README.md",
+            "sha256": "adf7c74b9ac79ed72ff66b72a73ea0e275af86965752d546ecddc85d25e20c82"
+          },
+          {
+            "path": "docs/development/KERNEL-STATUS.md",
+            "sha256": "256d96e5d5abe74442f0969c6db184e4451964916c16408e4d9337fa2d0b33cf"
+          }
+        ],
+        "package": [
+          {
+            "path": "releases/kernel/7.3.8/574ab6169f36684d068e/manifest.json",
+            "sha256": "d01ed1b2bfa92f4dd3756137c172d9f03b393de8abefa5659077a14f61dc07b0"
+          },
+          {
+            "path": "releases/kernel/7.3.8/574ab6169f36684d068e/SHA256SUMS",
+            "sha256": "10364cd34886b8a887ed560a90681140689fd61df5fe9e97ee255025b1a40baa"
+          },
+          {
+            "path": "releases/kernel/7.3.8/574ab6169f36684d068e/7.3.8-debug.tar.gz",
+            "sha256": "d5306770ffc3851bb5ba3025bea78703e446ab1b8b1ece3f4ee415e5d61ac5d7"
+          },
+          {
+            "path": "releases/kernel/7.3.8/574ab6169f36684d068e/7.3.8-headers.tar.gz",
+            "sha256": "f495e9c1d7efd05fa36de3735381f1baec5afd2077708b00456bb6e14cfdcef0"
+          },
+          {
+            "path": "releases/kernel/7.3.8/574ab6169f36684d068e/7.3.8-identity.tar.gz",
+            "sha256": "e630e8e7b7d4a093bb363abe66d5f693da515e81dcd81e4272ddb1dffbcd1b4b"
+          },
+          {
+            "path": "releases/kernel/7.3.8/574ab6169f36684d068e/7.3.8-image.tar.gz",
+            "sha256": "0bda985632382ac573c1abd245495b258576010473e21ed9f04ac86624cfc38f"
+          },
+          {
+            "path": "releases/kernel/7.3.8/574ab6169f36684d068e/7.3.8-module-devel.tar.gz",
+            "sha256": "37d96b4ecc9b9a642f88c5f07c32d8ccda270283263b2b425ea9a8d7f0cba0dc"
+          },
+          {
+            "path": "releases/kernel/7.3.8/574ab6169f36684d068e/7.3.8-modules.tar.gz",
+            "sha256": "e03d9e5f4c3145712dbc71fe620e6839dd7925cf51b7ce2a7b335662b39d530c"
+          }
+        ],
+        "reproduction": [
+          {
+            "path": "build/storage-registry/reproduction/574ab6169f36684d068e/reproduction.json",
+            "sha256": "3ffa9c25897fa768f83a6abee93962ab97f9cfaa17da0bf5866484365d9aacad"
+          }
+        ],
+        "source": [
+          {
+            "path": "kernel/manifests/upstream.json",
+            "sha256": "20b4cc3a9370176dc0da38a4ac60cd22113040c441c7f0c8908fda5643cc0f52"
+          },
+          {
+            "path": "kernel/patches/series",
+            "sha256": "8d9f30187b0e5e5bdb297524f658c65bf7e8e15d32aeb0fb7db19bc427d36e02"
+          },
+          {
+            "path": "kernel/patches/diagnostics/0001-boot-release-marker.patch",
+            "sha256": "4e542230da93bcc19932705d62799cdaf9f1b41c9eb55202f42b0e34930c6f2e"
+          },
+          {
+            "path": "kernel/patches/series.identity",
+            "sha256": "939816b941fb2f718e55883d8481b5445540b9e700ebfed050bebffd7acaf50e"
+          },
+          {
+            "path": "kernel/patches/branding/0002-kitty-boot-identity.patch",
+            "sha256": "b794fc6a03bad93bc6275fa5bf6b8e32bf30b8a30c5749f8249d0665f36bf810"
+          }
+        ],
+        "test": [
+          {
+            "path": "logs/kernel/131226/15-03-46-3o6hb798/summary.json",
+            "sha256": "b0626b83b7c7a870b6c15e1680b96f315621afb4b2c01504c44638ee57c6e323"
+          },
+          {
+            "path": "logs/kernel/131226/15-03-46-3o6hb798/serial-1.log",
+            "sha256": "db0cc9c78144ee06177bfc968552f3efe0d4f19128551007a7d61e23d1220483"
+          },
+          {
+            "path": "logs/kernel/131226/15-03-46-3o6hb798/qemu-milestone.png",
+            "sha256": "9aa29e858b17dbf1ceb53e6865072eff5424f8f4d44fad9d6432f675ec910ff3"
+          }
+        ]
+      },
+      "reason": "Temporary linker inputs can be rebuilt from the verified staged release inputs",
+      "reproduce": "build/storage-registry/reproduction/574ab6169f36684d068e/reproduction.json",
+      "revision": "7a1b76d1ad1f1a76797d9b79ba53b2a60be2b6e1"
+    }
+  ],
+  "filesystem_delta_bytes": 4163112960,
+  "filesystem_used_bytes": 80553287680,
+  "free_after_bytes": 11513896960,
+  "free_before_bytes": 7350784000,
+  "original_eligible_bytes": 4186081944,
+  "profile": "balanced",
+  "protected": [
+    "sources and Git history",
+    "active and unregistered builds",
+    "releases",
+    "logs and screenshots",
+    "signing keys",
+    "user files and host systems"
+  ],
+  "removed": [
+    {
+      "bytes": 1527171664,
+      "id": "kernel-574ab6169f36684d068e",
+      "path": "build/kernel/variants/574ab6169f36684d068e/vmlinux.o",
+      "reason": "Temporary linker inputs can be rebuilt from the verified staged release inputs"
+    },
+    {
+      "bytes": 1340795792,
+      "id": "kernel-574ab6169f36684d068e",
+      "path": "build/kernel/variants/574ab6169f36684d068e/vmlinux.unstripped",
+      "reason": "Temporary linker inputs can be rebuilt from the verified staged release inputs"
+    },
+    {
+      "bytes": 1318114488,
+      "id": "kernel-574ab6169f36684d068e",
+      "path": "build/kernel/variants/574ab6169f36684d068e/.tmp_vmlinux1",
+      "reason": "Temporary linker inputs can be rebuilt from the verified staged release inputs"
+    }
+  ],
+  "removed_bytes": 4186081944,
+  "skipped": [],
+  "verified": "Evidence hash and registered ownership checked for listed candidates"
+}

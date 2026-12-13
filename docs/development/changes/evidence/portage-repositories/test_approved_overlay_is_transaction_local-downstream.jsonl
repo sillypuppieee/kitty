@@ -1,0 +1,5 @@
+{"schema":1,"event":"transaction_started","transaction":"271245d29f4944509903c9c8f8c0df0f","timestamp":1797178185.290552}
+{"schema":1,"event":"repository_activated","transaction":"271245d29f4944509903c9c8f8c0df0f","timestamp":1797178185.4899037,"repository":"approved-fixture","package":"app-test/approved"}
+{"schema":1,"event":"resolution_started","transaction":"271245d29f4944509903c9c8f8c0df0f","timestamp":1797178185.555912}
+{"schema":1,"event":"resolution_finished","transaction":"271245d29f4944509903c9c8f8c0df0f","timestamp":1797178186.3037407,"exit_status":1}
+{"schema":1,"event":"transaction_finished","transaction":"271245d29f4944509903c9c8f8c0df0f","timestamp":1797178186.3052073,"exit_status":1,"error_type":null,"elapsed_seconds":1.0146560220018728}

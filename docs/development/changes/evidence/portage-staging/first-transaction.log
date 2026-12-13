@@ -1,0 +1,141 @@
+++ mktemp -d /scratch/fixture.XXXXXX
++ repo=/scratch/fixture.HWnbVd
++ mkdir -p /scratch/fixture.HWnbVd/profiles /scratch/fixture.HWnbVd/metadata /scratch/fixture.HWnbVd/app-test/kitty-staged-test /etc/portage/repos.conf
++ printf '%s\n' kitty-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ cat
++ cat
++ export 'FEATURES=-sandbox -usersandbox -userpriv -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -strict -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -strict -news -parallel-install -preserve-libs'
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ options=(--color=n --ignore-default-opts --package-moves=n)
++ atom=app-test/kitty-staged-test
++ marker=/usr/share/kitty-staged-test/marker
++ test '!' -e /usr/share/kitty-staged-test/marker
++ exec
++ KITTY_EVENT_FD=3
++ emerge --color=n --ignore-default-opts --package-moves=n --pretend --oneshot app-test/kitty-staged-test
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 10.90 s (backtrack: 0/20).
+
+[ebuild  N     ] app-test/kitty-staged-test-1 
++ test '!' -e /usr/share/kitty-staged-test/marker
++ exec
++ KITTY_EVENT_FD=3
++ emerge --color=n --ignore-default-opts --package-moves=n --oneshot app-test/kitty-staged-test
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.31 s (backtrack: 0/20).
+
+
+>>> Emerging (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+
+>>> Install app-test/kitty-staged-test-1 into /var/tmp/portage/app-test/kitty-staged-test-1/image
+>>> Completed installing app-test/kitty-staged-test-1 into /var/tmp/portage/app-test/kitty-staged-test-1/image
+
+ [32m*[0m Final size of build directory:  4 KiB
+ [32m*[0m Final size of installed tree:  20 KiB
+
+
+>>> Installing (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+
+>>> Completed (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+
+ * GNU info directory index is up-to-date.
++ grep -Fx 'Kitty transaction fixture' /usr/share/kitty-staged-test/marker
+Kitty transaction fixture
++ portageq has_version / app-test/kitty-staged-test
++ exec
++ KITTY_EVENT_FD=3
++ emerge --color=n --ignore-default-opts --package-moves=n --unmerge --unmerge-delay=0 app-test/kitty-staged-test
+usage: emerge [--regen] [--list-sets] [--status] [--help] [--version]
+              [--metadata] [--info] [--search] [--rage-clean] [--clean]
+              [--sync] [--moo] [--depclean] [--check-news] [--unmerge]
+              [--config] [--prune] [--alphabetical] [--ask-enter-invalid]
+              [--buildpkgonly] [--changed-use] [--columns] [--debug]
+              [--digest] [--emptytree] [--verbose-conflicts] [--fetchonly]
+              [--fetch-all-uri] [--ignore-default-opts] [--noconfmem]
+              [--newrepo] [--newuse] [--nobindeps] [--nodeps] [--noreplace]
+              [--nospinner] [--oneshot] [--onlydeps] [--pretend]
+              [--quiet-repo-display] [--quiet-unmerge-warn] [--resume]
+              [--searchdesc] [--skipfirst] [--tree] [--unordered-display]
+              [--update] [--update-if-installed] [-1] [-B] [-c] [-C] [-d] [-e]
+              [-f] [-F] [-h] [-n] [-N] [-o] [-O] [-p] [-P] [-r] [-s] [-S] [-t]
+              [-u] [-U] [-V] [--cols] [--skip-first] [--alert {True,y,n}]
+              [--ask {True,y,n}] [--autounmask {True,y,n}]
+              [--autounmask-backtrack {y,n}]
+              [--autounmask-continue {True,y,n}]
+              [--autounmask-only {True,y,n}] [--autounmask-license {y,n}]
+              [--autounmask-unrestricted-atoms {True,y,n}]
+              [--autounmask-use {y,n}] [--autounmask-keep-keywords {True,y,n}]
+              [--autounmask-keep-masks {True,y,n}]
+              [--autounmask-write {True,y,n}]
+              [--accept-properties ACCEPT_PROPERTIES]
+              [--accept-restrict ACCEPT_RESTRICT] [--backtrack BACKTRACK]
+              [--binpkg-changed-deps {True,y,n}]
+              [--binpkg-respect-use {True,y,n}]
+              [--binpkg-respect-user-patches {True,y,n}]
+              [--buildpkg {True,y,n}] [--buildpkg-exclude BUILDPKG_EXCLUDE]
+              [--changed-deps {True,y,n}] [--changed-deps-report {True,y,n}]
+              [--changed-slot {True,y,n}]
+              [--circular-deps-report {True,text,json}]
+              [--config-root CONFIG_ROOT] [--color {y,n}]
+              [--complete-graph {True,y,n}]
+              [--complete-graph-if-new-use {y,n}]
+              [--complete-graph-if-new-ver {y,n}] [--cycle-break {True,y,n}]
+              [--deep DEEP] [--depclean-lib-check {True,y,n}]
+              [--deselect {True,y,n}] [--dynamic-deps {y,n}]
+              [--exclude EXCLUDE] [--fail-clean {True,y,n}]
+              [--fuzzy-search {True,y,n}]
+              [--ignore-built-slot-operator-deps {y,n}]
+              [--ignore-soname-deps {y,n}] [--ignore-world {True,y,n}]
+              [--implicit-system-deps {y,n}] [--jobs JOBS]
+              [--jobs-tmpdir-require-free-gb JOBS_TMPDIR_REQUIRE_FREE_GB]
+              [--keep-going {True,y,n}] [--load-average LOAD_AVERAGE]
+              [--merge-wait-scope {deep,system,toolchain,none}]
+              [--misspell-suggestions {y,n}] [--with-bdeps {y,n}]
+              [--with-bdeps-auto {y,n}] [--reinstall {changed-use}]
+              [--reinstall-atoms REINSTALL_ATOMS] [--getbinpkg {True,y,n}]
+              [--getbinpkgonly {True,y,n}]
+              [--getbinpkg-exclude GETBINPKG_EXCLUDE]
+              [--getbinpkg-include GETBINPKG_INCLUDE]
+              [--usepkg-exclude USEPKG_EXCLUDE]
+              [--usepkg-include USEPKG_INCLUDE]
+              [--onlydeps-with-ideps {True,y,n}]
+              [--onlydeps-with-rdeps {True,y,n}]
+              [--rebuild-exclude REBUILD_EXCLUDE]
+              [--rebuild-ignore REBUILD_IGNORE] [--package-moves {True,y,n}]
+              [--prefix PREFIX] [--pkg-format PKG_FORMAT]
+              [--quickpkg-direct {y,n}]
+              [--quickpkg-direct-root QUICKPKG_DIRECT_ROOT]
+              [--quiet {True,y,n}] [--quiet-build {True,y,n}]
+              [--quiet-fail {True,y,n}] [--read-news {True,y,n}]
+              [--rebuild-if-new-slot {True,y,n}]
+              [--rebuild-if-new-rev {True,y,n}]
+              [--rebuild-if-new-ver {True,y,n}]
+              [--rebuild-if-unbuilt {True,y,n}]
+              [--rebuilt-binaries {True,y,n}]
+              [--rebuilt-binaries-timestamp REBUILT_BINARIES_TIMESTAMP]
+              [--regex-search-auto {y,n}] [--root ROOT]
+              [--root-deps {True,rdeps}] [--search-index {y,n}]
+              [--search-similarity SEARCH_SIMILARITY] [--select {True,y,n}]
+              [--selective {True,y,n}] [--sync-submodule {glsa,news,profiles}]
+              [--sysroot SYSROOT] [--use-ebuild-visibility {True,y,n}]
+              [--useoldpkg-atoms USEOLDPKG_ATOMS] [--usepkg {True,y,n}]
+              [--usepkgonly {True,y,n}] [--usepkg-exclude-live {True,y,n}]
+              [--verbose {True,y,n}] [--verbose-missing-ebuilds {True,y,n}]
+              [--verbose-slot-rebuilds {True,y,n}]
+              [--with-test-deps {True,y,n}]
+              [positional_args ...]
+emerge: error: unrecognized arguments: --unmerge-delay=0

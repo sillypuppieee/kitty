@@ -1,0 +1,99 @@
+{
+  "action": "safe",
+  "at": "2026-12-13T15:08:25.545746+00:00",
+  "eligible": [
+    {
+      "id": "thinkpad-verified-module-copy",
+      "paths": [
+        {
+          "bytes": 818794027,
+          "path": "build/kernel/thinkpad-audit/verified-module-copy"
+        }
+      ],
+      "preserved": {
+        "build": [
+          {
+            "path": "build/kernel/thinkpad-audit/branded-build.json",
+            "sha256": "60ef003e3b07476efba92cfebc5fab6e1bb2225fde5d10d70c4f6334f259e392"
+          }
+        ],
+        "configuration": [
+          {
+            "path": "build/storage-registry/reproduction/574ab6169f36684d068e/.config",
+            "sha256": "b57719fd16077f9a26d7cff2c09a2ed175b59817ff6c0f11c45101ae04a2861d"
+          }
+        ],
+        "documentation": [
+          {
+            "path": "docs/development/changes/STORAGE.md",
+            "sha256": "e0d210fabbf3f476e268a55fb0ae7ce1d57bb4a062cd724a5f342fc88afa9ff1"
+          },
+          {
+            "path": "docs/development/changes/THINKPAD-TESTS.md",
+            "sha256": "b6e21e949cc91bdb3ed49b8f8caa561852e6b4c897845a49cd1424dbf412d6f1"
+          }
+        ],
+        "package": [
+          {
+            "path": "releases/kernel/7.3.8/574ab6169f36684d068e/manifest.json",
+            "sha256": "d01ed1b2bfa92f4dd3756137c172d9f03b393de8abefa5659077a14f61dc07b0"
+          },
+          {
+            "path": "releases/kernel/7.3.8/574ab6169f36684d068e/7.3.8-modules.tar.gz",
+            "sha256": "e03d9e5f4c3145712dbc71fe620e6839dd7925cf51b7ce2a7b335662b39d530c"
+          }
+        ],
+        "reproduction": [
+          {
+            "path": "build/storage-registry/reproduction/574ab6169f36684d068e/reproduction.json",
+            "sha256": "3ffa9c25897fa768f83a6abee93962ab97f9cfaa17da0bf5866484365d9aacad"
+          }
+        ],
+        "source": [
+          {
+            "path": "kernel/manifests/upstream.json",
+            "sha256": "20b4cc3a9370176dc0da38a4ac60cd22113040c441c7f0c8908fda5643cc0f52"
+          },
+          {
+            "path": "kernel/patches/series.identity",
+            "sha256": "939816b941fb2f718e55883d8481b5445540b9e700ebfed050bebffd7acaf50e"
+          }
+        ],
+        "test": [
+          {
+            "path": "build/kernel/thinkpad-audit/branded-integrity-recheck.log",
+            "sha256": "07e9544ffc13a2d025e8b01ab2bbaa471831b9b1aed960b15f4eae97fd4bf5da"
+          }
+        ]
+      },
+      "reason": "Exact duplicate extracted from the verified packaged AMDGPU module",
+      "reproduce": "tar -xOzf the verified modules archive and select lib/modules/7.3.8/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko",
+      "revision": "7a1b76d1ad1f1a76797d9b79ba53b2a60be2b6e1"
+    }
+  ],
+  "filesystem_delta_bytes": 818806784,
+  "filesystem_used_bytes": 78588407808,
+  "free_after_bytes": 13478776832,
+  "free_before_bytes": 12659970048,
+  "original_eligible_bytes": 818794027,
+  "profile": "balanced",
+  "protected": [
+    "sources and Git history",
+    "active and unregistered builds",
+    "releases",
+    "logs and screenshots",
+    "signing keys",
+    "user files and host systems"
+  ],
+  "removed": [
+    {
+      "bytes": 818794027,
+      "id": "thinkpad-verified-module-copy",
+      "path": "build/kernel/thinkpad-audit/verified-module-copy",
+      "reason": "Exact duplicate extracted from the verified packaged AMDGPU module"
+    }
+  ],
+  "removed_bytes": 818794027,
+  "skipped": [],
+  "verified": "Evidence hash and registered ownership checked for listed candidates"
+}

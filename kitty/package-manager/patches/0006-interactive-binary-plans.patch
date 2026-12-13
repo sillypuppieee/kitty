@@ -1,0 +1,352 @@
+From 2889616762c4e84a13bf3d9c349c79ec68d9e048 Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Sun, 13 Dec 2026 16:17:29 +0000
+Subject: [PATCH] Prompt for compatible binaries with measured source build
+ estimates
+
+---
+ lib/_emerge/Scheduler.py           |   9 ++
+ lib/_emerge/actions.py             | 134 ++++++++++++++++++++++++++---
+ lib/_emerge/help.py                |   2 +-
+ lib/_emerge/kitty_build_history.py |  59 +++++++++++++
+ lib/_emerge/main.py                |   2 +-
+ lib/_emerge/meson.build            |   1 +
+ 6 files changed, 192 insertions(+), 15 deletions(-)
+ create mode 100644 lib/_emerge/kitty_build_history.py
+
+diff --git a/lib/_emerge/Scheduler.py b/lib/_emerge/Scheduler.py
+index c60a4bb..97e9aac 100644
+--- a/lib/_emerge/Scheduler.py
++++ b/lib/_emerge/Scheduler.py
+@@ -64,6 +64,7 @@ from _emerge.emergelog import emergelog
+ from _emerge.FakeVartree import FakeVartree, fake_vartree_options
+ from _emerge.getloadavg import getloadavg
+ from _emerge.JobStatusDisplay import JobStatusDisplay
++from _emerge.kitty_build_history import record_source_job
+ from _emerge.kitty_events import emit_progress
+ from _emerge.MergeListItem import MergeListItem
+ from _emerge.Package import Package
+@@ -1868,6 +1869,14 @@ class Scheduler(PollScheduler):
+     def _build_exit(self, build):
+         self._running_tasks.pop(id(build), None)
+         self._observability.note_task_finished(build)
++        if (
++            build.returncode == os.EX_OK and not build.pkg.built
++            and not self._terminated_tasks
++            and not any(opt in self.myopts for opt in ("--fetchonly", "--fetch-all-uri"))
++        ):
++            record_source_job(
++                build.pkg, self._observability.build_elapsed(build.pkg.cpv, build.pkg.root)
++            )
+         self._cgroup_finish(build)
+         self._release_job_token(id(build))
+         if build.returncode == os.EX_OK and self._terminated_tasks:
+diff --git a/lib/_emerge/actions.py b/lib/_emerge/actions.py
+index f40ef84..3a51099 100644
+--- a/lib/_emerge/actions.py
++++ b/lib/_emerge/actions.py
+@@ -76,6 +76,7 @@ from portage.util.path import first_existing
+ from portage.util.SlotObject import SlotObject
+ 
+ from _emerge import _depgraph_fork
++from _emerge.kitty_build_history import format_duration, read_source_jobs
+ from _emerge.kitty_events import emit_progress, journal_enabled
+ from _emerge._run_in_child import ForkFailed, run_in_child
+ from _emerge.clear_caches import clear_caches
+@@ -177,7 +178,7 @@ def _resolve(emerge_config, spinner, myparams, quickpkg_direct):
+ 
+     See _depgraph_fork and bug 549906.
+     """
+-    if _depgraph_fork.enabled(emerge_config.opts):
++    if not getattr(emerge_config, "kitty_binary_prompt", ()) and _depgraph_fork.enabled(emerge_config.opts):
+         try:
+             payload = run_in_child(
+                 lambda: _resolve_payload(
+@@ -307,6 +308,10 @@ def _resolve_in_process(emerge_config, spinner, myparams, quickpkg_direct):
+     pretend = "--pretend" in myopts
+ 
+     resolution = _resolution()
++    large_packages = getattr(emerge_config, "kitty_binary_prompt", ())
++    if large_packages:
++        # Apply after adjust_configs has preserved administrator exclusions.
++        myopts["--usepkg-include"] = sorted(large_packages)
+ 
+     try:
+         success, mydepgraph, favorites = backtrack_depgraph(
+@@ -321,6 +326,42 @@ def _resolve_in_process(emerge_config, spinner, myparams, quickpkg_direct):
+         resolution.exit_code = 1
+         return resolution
+ 
++    if large_packages:
++        emerge_config.kitty_binary_prompt = ()
++        planned = [
++            pkg for pkg in mydepgraph.altlist()
++            if isinstance(pkg, Package) and pkg.operation == "merge"
++        ] if success else []
++        candidates = [
++            str(pkg.cpv) for pkg in planned
++            if pkg.type_name == "binary" and pkg.cp in large_packages
++        ]
++        if candidates:
++            print()
++            print(f"{'Package':<34} {'Est. source build':>18}  Method")
++            for job in _kitty_plan_jobs(planned):
++                method = "Binary" if job["method"] == "binary" else "Source"
++                estimate = format_duration(job["source_seconds"])
++                print(f"{job['package']:<34} {estimate:>18}  {method}")
++            print()
++        accepted = bool(candidates) and UserQuery(myopts).query(
++            "Use compatible binary packages in this plan? Large builds: "
++            + ", ".join(candidates),
++            enter_invalid,
++            responses=["No", "Yes"],
++        ) == "Yes"
++        if candidates:
++            emit_progress("binary_choice", packages=candidates, accepted=accepted)
++        if not accepted:
++            myopts.pop("--usepkg-include", None)
++            myopts.pop("--binpkg-respect-use", None)
++            myopts.pop("--binpkg-changed-deps", None)
++            myopts["--usepkg"] = False
++            return _resolve_in_process(
++                emerge_config, spinner, create_depgraph_params(myopts, myaction),
++                quickpkg_direct,
++            )
++
+     resolution.depgraph = mydepgraph
+     # Reduce the favorites to strings, which is the form that the Scheduler
+     # records in mtimedb and that a --resume reads back, so that the merge
+@@ -424,18 +465,32 @@ def _resolve_in_process(emerge_config, spinner, myparams, quickpkg_direct):
+     return resolution
+ 
+ 
++def _kitty_plan_jobs(mergelist):
++    history = {}
++    jobs = []
++    for pkg in mergelist:
++        if not isinstance(pkg, Package):
++            continue
++        if pkg.root not in history:
++            history[pkg.root] = {
++                (cpv, repo, flags): seconds
++                for _atom, cpv, repo, flags, seconds in read_source_jobs(pkg.root_config.settings)
++            }
++        key = (str(pkg.cpv), pkg.repo, " ".join(sorted(pkg.use.enabled)))
++        jobs.append({
++            "package": str(pkg.cpv),
++            "repository": pkg.repo,
++            "operation": pkg.operation,
++            "method": pkg.type_name,
++            "root": pkg.root,
++            "source_seconds": history[pkg.root].get(key),
++        })
++    return jobs
++
++
+ def _kitty_plan(mergelist):
+     if journal_enabled():
+-        emit_progress("install_plan", jobs=[
+-            {
+-                "package": str(pkg.cpv),
+-                "repository": pkg.repo,
+-                "operation": pkg.operation,
+-                "method": pkg.type_name,
+-                "root": pkg.root,
+-            }
+-            for pkg in mergelist if isinstance(pkg, Package)
+-        ])
++        emit_progress("install_plan", jobs=_kitty_plan_jobs(mergelist))
+ 
+ 
+ def action_build(
+@@ -3384,7 +3439,7 @@ def getportageversion(
+ 
+ 
+ class _emerge_config(SlotObject):
+-    __slots__ = ("action", "args", "opts", "running_config", "target_config", "trees")
++    __slots__ = ("action", "args", "opts", "running_config", "target_config", "trees", "kitty_binary_prompt")
+ 
+     # Support unpack as tuple, for load_emerge_config backward compatibility.
+     def __iter__(self):
+@@ -3985,7 +4040,7 @@ def repo_name_duplicate_check(trees):
+ 
+ def _kitty_package_mode(opts):
+     mode = opts.get("--kitty-package-mode")
+-    if mode is None:
++    if mode in (None, "ask"):
+         return
+     if mode == "source":
+         opts.update({"--usepkg": False, "--getbinpkg": False})
+@@ -4003,6 +4058,57 @@ def _kitty_package_mode(opts):
+     emit_progress("package_mode", mode=mode)
+ 
+ 
++_KITTY_LARGE_BUILDS = (
++    "app-office/libreoffice", "dev-lang/rust", "dev-qt/qtwebengine",
++    "llvm-core/llvm", "media-libs/mesa", "sys-devel/gcc", "sys-kernel/gentoo-kernel",
++    "www-client/chromium", "www-client/firefox",
++)
++
++
++def _kitty_binary_prompt(config):
++    opts = config.opts
++    if (
++        config.action is not None
++        or opts.get("--kitty-package-mode") not in (None, "ask")
++        or any(option in opts for option in (
++            "--pretend", "--resume", "--fetchonly", "--fetch-all-uri",
++            "--buildpkgonly", "--usepkg", "--usepkgonly", "--getbinpkg",
++            "--getbinpkgonly", "--quickpkg-direct", "--binpkg-respect-use",
++            "--binpkg-changed-deps", "--usepkg-include",
++        ))
++        or not sys.stdin.isatty()
++        or not sys.stdout.isatty()
++    ):
++        return
++    settings = config.target_config.settings
++    if "getbinpkg" in settings.features:
++        return
++
++    configured = settings.get("KITTY_BINARY_ASK_PACKAGES")
++    large_packages = set(_KITTY_LARGE_BUILDS if configured is None else configured.split())
++    large_packages.update(
++        atom for atom, _cpv, _repo, _flags, seconds in read_source_jobs(settings)
++        if seconds >= 600
++    )
++    requested = set()
++    for argument in config.args:
++        try:
++            requested.add(Atom(argument, allow_repo=True).cp)
++        except InvalidAtom:
++            requested.update(
++                name for name in large_packages if name.rsplit("/", 1)[-1] == argument
++            )
++    if not requested.intersection(large_packages):
++        return
++
++    config.kitty_binary_prompt = large_packages
++    opts.update({
++        "--usepkg": True,
++        "--binpkg-respect-use": "y",
++        "--binpkg-changed-deps": "y",
++    })
++
++
+ def run_action(emerge_config):
+     # skip global updates prior to sync, since it's called after sync
+     from portage.news import count_unread_news, display_news_notifications
+@@ -4014,6 +4120,8 @@ def run_action(emerge_config):
+     if emerge_config.action is None and "--resume" not in emerge_config.opts:
+         _kitty_package_mode(emerge_config.opts)
+ 
++    _kitty_binary_prompt(emerge_config)
++
+     configs = [emerge_config.target_config]
+     if emerge_config.target_config.root != emerge_config.running_config.root:
+         configs.append(emerge_config.running_config)
+diff --git a/lib/_emerge/help.py b/lib/_emerge/help.py
+index 0522b06..b7d02a3 100644
+--- a/lib/_emerge/help.py
++++ b/lib/_emerge/help.py
+@@ -139,7 +139,7 @@ def emerge_help():
+         + turquoise("n")
+         + " >         ]"
+     )
+-    print("          [ " + green("--kitty-package-mode") + " <source|binary|auto> ]")
++    print("          [ " + green("--kitty-package-mode") + " <source|binary|auto|ask> ]")
+     print("          [ " + green("--kitty-progress") + " <raw|minimal|verbose> ]")
+     print(
+         bold("Actions:")
+diff --git a/lib/_emerge/kitty_build_history.py b/lib/_emerge/kitty_build_history.py
+new file mode 100644
+index 0000000..28c6999
+--- /dev/null
++++ b/lib/_emerge/kitty_build_history.py
+@@ -0,0 +1,59 @@
++# SPDX-License-Identifier: GPL-2.0-only
++"""Local source-job timing samples for Kitty package plans."""
++
++from contextlib import closing
++from pathlib import Path
++import sqlite3
++
++from portage.const import CACHE_PATH
++
++
++def _database(settings):
++    return Path(settings["EROOT"]) / CACHE_PATH / "kitty-build-history.sqlite"
++
++
++def record_source_job(pkg, seconds):
++    if seconds is None or seconds <= 0:
++        return
++    settings = pkg.root_config.settings
++    try:
++        with closing(sqlite3.connect(_database(settings), timeout=0.2)) as db, db:
++            db.execute("""
++                CREATE TABLE IF NOT EXISTS source_jobs (
++                    atom TEXT, cpv TEXT, repo TEXT, chost TEXT, use_flags TEXT,
++                    seconds REAL, PRIMARY KEY (cpv, repo, chost, use_flags)
++                )
++            """)
++            db.execute(
++                "INSERT OR REPLACE INTO source_jobs VALUES (?, ?, ?, ?, ?, ?)",
++                (pkg.cp, str(pkg.cpv), pkg.repo, settings.get("CHOST", ""),
++                 " ".join(sorted(pkg.use.enabled)), seconds),
++            )
++    except sqlite3.Error:
++        pass
++
++
++def read_source_jobs(settings):
++    """Read timings for this root and host tuple without creating a database."""
++    try:
++        with closing(sqlite3.connect(
++            _database(settings).absolute().as_uri() + "?mode=ro", uri=True, timeout=0.2
++        )) as db:
++            return db.execute(
++                "SELECT atom, cpv, repo, use_flags, seconds FROM source_jobs WHERE chost = ?",
++                (settings.get("CHOST", ""),),
++            ).fetchall()
++    except sqlite3.Error:
++        return []
++
++
++def format_duration(seconds):
++    if seconds is None:
++        return "unknown"
++    minutes, seconds = divmod(max(1, round(seconds)), 60)
++    hours, minutes = divmod(minutes, 60)
++    if hours:
++        return f"{hours}h {minutes}m" if minutes else f"{hours}h"
++    if minutes:
++        return f"{minutes}m {seconds}s" if seconds else f"{minutes}m"
++    return f"{seconds}s"
+diff --git a/lib/_emerge/main.py b/lib/_emerge/main.py
+index 47b0190..5d98abd 100644
+--- a/lib/_emerge/main.py
++++ b/lib/_emerge/main.py
+@@ -534,7 +534,7 @@ def parse_opts(tmpcmdline, silent=False):
+         },
+         "--kitty-package-mode": {
+             "help": "Select source-only, binary-only or compatible binary preference",
+-            "choices": ("source", "binary", "auto"),
++            "choices": ("source", "binary", "auto", "ask"),
+         },
+         "--kitty-progress": {
+             "help": "Show Kitty progress alongside normal output",
+diff --git a/lib/_emerge/meson.build b/lib/_emerge/meson.build
+index 56d7077..ebbda67 100644
+--- a/lib/_emerge/meson.build
++++ b/lib/_emerge/meson.build
+@@ -85,6 +85,7 @@ py.install_sources(
+         'getloadavg.py',
+         'help.py',
+         'is_valid_package_atom.py',
++        'kitty_build_history.py',
+         'kitty_events.py',
+         'kitty_repositories.py',
+         'main.py',
+-- 
+2.56.1
+

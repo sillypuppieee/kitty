@@ -1,0 +1,21 @@
+{
+  "moniker": "stable",
+  "version": "7.3.8",
+  "iseol": false,
+  "released": {
+    "timestamp": 1796516664,
+    "isodate": "2026-12-06"
+  },
+  "source": "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.xz",
+  "pgp": "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.sign",
+  "patch": {
+    "full": "https://cdn.kernel.org/pub/linux/kernel/v7.x/patch-7.3.8.xz",
+    "incremental": "https://cdn.kernel.org/pub/linux/kernel/v7.x/incr/patch-7.3.7-8.xz"
+  },
+  "changelog": "https://cdn.kernel.org/pub/linux/kernel/v7.x/ChangeLog-7.3.8",
+  "gitweb": "https://git.kernel.org/stable/h/v7.3.8",
+  "diffview": "https://git.kernel.org/stable/ds/v7.3.8/v7.3.7",
+  "sha256": "92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec",
+  "acquired": "2026-12-13",
+  "signature_sha256": "591d238619a278b3a4cdc44b30c7ae4111a475fa9c10639f1c16ff2241b2c932"
+}

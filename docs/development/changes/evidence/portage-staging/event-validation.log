@@ -1,0 +1,4 @@
+staged-install.jsonl: matching start and finish, exit 0
+staged-plan.jsonl: matching start and finish, exit 0
+staged-unmerge.jsonl: matching start and finish, exit 0
+staged-version.jsonl: matching start and finish, exit 0

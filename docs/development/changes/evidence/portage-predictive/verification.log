@@ -1,0 +1,5 @@
+recovery.jsonl: single scoped retry, configured workdir reused, exit 0
+assisted-recovery.jsonl: single scoped retry, configured workdir reused, exit 0
+accept: source estimates from actual samples and expected binary plan
+decline: source estimates from actual samples and expected ebuild plan
+Both recovery runs verified the original make.conf SHA-256.

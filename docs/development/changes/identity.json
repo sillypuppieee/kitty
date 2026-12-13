@@ -1,0 +1,148 @@
+{
+  "id": "KITTY-ID-001",
+  "timestamp": "2026-12-13T14:19:35Z",
+  "git_commits": [
+    "d2edf84bb25ecc2912fdac224400768f5a5bb311",
+    "a0dade60601851525d28f702f7823099b816976d",
+    "67858870c7e7c98d187b17ba9a6ba31b4b98f0b4",
+    "015b1a993853f147d05d35c2fce6b95e843defe6",
+    "9f1a0ebc009bcbd1f48bdb7cb2ea922c129a7759"
+  ],
+  "kernel_source_commit": "7a1b76d1ad1f1a76797d9b79ba53b2a60be2b6e1",
+  "modified_files": [
+    "init/Kconfig",
+    "init/main.c",
+    "kernel/patches/branding/0002-kitty-boot-identity.patch",
+    "kernel/patches/series.identity",
+    "kernel/scripts/kitty-kernel",
+    "kernel/tests/guest-init.c",
+    "kitty/branding/etc/issue",
+    "kitty/branding/etc/os-release",
+    "kitty/branding/usr/lib/os-release",
+    "kernel/tests/check-identity-compatibility.sh"
+  ],
+  "changes": [
+    {
+      "symbol": "CONFIG_KITTY_BRANDING",
+      "original": null,
+      "replacement": "y when --kitty-identity is enabled"
+    },
+    {
+      "symbol": "CONFIG_LOCALVERSION",
+      "original": "-kitty.2",
+      "replacement": ""
+    },
+    {
+      "symbol": "CONFIG_LOCALVERSION_AUTO",
+      "original": "n",
+      "replacement": "n"
+    },
+    {
+      "symbol": "UTS_RELEASE",
+      "original": "7.3.8-kitty.2",
+      "replacement": "7.3.8"
+    },
+    {
+      "symbol": "UTS_SYSNAME",
+      "original": "Linux",
+      "replacement": "Linux"
+    },
+    {
+      "symbol": "/usr/lib/os-release",
+      "original": "inherited from base distro",
+      "replacement": "NAME=Kitty, PRETTY_NAME=Kitty, ID=kitty"
+    },
+    {
+      "symbol": "early boot announcement",
+      "original": "Linux banner",
+      "replacement": "Kitty kernel <release>"
+    }
+  ],
+  "explanation": "A configurable kernel boot presentation patch, exact numeric Kbuild release and standard distro metadata.",
+  "reason": "Expose independent identity without creating a new ABI dialect for Linux applications.",
+  "expected_benefits": [
+    "Unambiguous Kitty user-facing branding",
+    "Predictable numeric uname -r",
+    "Preserved UTS compatibility"
+  ],
+  "compatibility_implications": [
+    "Distinct packages sharing a numeric uname -r cannot occupy one module directory simultaneously",
+    "Some tooling relies on Linux UTS and target names"
+  ],
+  "dependencies": [
+    "Signed Linux 7.3.8 baseline",
+    "Existing Kitty diagnostics patch",
+    "Guest initramfs and QEMU",
+    "os-release interface"
+  ],
+  "validation": [
+    {
+      "command": "git apply --check branding/0002-kitty-boot-identity.patch",
+      "result": "pass"
+    },
+    {
+      "command": "GNU config.guess with real uname and a temporary Kitty-only uname shim",
+      "result": "Linux identified, simulated Kitty rejected as expected",
+      "log": "build/kernel/thinkpad-audit/identity-compatibility.log"
+    },
+    {
+      "command": "kernel/tests/check-identity-compatibility.sh",
+      "result": "passed and confirmed regression for UTS rename with the same numeric release",
+      "log": "docs/development/changes/evidence/identity-compatibility.log"
+    },
+    {
+      "command": "Build, package and rootless QEMU smoke test of the minimal profile with --kitty-identity",
+      "result": "passed branded boot, Linux sysname, exact 7.3.8, Kitty os-release, package integrity, shutdown",
+      "log": "docs/development/changes/evidence/identity-serial.log"
+    },
+    {
+      "command": "ThinkPad numerical image, OVMF, NVMe and identity QEMU smoke test",
+      "result": "PASS: Kitty kernel 7.3.8, hostname kitty, Linux sysname for compatibility",
+      "log": "docs/development/changes/evidence/thinkpad-7.3.8-serial.log",
+      "screenshot": "docs/development/changes/evidence/thinkpad-7.3.8.png"
+    }
+  ],
+  "rollback": "Pass --no-kitty-identity, use the previous reviewed image and module tree, and replace the staged os-release and issue overlay where installed.",
+  "follow_up": {
+    "id": "KITTY-ID-002",
+    "timestamp": "2026-12-13T14:30:14Z",
+    "git_commit": "f1f744ef598518dd76841c489a96a4b4e9c5b232",
+    "modified_files": [
+      "kernel/scripts/kitty-kernel",
+      "kernel/tests/guest-init.c"
+    ],
+    "config_changes": [
+      {
+        "symbol": "CONFIG_DEFAULT_HOSTNAME",
+        "original": "\"gentoo\"",
+        "replacement": "\"kitty\""
+      }
+    ],
+    "explanation": "Use a Kitty fallback for identity builds, while respecting an explicit fragment.",
+    "reason": "The imported Gentoo Kconfig still named the device gentoo before the real root sets its hostname.",
+    "expected_benefits": [
+      "Consistent early node name",
+      "Existing hostname policy retained during userspace boot"
+    ],
+    "compatibility_implications": [
+      "The init system can set its usual hostname after root mount"
+    ],
+    "dependencies": [
+      "CONFIG_DEFAULT_HOSTNAME",
+      "Kitty identity-enabled build",
+      "Optional user hostname fragment"
+    ],
+    "validation": [
+      {
+        "command": "gcc -Wall -Wextra -Werror -static -O2 kernel/tests/guest-init.c",
+        "result": "pass"
+      },
+      {
+        "command": "Check resolved CONFIG_DEFAULT_HOSTNAME and require uname nodename in ThinkPad QEMU guest",
+        "result": "passed",
+        "log": "docs/development/changes/evidence/thinkpad-7.3.8-serial.log"
+      }
+    ],
+    "rollback": "Pass a fragment defining CONFIG_DEFAULT_HOSTNAME or use --no-kitty-identity."
+  }
+}

@@ -1,0 +1,15 @@
+{"schema":1,"event":"transaction_started","transaction":"bd26fcb322c047b7896ad4d58458a083","timestamp":1797176464.650484}
+{"schema":1,"event":"resolution_started","transaction":"bd26fcb322c047b7896ad4d58458a083","timestamp":1797176464.9884672}
+{"schema":1,"event":"resolution_finished","transaction":"bd26fcb322c047b7896ad4d58458a083","timestamp":1797176465.3820486,"exit_status":0}
+{"schema":1,"event":"merge_started","transaction":"bd26fcb322c047b7896ad4d58458a083","timestamp":1797176465.414065,"total":1}
+{"schema":1,"event":"job_queued","transaction":"bd26fcb322c047b7896ad4d58458a083","timestamp":1797176465.4191296,"package":"app-test/kitty-staged-test-1","job":"build"}
+{"schema":1,"event":"package_phase","transaction":"bd26fcb322c047b7896ad4d58458a083","timestamp":1797176465.4252512,"package":"app-test/kitty-staged-test-1","phase":"clean"}
+{"schema":1,"event":"package_phase","transaction":"bd26fcb322c047b7896ad4d58458a083","timestamp":1797176465.473728,"package":"app-test/kitty-staged-test-1","phase":"setup"}
+{"schema":1,"event":"package_phase","transaction":"bd26fcb322c047b7896ad4d58458a083","timestamp":1797176465.558884,"package":"app-test/kitty-staged-test-1","phase":"install"}
+{"schema":1,"event":"job_finished","transaction":"bd26fcb322c047b7896ad4d58458a083","timestamp":1797176466.4224916,"package":"app-test/kitty-staged-test-1","exit_status":0,"job":"build"}
+{"schema":1,"event":"job_queued","transaction":"bd26fcb322c047b7896ad4d58458a083","timestamp":1797176466.4227827,"package":"app-test/kitty-staged-test-1","job":"merge"}
+{"schema":1,"event":"job_queued","transaction":"bd26fcb322c047b7896ad4d58458a083","timestamp":1797176466.4228761,"package":"app-test/kitty-staged-test-1","job":"merge"}
+{"schema":1,"event":"job_finished","transaction":"bd26fcb322c047b7896ad4d58458a083","timestamp":1797176466.9963508,"package":"app-test/kitty-staged-test-1","exit_status":0,"job":"merge"}
+{"schema":1,"event":"package_job_completed","transaction":"bd26fcb322c047b7896ad4d58458a083","timestamp":1797176466.9976635,"package":"app-test/kitty-staged-test-1","completed":1,"total":1}
+{"schema":1,"event":"merge_finished","transaction":"bd26fcb322c047b7896ad4d58458a083","timestamp":1797176466.9981203,"exit_status":0}
+{"schema":1,"event":"transaction_finished","transaction":"bd26fcb322c047b7896ad4d58458a083","timestamp":1797176467.0058012,"exit_status":0,"error_type":null,"elapsed_seconds":2.3553165000012086}

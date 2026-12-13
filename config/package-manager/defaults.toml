@@ -1,0 +1,63 @@
+# KITTY OS
+# Proposed package manager configuration.
+# These features require implementation in modified Portage.
+
+[build]
+mode = "smart"
+max_source_time = "45m"
+adaptive_jobs = true
+memory_aware = true
+resume_on_failure = true
+sandbox = true
+optimisation = "balanced"
+
+[binary]
+enabled = true
+prefer_for_large_packages = true
+require_compatible_flags = true
+verify_signatures = true
+allow_untrusted = false
+
+[toolchains]
+selection = "automatic"
+allow_manual_override = true
+default_c = "gcc"
+default_cpp = "g++"
+alternative_c = "clang"
+alternative_cpp = "clang++"
+rust = "rustc"
+go = "go"
+python = "python3"
+
+[interaction]
+show_language = true
+show_toolchain = true
+show_estimated_time = true
+show_download_size = true
+show_memory_estimate = true
+remember_selections = true
+
+[downloads]
+parallel = 4
+connect_timeout = 7
+automatic_failover = true
+resume_partial_downloads = true
+verify_checksums = true
+verify_signatures = true
+
+[mirrors]
+gnu = [
+    "https://ftp.fau.de/gnu/",
+    "https://mirrors.kernel.org/gnu/",
+    "https://ftp.csc.fi/pub/linux/mirrors/ftp.gnu.org/pub/gnu/"
+]
+
+[repositories]
+official = true
+community = false
+testing = false
+
+[logging]
+enabled = true
+verbose_build_logs = true
+retain_failed_build_logs = true

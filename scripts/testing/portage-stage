@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Build and exercise Portage inside an already verified disposable stage.
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+stage="$PWD/build/portage/staging-001"
+source="$PWD/kitty/package-manager/source"
+scratch="$stage/scratch"
+test -f "$stage/.kitty-owner.json"
+test -f "$stage/root/etc/gentoo-release"
+test ! -L "$stage/root"
+exec 8>build/storage-registry/active.lock
+flock -s 8
+exec 9>"$stage/staging.lock"
+flock -n 9
+
+sandbox=(
+    bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0
+    --clearenv --setenv PATH /usr/bin:/bin --setenv HOME /tmp
+    --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root
+)
+mounts=(
+    --dev /dev --proc /proc --tmpfs /tmp
+    --ro-bind "$PWD/upstream/gentoo" /var/db/repos/gentoo
+    --bind "$scratch" /scratch --chdir /scratch
+)
+
+case "${1:-}" in
+    build)
+        mkdir -p "$scratch/source"
+        git -C "$source" rev-parse HEAD
+        snapshot=$(mktemp -d "$scratch/source-snapshot.XXXXXX")
+        trap 'rm -rf -- "$snapshot"' EXIT
+        git -C "$source" archive HEAD | tar -x -C "$snapshot"
+        # Keep the mtime of unchanged inputs for Ninja's incremental checks.
+        rsync --recursive --links --perms --checksum --delete --exclude='*.so' \
+            "$snapshot/" "$scratch/source/"
+        "${sandbox[@]}" --ro-bind "$stage/root" / "${mounts[@]}" -- /bin/bash -exo pipefail -c '
+            setup=()
+            if [[ -f /scratch/native/meson-private/coredata.dat ]]; then
+                setup+=(--reconfigure)
+            fi
+            meson setup "${setup[@]}" /scratch/native /scratch/source --prefix=/usr --sysconfdir=/etc -Dcode-only=true
+            meson compile -C /scratch/native -j4
+            meson install -C /scratch/native --destdir /scratch/payload --no-rebuild
+            test -f /scratch/payload/usr/bin/emerge
+            find /scratch/payload -name "kitty_events.py" -o -name "*.so"
+        '
+        ;;
+    verify)
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" -- /bin/bash -exo pipefail -c '
+            tar -C /scratch/payload -cf - . | tar --keep-directory-symlink -xf - -C /
+            /usr/bin/python3 -c "from _emerge import kitty_events; from portage.util import _whirlpool; print(kitty_events.__file__); print(_whirlpool.__file__)"
+            exec 3>/scratch/staged-version.jsonl
+            KITTY_EVENT_FD=3 /usr/bin/emerge --version
+        '
+        ;;
+    transaction)
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" --ro-bind "$PWD/kitty/package-manager/tests/staged-transaction.sh" /scratch/transaction.sh -- /bin/bash /scratch/transaction.sh "${@:2}"
+        ;;
+    recovery)
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" --ro-bind "$PWD/kitty/package-manager/tests/staged-recovery.sh" /scratch/recovery.sh -- /bin/bash /scratch/recovery.sh "${@:2}"
+        ;;
+    *)
+        echo "Usage: $0 build|verify|transaction|recovery" >&2
+        exit 2
+        ;;
+esac
+df -B1 .

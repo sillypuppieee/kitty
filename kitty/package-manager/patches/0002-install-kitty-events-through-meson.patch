@@ -1,0 +1,24 @@
+From 8e7151bad6ee601998c486cdaf74f4fc9acf6cf7 Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Sun, 13 Dec 2026 15:26:33 +0000
+Subject: [PATCH] Install Kitty emerge events through Meson
+
+---
+ lib/_emerge/meson.build | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/lib/_emerge/meson.build b/lib/_emerge/meson.build
+index 2827734..7fb0381 100644
+--- a/lib/_emerge/meson.build
++++ b/lib/_emerge/meson.build
+@@ -85,6 +85,7 @@ py.install_sources(
+         'getloadavg.py',
+         'help.py',
+         'is_valid_package_atom.py',
++        'kitty_events.py',
+         'main.py',
+         'post_emerge.py',
+         'search.py',
+-- 
+2.56.1
+

@@ -1,0 +1,105 @@
+From 21fe5a823921b5223a0ddbd72fb75aa373963aa2 Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Sun, 13 Dec 2026 15:10:28 +0000
+Subject: [PATCH] Expose optional emerge lifecycle events on a dedicated
+ descriptor
+
+---
+ bin/emerge                  |  5 ++-
+ lib/_emerge/kitty_events.py | 61 +++++++++++++++++++++++++++++++++++++
+ 2 files changed, 65 insertions(+), 1 deletion(-)
+ create mode 100644 lib/_emerge/kitty_events.py
+
+diff --git a/bin/emerge b/bin/emerge
+index 10c7c17..5e5840e 100755
+--- a/bin/emerge
++++ b/bin/emerge
+@@ -49,6 +49,7 @@ from portage.elog import mod_echo
+ from portage.exception import IsADirectory, ParseError, PermissionDenied
+ from portage.util._eventloop.global_event_loop import global_event_loop
+ from _emerge.main import emerge_main
++from _emerge.kitty_events import transaction_events
+ 
+ 
+ def main():
+@@ -59,7 +60,9 @@ def main():
+ 
+     portage.process.sanitize_fds()
+     try:
+-        retval = emerge_main()
++        with transaction_events() as complete:
++            retval = emerge_main()
++            complete(retval)
+     except PermissionDenied as e:
+         sys.stderr.write(f"Permission denied: '{str(e)}'\n")
+         sys.exit(e.errno)
+diff --git a/lib/_emerge/kitty_events.py b/lib/_emerge/kitty_events.py
+new file mode 100644
+index 0000000..9a2babd
+--- /dev/null
++++ b/lib/_emerge/kitty_events.py
+@@ -0,0 +1,61 @@
++# SPDX-License-Identifier: GPL-2.0-only
++"""Optional transaction events for a supervising process."""
++
++import json
++import os
++import stat
++import time
++import uuid
++from contextlib import contextmanager
++
++
++def _event_fd():
++    value = os.environ.pop("KITTY_EVENT_FD", None)
++    try:
++        fd = int(value)
++        if fd >= 3 and stat.S_ISREG(os.fstat(fd).st_mode):
++            return fd
++    except (TypeError, ValueError, OSError, OverflowError):
++        pass
++    return None
++
++
++@contextmanager
++def transaction_events():
++    """Observe one invocation without changing its output or exit behavior."""
++    fd = _event_fd()
++    if fd is None:
++        yield lambda _code: None
++        return
++
++    transaction = uuid.uuid4().hex
++    started = time.monotonic()
++    status = None
++    failure = None
++
++    def emit(event, **fields):
++        record = {"schema": 1, "event": event, "transaction": transaction,
++                  "timestamp": time.time(), **fields}
++        try:
++            with os.fdopen(os.dup(fd), "a", encoding="utf-8") as stream:
++                stream.write(json.dumps(record, separators=(",", ":")) + "\n")
++        except OSError:
++            # A full or closed journal must not change the resolver's outcome.
++            pass
++
++    def complete(code):
++        nonlocal status
++        status = int(code) if isinstance(code, int) else 0 if code is None else 1
++
++    emit("transaction_started")
++    try:
++        yield complete
++    except SystemExit as exc:
++        complete(exc.code)
++        raise
++    except BaseException as exc:
++        failure = type(exc).__name__
++        raise
++    finally:
++        emit("transaction_finished", exit_status=status, error_type=failure,
++             elapsed_seconds=time.monotonic() - started)
+-- 
+2.56.1
+

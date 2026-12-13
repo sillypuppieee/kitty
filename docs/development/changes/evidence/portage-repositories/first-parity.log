@@ -1,0 +1,34 @@
+test_approved_overlay_is_transaction_local (__main__.EmergeParity.test_approved_overlay_is_transaction_local) ... FAIL
+test_authoritative_dependency_plan_and_raw_output (__main__.EmergeParity.test_authoritative_dependency_plan_and_raw_output) ... ok
+test_minimal_progress_works_without_journal (__main__.EmergeParity.test_minimal_progress_works_without_journal) ... ok
+test_no_opt_in_preserves_version_output (__main__.EmergeParity.test_no_opt_in_preserves_version_output) ... ok
+test_unavailable_package_keeps_failure_status (__main__.EmergeParity.test_unavailable_package_keeps_failure_status) ... ok
+
+======================================================================
+FAIL: test_approved_overlay_is_transaction_local (__main__.EmergeParity.test_approved_overlay_is_transaction_local)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/lillie/Projects/kitty/kitty/package-manager/tests/test_emerge.py", line 134, in test_approved_overlay_is_transaction_local
+    self.assertEqual(approved.returncode, 0, approved.stdout)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : 
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... * Manifest not found for '/home/lillie/Projects/kitty/build/package-manager/pretend-cywp0ytq/approved/app-test/approved/approved-1.ebuild'
+ done!
+Dependency resolution took 0.75 s (backtrack: 0/20).
+
+
+!!! All ebuilds that could satisfy "app-test/approved" for /home/lillie/Projects/kitty/build/package-manager/pretend-cywp0ytq/ have been masked.
+!!! One of the following masked packages is required to complete your request:
+- app-test/approved-1::approved-fixture (masked by: corruption)
+
+For more information, see the MASKED PACKAGES section in the emerge
+man page or refer to the Gentoo Handbook.
+
+
+
+----------------------------------------------------------------------
+Ran 5 tests in 21.345s
+
+FAILED (failures=1)

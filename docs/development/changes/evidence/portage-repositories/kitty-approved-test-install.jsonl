@@ -1,0 +1,16 @@
+{"schema":1,"event":"transaction_started","transaction":"fe0ec58c73c74a34825d1c0fd51e7472","timestamp":1797178241.4414678}
+{"schema":1,"event":"repository_activated","transaction":"fe0ec58c73c74a34825d1c0fd51e7472","timestamp":1797178241.6007903,"repository":"kitty-approved-fixture","package":"app-test/kitty-approved-test"}
+{"schema":1,"event":"resolution_started","transaction":"fe0ec58c73c74a34825d1c0fd51e7472","timestamp":1797178241.6682606}
+{"schema":1,"event":"resolution_finished","transaction":"fe0ec58c73c74a34825d1c0fd51e7472","timestamp":1797178242.0057883,"exit_status":0}
+{"schema":1,"event":"merge_started","transaction":"fe0ec58c73c74a34825d1c0fd51e7472","timestamp":1797178242.0501919,"total":1}
+{"schema":1,"event":"job_queued","transaction":"fe0ec58c73c74a34825d1c0fd51e7472","timestamp":1797178242.055561,"package":"app-test/kitty-approved-test-1","job":"build"}
+{"schema":1,"event":"package_phase","transaction":"fe0ec58c73c74a34825d1c0fd51e7472","timestamp":1797178242.0596716,"package":"app-test/kitty-approved-test-1","phase":"clean"}
+{"schema":1,"event":"package_phase","transaction":"fe0ec58c73c74a34825d1c0fd51e7472","timestamp":1797178242.1074753,"package":"app-test/kitty-approved-test-1","phase":"setup"}
+{"schema":1,"event":"package_phase","transaction":"fe0ec58c73c74a34825d1c0fd51e7472","timestamp":1797178242.191556,"package":"app-test/kitty-approved-test-1","phase":"install"}
+{"schema":1,"event":"job_finished","transaction":"fe0ec58c73c74a34825d1c0fd51e7472","timestamp":1797178242.9418464,"package":"app-test/kitty-approved-test-1","exit_status":0,"job":"build"}
+{"schema":1,"event":"job_queued","transaction":"fe0ec58c73c74a34825d1c0fd51e7472","timestamp":1797178242.9422219,"package":"app-test/kitty-approved-test-1","job":"merge"}
+{"schema":1,"event":"job_queued","transaction":"fe0ec58c73c74a34825d1c0fd51e7472","timestamp":1797178242.9423404,"package":"app-test/kitty-approved-test-1","job":"merge"}
+{"schema":1,"event":"job_finished","transaction":"fe0ec58c73c74a34825d1c0fd51e7472","timestamp":1797178243.4763293,"package":"app-test/kitty-approved-test-1","exit_status":0,"job":"merge"}
+{"schema":1,"event":"package_job_completed","transaction":"fe0ec58c73c74a34825d1c0fd51e7472","timestamp":1797178243.4773307,"package":"app-test/kitty-approved-test-1","completed":1,"total":1}
+{"schema":1,"event":"merge_finished","transaction":"fe0ec58c73c74a34825d1c0fd51e7472","timestamp":1797178243.4779632,"exit_status":0}
+{"schema":1,"event":"transaction_finished","transaction":"fe0ec58c73c74a34825d1c0fd51e7472","timestamp":1797178243.4863737,"exit_status":0,"error_type":null,"elapsed_seconds":2.0449085180007387}

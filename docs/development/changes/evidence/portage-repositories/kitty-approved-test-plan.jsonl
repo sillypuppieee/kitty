@@ -1,0 +1,5 @@
+{"schema":1,"event":"transaction_started","transaction":"2f8645feb6c4424e818667c83705bf4e","timestamp":1797178240.4770236}
+{"schema":1,"event":"repository_activated","transaction":"2f8645feb6c4424e818667c83705bf4e","timestamp":1797178240.627549,"repository":"kitty-approved-fixture","package":"app-test/kitty-approved-test"}
+{"schema":1,"event":"resolution_started","transaction":"2f8645feb6c4424e818667c83705bf4e","timestamp":1797178240.677996}
+{"schema":1,"event":"resolution_finished","transaction":"2f8645feb6c4424e818667c83705bf4e","timestamp":1797178241.1526735,"exit_status":0}
+{"schema":1,"event":"transaction_finished","transaction":"2f8645feb6c4424e818667c83705bf4e","timestamp":1797178241.1568165,"exit_status":0,"error_type":null,"elapsed_seconds":0.6797924029997375}

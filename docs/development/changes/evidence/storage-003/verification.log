@@ -1,0 +1,17 @@
+7.3.8-debug.tar.gz: OK
+7.3.8-headers.tar.gz: OK
+7.3.8-identity.tar.gz: OK
+7.3.8-image.tar.gz: OK
+7.3.8-module-devel.tar.gz: OK
+7.3.8-modules.tar.gz: OK
+7a1b76d1ad1f1a76797d9b79ba53b2a60be2b6e1 refs/heads/kitty/retained-identity-409e239ecf2f
+e52a77a01ea51a5ebf7788536656cf7933728cb917a578635011df8bca1febe1  old kernel config/configs/baseline.config
+5c7cf56e57f2c428b8a18de88478cf79a3467d1861651ae45eeb818ec91fab5e  old kernel config/configs/kittybox.config
+3de23df95973b2dbcc68f8e584fa53badd8184e33fa0e28f7ca2f36158f90b8e  old kernel config/build/.config.old
+Kitty storage · balanced
+Free 18.32 → 18.32 GiB
+Eligible 0 bytes. Removed 0 bytes.
+Protected: sources and Git history, active and unregistered builds, releases, logs and screenshots, signing keys, user files and host systems
+Evidence hash and registered ownership checked for listed candidates
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 72394711040 19672473600  79% /home/lillie/Projects/kitty

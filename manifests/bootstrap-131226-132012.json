@@ -1,0 +1,180 @@
+{
+    "project": "Kitty OS",
+    "bootstrap_date": "131226-132012",
+    "architecture": "amd64",
+    "init": "OpenRC",
+    "libc": "glibc",
+    "repositories": {
+        "gentoo": {
+            "url": "https://github.com/gentoo/gentoo.git",
+            "commit": "ed2bff5fa42317729f08c98b8b4925611f09e16c",
+            "path": "upstream/gentoo"
+        },
+        "portage": {
+            "url": "https://github.com/gentoo/portage.git",
+            "commit": "d7b29f0a71bf3f61e34e64adfbf8695662c1dc8f",
+            "path": "upstream/portage"
+        },
+        "catalyst": {
+            "url": "https://github.com/gentoo/catalyst.git",
+            "commit": "bb7c1e561527214141ae6baa6ccd6630d029c6a9",
+            "path": "upstream/catalyst"
+        },
+        "releng": {
+            "url": "https://github.com/gentoo/releng.git",
+            "commit": "f6639c29cbe3b6915f05b3ee36d8516f4dd053af",
+            "path": "upstream/releng"
+        },
+        "yay": {
+            "url": "https://github.com/Jguer/yay.git",
+            "commit": "959f0d527e34de63cfba5ff0ec4d6ad6976055c6",
+            "path": "upstream/yay"
+        },
+        "paru": {
+            "url": "https://github.com/Morganamilo/paru.git",
+            "commit": "52aac03c165b25c82fa6ddac2c184cc0c71eb93b",
+            "path": "upstream/paru"
+        },
+        "openrc": {
+            "url": "https://github.com/OpenRC/openrc.git",
+            "commit": "2f5bc4e84c1abb8ed594a3d90ba4f37e5f55c1e6",
+            "path": "upstream/openrc"
+        }
+    },
+    "downloads": {
+        "gentoo-stage3": {
+            "url": "https://distfiles.gentoo.org/releases/amd64/autobuilds/20261206T170153Z/stage3-amd64-openrc-20261206T170153Z.tar.xz",
+            "path": "releases/stage3/stage3-amd64-openrc-20261206T170153Z.tar.xz",
+            "sha256": "96b41a94054de38082c7e39292c26d50a9854d130f472bc28b001646338009b5",
+            "bytes": 276766396,
+            "upstream_checksum_checked": true
+        },
+        "gentoo-stage3.asc": {
+            "url": "https://distfiles.gentoo.org/releases/amd64/autobuilds/20261206T170153Z/stage3-amd64-openrc-20261206T170153Z.tar.xz.asc",
+            "path": "releases/checksums/stage3-amd64-openrc-20261206T170153Z.tar.xz.asc",
+            "sha256": "4bc806d07a1591b03389bbf150c60fd53a442d2ee2fef8826a530a58b7257e48",
+            "bytes": 525,
+            "upstream_checksum_checked": false
+        },
+        "gentoo-stage3.DIGESTS": {
+            "url": "https://distfiles.gentoo.org/releases/amd64/autobuilds/20261206T170153Z/stage3-amd64-openrc-20261206T170153Z.tar.xz.DIGESTS",
+            "path": "releases/checksums/stage3-amd64-openrc-20261206T170153Z.tar.xz.DIGESTS",
+            "sha256": "8c2cb7e2f12585a5d65c20b40ddf0a9e77c5f02a7531fb109dd856821840a6e8",
+            "bytes": 1352,
+            "upstream_checksum_checked": false
+        },
+        "gentoo-stage3.CONTENTS.gz": {
+            "url": "https://distfiles.gentoo.org/releases/amd64/autobuilds/20261206T170153Z/stage3-amd64-openrc-20261206T170153Z.tar.xz.CONTENTS.gz",
+            "path": "releases/checksums/stage3-amd64-openrc-20261206T170153Z.tar.xz.CONTENTS.gz",
+            "sha256": "262fc2519077126a71856d27d495e72825605a1d93bd40b09a6ebfd6fb699bc7",
+            "bytes": 509499,
+            "upstream_checksum_checked": false
+        },
+        "linux-kernel": {
+            "url": "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.xz",
+            "path": "sources/kernel/linux-7.3.8.tar.xz",
+            "sha256": "92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec",
+            "bytes": 162697748,
+            "upstream_checksum_checked": false
+        },
+        "linux-kernel-signature": {
+            "url": "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.sign",
+            "path": "sources/kernel/linux-7.3.8.tar.sign",
+            "sha256": "591d238619a278b3a4cdc44b30c7ae4111a475fa9c10639f1c16ff2241b2c932",
+            "bytes": 987,
+            "upstream_checksum_checked": false
+        },
+        "gcc": {
+            "url": "https://ftp.gnu.org/gnu/gcc/gcc-16.2.0/gcc-16.2.0.tar.xz",
+            "path": "sources/toolchain/gcc/gcc-16.2.0.tar.xz",
+            "sha256": "e6738e29597f733270731aa90600f37ffdc045079dfc27ec7e8192cc81085c3e",
+            "bytes": 107200820,
+            "upstream_checksum_checked": false
+        },
+        "llvm-project": {
+            "url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/llvm-project-23.1.7.src.tar.xz",
+            "path": "sources/toolchain/llvm/llvm-project-23.1.7.src.tar.xz",
+            "sha256": "dad1251bcc0b96000c6dc68097b571b7de9794cb77c30c0adbd35d297de6923c",
+            "bytes": 179158188,
+            "upstream_checksum_checked": true
+        },
+        "rust": {
+            "url": "https://static.rust-lang.org/dist/rustc-1.100.1-src.tar.xz",
+            "path": "sources/toolchain/rust/rustc-1.100.1-src.tar.xz",
+            "sha256": "0478d9d8c0e462dfc51bc277c77dab80de8f93d83a39ad8f258bf92e6678a5ad",
+            "bytes": 263344852,
+            "upstream_checksum_checked": true
+        },
+        "go": {
+            "url": "https://go.dev/dl/go1.27.5.src.tar.gz",
+            "path": "sources/toolchain/go/go1.27.5.src.tar.gz",
+            "sha256": "72b8bac669666b1a72706f0703babf8936f316183afd4cdc479adb2a59b34779",
+            "bytes": 35216288,
+            "upstream_checksum_checked": true
+        },
+        "python": {
+            "url": "https://www.python.org/ftp/python/3.15.3/Python-3.15.3.tar.xz",
+            "path": "sources/toolchain/python/Python-3.15.3.tar.xz",
+            "sha256": "56662f9aa410e0477977b21dcda5f81884e5e0083c915e7259d2f4ccde4fb1a8",
+            "bytes": 26246652,
+            "upstream_checksum_checked": false
+        },
+        "binutils": {
+            "url": "https://ftp.gnu.org/gnu/binutils/binutils-2.47.tar.xz",
+            "path": "sources/toolchain/binutils/binutils-2.47.tar.xz",
+            "sha256": "154ab23b60070e8f27013c22977f1129425d67d1e8acd6e13010e617811e4cff",
+            "bytes": 29034716,
+            "upstream_checksum_checked": false
+        },
+        "glibc": {
+            "url": "https://ftp.gnu.org/gnu/glibc/glibc-2.44.tar.xz",
+            "path": "sources/toolchain/glibc/glibc-2.44.tar.xz",
+            "sha256": "37f600f2bef3c5e8300147059568b2a2e40a7ad6ccc65ce942556d49429cc667",
+            "bytes": 20620544,
+            "upstream_checksum_checked": false
+        },
+        "gmp": {
+            "url": "https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz",
+            "path": "sources/toolchain/dependencies/gmp-6.3.0.tar.xz",
+            "sha256": "a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898",
+            "bytes": 2094196,
+            "upstream_checksum_checked": false
+        },
+        "mpfr": {
+            "url": "https://ftp.gnu.org/gnu/mpfr/mpfr-4.2.2.tar.xz",
+            "path": "sources/toolchain/dependencies/mpfr-4.2.2.tar.xz",
+            "sha256": "b67ba0383ef7e8a8563734e2e889ef5ec3c3b898a01d00fa0a6869ad81c6ce01",
+            "bytes": 1505596,
+            "upstream_checksum_checked": false
+        },
+        "mpc": {
+            "url": "https://ftp.gnu.org/gnu/mpc/mpc-1.4.1.tar.xz",
+            "path": "sources/toolchain/dependencies/mpc-1.4.1.tar.xz",
+            "sha256": "91204cd32f164bd3b7c992d4a6a8ce6519511aadab30f78b6982d0bf8d73e931",
+            "bytes": 531992,
+            "upstream_checksum_checked": false
+        },
+        "make": {
+            "url": "https://ftp.gnu.org/gnu/make/make-4.4.1.tar.gz",
+            "path": "sources/base/make-4.4.1.tar.gz",
+            "sha256": "dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3",
+            "bytes": 2348200,
+            "upstream_checksum_checked": false
+        },
+        "coreutils": {
+            "url": "https://ftp.gnu.org/gnu/coreutils/coreutils-9.12.tar.xz",
+            "path": "sources/base/coreutils-9.12.tar.xz",
+            "sha256": "a480198559733e9b3da999e90543ac6f888a2caa544d8d664c5a1f17e528e210",
+            "bytes": 6704996,
+            "upstream_checksum_checked": false
+        },
+        "bash": {
+            "url": "https://ftp.gnu.org/gnu/bash/bash-5.3.tar.gz",
+            "path": "sources/base/bash-5.3.tar.gz",
+            "sha256": "0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba",
+            "bytes": 11355854,
+            "upstream_checksum_checked": false
+        }
+    },
+    "failures": {}
+}

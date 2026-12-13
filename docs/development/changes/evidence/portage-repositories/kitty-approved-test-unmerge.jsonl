@@ -1,0 +1,2 @@
+{"schema":1,"event":"transaction_started","transaction":"2dede9ceec0f4b28a0242ae05cb2e83c","timestamp":1797178244.0589862}
+{"schema":1,"event":"transaction_finished","transaction":"2dede9ceec0f4b28a0242ae05cb2e83c","timestamp":1797178244.3227177,"exit_status":0,"error_type":null,"elapsed_seconds":0.2637284369993722}

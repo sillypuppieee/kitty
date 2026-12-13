@@ -1,0 +1,256 @@
+From 9fd11dbc86b7073ba18c949ec192fd2c1f162137 Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Sun, 13 Dec 2026 15:40:41 +0000
+Subject: [PATCH] Expose live Kitty progress from the resolver and scheduler
+
+---
+ lib/_emerge/Scheduler.py      |  6 ++++
+ lib/_emerge/_observability.py | 11 +++++++
+ lib/_emerge/actions.py        |  4 +++
+ lib/_emerge/help.py           |  1 +
+ lib/_emerge/kitty_events.py   | 58 +++++++++++++++++++++++++++++++++--
+ lib/_emerge/main.py           |  7 +++++
+ 6 files changed, 84 insertions(+), 3 deletions(-)
+
+diff --git a/lib/_emerge/Scheduler.py b/lib/_emerge/Scheduler.py
+index 75ff314..c60a4bb 100644
+--- a/lib/_emerge/Scheduler.py
++++ b/lib/_emerge/Scheduler.py
+@@ -64,6 +64,7 @@ from _emerge.emergelog import emergelog
+ from _emerge.FakeVartree import FakeVartree, fake_vartree_options
+ from _emerge.getloadavg import getloadavg
+ from _emerge.JobStatusDisplay import JobStatusDisplay
++from _emerge.kitty_events import emit_progress
+ from _emerge.MergeListItem import MergeListItem
+ from _emerge.Package import Package
+ from _emerge.PackageMerge import PackageMerge
+@@ -1396,6 +1397,7 @@ class Scheduler(PollScheduler):
+             self._status_display.failed = len(self._failed_pkgs)
+ 
+     def merge(self):
++        emit_progress("merge_started", total=self._pkg_count.maxval)
+         if "--resume" in self.myopts:
+             # We're resuming.
+             portage.writemsg_stdout(
+@@ -1789,6 +1791,10 @@ class Scheduler(PollScheduler):
+         self._deallocate_config(merge.merge.settings)
+         if merge.returncode == os.EX_OK and not merge.merge.pkg.installed:
+             self._status_display.curval += 1
++            emit_progress(
++                "package_job_completed", package=str(merge.merge.pkg.cpv),
++                completed=self._status_display.curval, total=self._status_display.maxval,
++            )
+         self._status_display.merges = len(self._task_queues.merge)
+         self._observability.update()
+         self._schedule()
+diff --git a/lib/_emerge/_observability.py b/lib/_emerge/_observability.py
+index 3c2ff8c..578958d 100644
+--- a/lib/_emerge/_observability.py
++++ b/lib/_emerge/_observability.py
+@@ -38,6 +38,7 @@ from portage.util import atomic_ofstream, ensure_dirs, writemsg_level
+ from portage.util.futures import asyncio
+ from portage.util.human_readable import bytes_to_human
+ 
++from _emerge.kitty_events import emit_progress
+ from _emerge.PackageMerge import PackageMerge as _PackageMerge
+ 
+ _SCHEMA_VERSION = 3
+@@ -558,6 +559,11 @@ class ObservabilityMonitor:
+         now = time.time()
+         pkg = _task_attr(task, "pkg")
+         key = _pkg_key(pkg.cpv, pkg.root) if pkg is not None else None
++        if pkg is not None:
++            emit_progress(
++                "job_queued", package=str(pkg.cpv),
++                job="merge" if isinstance(task, _PackageMerge) else "extract" if pkg.built else "build",
++            )
+         if self.enabled:
+             self._task_start[id(task)] = now
+             if key is not None:
+@@ -574,6 +580,10 @@ class ObservabilityMonitor:
+         pkg = _task_attr(task, "pkg")
+         if pkg is None:
+             return
++        emit_progress(
++            "job_finished", package=str(pkg.cpv), exit_status=task.returncode,
++            job="merge" if isinstance(task, _PackageMerge) else "extract" if pkg.built else "build",
++        )
+         key = _pkg_key(pkg.cpv, pkg.root)
+         self._phases.pop(key, None)
+         if isinstance(task, _PackageMerge):
+@@ -625,6 +635,7 @@ class ObservabilityMonitor:
+             self._phase_start.pop(key, None)
+ 
+     def note_phase(self, cpv, phase, root):
++        emit_progress("package_phase", package=str(cpv), phase=phase)
+         if not self.enabled:
+             return
+         key = _pkg_key(cpv, root)
+diff --git a/lib/_emerge/actions.py b/lib/_emerge/actions.py
+index 2863a4b..2d0f64e 100644
+--- a/lib/_emerge/actions.py
++++ b/lib/_emerge/actions.py
+@@ -76,6 +76,7 @@ from portage.util.path import first_existing
+ from portage.util.SlotObject import SlotObject
+ 
+ from _emerge import _depgraph_fork
++from _emerge.kitty_events import emit_progress
+ from _emerge._run_in_child import ForkFailed, run_in_child
+ from _emerge.clear_caches import clear_caches
+ from _emerge.create_depgraph_params import create_depgraph_params
+@@ -721,7 +722,9 @@ def action_build(
+             print(darkgreen("emerge: It seems we have nothing to resume..."))
+             return os.EX_OK
+ 
++        emit_progress("resolution_started")
+         resolution = _resolve(emerge_config, spinner, myparams, quickpkg_direct)
++        emit_progress("resolution_finished", exit_status=resolution.exit_code or 0)
+ 
+         if resolution.exit_code is not None:
+             return resolution.exit_code
+@@ -931,6 +934,7 @@ def action_build(
+             clear_caches(trees)
+ 
+             retval = mergetask.merge()
++            emit_progress("merge_finished", exit_status=retval)
+ 
+             if retval == os.EX_OK and not (buildpkgonly or fetchonly or pretend):
+                 if "yes" == settings.get("AUTOCLEAN"):
+diff --git a/lib/_emerge/help.py b/lib/_emerge/help.py
+index 2fa8484..087e9e8 100644
+--- a/lib/_emerge/help.py
++++ b/lib/_emerge/help.py
+@@ -139,6 +139,7 @@ def emerge_help():
+         + turquoise("n")
+         + " >         ]"
+     )
++    print("          [ " + green("--kitty-progress") + " <raw|minimal|verbose> ]")
+     print(
+         bold("Actions:")
+         + "  [ "
+diff --git a/lib/_emerge/kitty_events.py b/lib/_emerge/kitty_events.py
+index 9a2babd..1c5c7bf 100644
+--- a/lib/_emerge/kitty_events.py
++++ b/lib/_emerge/kitty_events.py
+@@ -4,6 +4,7 @@
+ import json
+ import os
+ import stat
++import sys
+ import time
+ import uuid
+ from contextlib import contextmanager
+@@ -20,13 +21,58 @@ def _event_fd():
+     return None
+ 
+ 
++_emit = None
++_owner = None
++_progress = "raw"
++_color = False
++
++
++def configure_progress(options):
++    global _progress, _color
++    _progress = options.get("--kitty-progress", "raw")
++    _color = (
++        sys.stderr.isatty()
++        and options.get("--color") != "n"
++        and "NO_COLOR" not in os.environ
++        and os.environ.get("TERM") != "dumb"
++    )
++
++
++def emit_progress(event, **fields):
++    if (_emit is None and _progress == "raw") or _owner != os.getpid():
++        return
++    if _emit is not None:
++        _emit(event, **fields)
++    if _progress == "raw":
++        return
++
++    if event == "resolution_started":
++        message = "Resolving dependencies"
++    elif event == "resolution_finished":
++        message = f"Dependency planning returned status {fields['exit_status']}"
++    elif event == "merge_started":
++        message = f"Processing {fields['total']} package jobs"
++    elif event == "package_job_completed":
++        message = f"[{fields['completed']}/{fields['total']}] {fields['package']}"
++    elif event == "package_phase" and _progress == "verbose":
++        message = f"{fields['package']} · {fields['phase']}"
++    elif event == "job_finished" and fields["exit_status"] != 0:
++        message = f"{fields['package']} failed in {fields['job']} (exit {fields['exit_status']})"
++    else:
++        return
++
++    label = "\033[38;5;211mKitty\033[0m" if _color else "Kitty"
++    try:
++        print(f"{label} {message}", file=sys.stderr, flush=True)
++    except OSError:
++        pass
++
++
+ @contextmanager
+ def transaction_events():
+     """Observe one invocation without changing its output or exit behavior."""
++    global _emit, _owner, _progress
+     fd = _event_fd()
+-    if fd is None:
+-        yield lambda _code: None
+-        return
+ 
+     transaction = uuid.uuid4().hex
+     started = time.monotonic()
+@@ -34,6 +80,8 @@ def transaction_events():
+     failure = None
+ 
+     def emit(event, **fields):
++        if fd is None:
++            return
+         record = {"schema": 1, "event": event, "transaction": transaction,
+                   "timestamp": time.time(), **fields}
+         try:
+@@ -47,6 +95,8 @@ def transaction_events():
+         nonlocal status
+         status = int(code) if isinstance(code, int) else 0 if code is None else 1
+ 
++    _owner = os.getpid()
++    _emit = emit if fd is not None else None
+     emit("transaction_started")
+     try:
+         yield complete
+@@ -59,3 +109,5 @@ def transaction_events():
+     finally:
+         emit("transaction_finished", exit_status=status, error_type=failure,
+              elapsed_seconds=time.monotonic() - started)
++        _emit = _owner = None
++        _progress = "raw"
+diff --git a/lib/_emerge/main.py b/lib/_emerge/main.py
+index 1b8d59e..2f36a79 100644
+--- a/lib/_emerge/main.py
++++ b/lib/_emerge/main.py
+@@ -532,6 +532,10 @@ def parse_opts(tmpcmdline, silent=False):
+             "help": "continue as much as possible after an error",
+             "choices": true_y_or_n,
+         },
++        "--kitty-progress": {
++            "help": "Show Kitty progress alongside normal output",
++            "choices": ("raw", "minimal", "verbose"),
++        },
+         "--load-average": {
+             "shortopt": "-l",
+             "help": "Specifies that no new builds should be started "
+@@ -1426,6 +1430,9 @@ def emerge_main(args: Optional[list[str]] = None):
+     emerge_config.action, emerge_config.opts, emerge_config.args = parse_opts(
+         tmpcmdline
+     )
++    from _emerge.kitty_events import configure_progress
++
++    configure_progress(emerge_config.opts)
+     if "--verbose" in emerge_config.opts:
+         emerge_config.opts["--verbose"] = verbose_level(
+             emerge_config.opts["--verbose"], myopts.get("--verbose", 0)
+-- 
+2.56.1
+

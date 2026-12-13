@@ -1,0 +1,31 @@
++ [[ ehxBc != *i* ]]
++ return
++ meson setup /scratch/obj /portage --prefix=/usr --sysconfdir=/etc -Dcode-only=true
+The Meson build system
+Version: 1.12.1
+Source dir: /portage
+Build dir: /scratch/obj
+Build type: native build
+Project name: portage
+Project version: 3.0.84
+C compiler for the host machine: cc (gcc 16.2.1 "cc (Gentoo 16.2.1_p20260926 p1) 16.2.1 20260926")
+C linker for the host machine: cc ld.bfd 2.47
+Host machine cpu family: x86_64
+Host machine cpu: x86_64
+Compiler for C supports arguments -Werror=implicit-function-declaration: YES 
+Compiler for C supports arguments -Werror=implicit-int: YES 
+Compiler for C supports arguments -Werror=incompatible-pointer-types: YES 
+Compiler for C supports arguments -Werror=int-conversion: YES 
+Program python3 found: YES (/usr/bin/python3)
+Program sed found: YES (/usr/bin/sed)
+Configuring const.py using configuration
+Configuring installation.py using configuration
+Configuring __init__.py using configuration
+Configuring AbstractEbuildProcess.py using configuration
+Configuring create_depgraph_params.py using configuration
+Found pkg-config: YES (/usr/bin/pkg-config) 3.0.7
+Run-time dependency python found: YES 3.14
+
+../portage/src/meson.build:13:0: ERROR: Command `/usr/bin/ln -srnf /scratch/obj/src/_whirlpool.cpython-314-x86_64-linux-gnu.so /portage/lib/portage/util/` failed with status 1.
+
+A full log can be found at /scratch/obj/meson-logs/meson-log.txt

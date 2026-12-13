@@ -1,0 +1,6 @@
+./portage-3.0.84-kitty-preview.1-amd64.tar.gz: OK
+./portage-3.0.84-kitty-preview.1-source.tar.gz: OK
+./usr/bin/ebuild: Uid differs
+./usr/bin/ebuild: Gid differs
+./usr/bin/egencache: Uid differs
+./usr/bin/egencache: Gid differs

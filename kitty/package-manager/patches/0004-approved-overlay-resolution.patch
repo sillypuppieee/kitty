@@ -1,0 +1,206 @@
+From bb163897b60fcb5b9bee42257be1d452c3c3f7b6 Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Sun, 13 Dec 2026 16:10:15 +0000
+Subject: [PATCH] Resolve missing package atoms from approved local overlays
+
+---
+ lib/_emerge/kitty_events.py       |   4 +
+ lib/_emerge/kitty_repositories.py | 135 ++++++++++++++++++++++++++++++
+ lib/_emerge/main.py               |   4 +-
+ lib/_emerge/meson.build           |   1 +
+ 4 files changed, 143 insertions(+), 1 deletion(-)
+ create mode 100644 lib/_emerge/kitty_repositories.py
+
+diff --git a/lib/_emerge/kitty_events.py b/lib/_emerge/kitty_events.py
+index 1c5c7bf..e8d7634 100644
+--- a/lib/_emerge/kitty_events.py
++++ b/lib/_emerge/kitty_events.py
+@@ -50,6 +50,10 @@ def emit_progress(event, **fields):
+         message = "Resolving dependencies"
+     elif event == "resolution_finished":
+         message = f"Dependency planning returned status {fields['exit_status']}"
++    elif event == "repository_activated":
++        message = f"Using approved repository {fields['repository']} for {fields['package']}"
++    elif event == "repository_catalog_unavailable" and _progress == "verbose":
++        message = "Approved repository catalog unavailable"
+     elif event == "merge_started":
+         message = f"Processing {fields['total']} package jobs"
+     elif event == "package_job_completed":
+diff --git a/lib/_emerge/kitty_repositories.py b/lib/_emerge/kitty_repositories.py
+new file mode 100644
+index 0000000..73c6061
+--- /dev/null
++++ b/lib/_emerge/kitty_repositories.py
+@@ -0,0 +1,135 @@
++# SPDX-License-Identifier: GPL-2.0-only
++"""Transaction-local discovery of administrator-approved ebuild repositories."""
++
++from contextlib import contextmanager
++import os
++from pathlib import Path
++import re
++import tomllib
++
++from _emerge.kitty_events import emit_progress
++from portage.const import USER_CONFIG_PATH
++from portage.dep import Atom
++from portage.exception import InvalidAtom
++from portage.versions import catpkgsplit
++
++
++def _missing_atoms(arguments, portdb):
++    for argument in arguments:
++        try:
++            atom = Atom(argument, allow_repo=True)
++        except InvalidAtom:
++            continue
++        if atom.blocker:
++            continue
++        if atom.repo is not None:
++            if atom.repo not in portdb.getRepositories() or not portdb.cp_list(
++                atom.cp, mytree=portdb.getRepositoryPath(atom.repo)
++            ):
++                yield atom
++        elif not portdb.cp_list(atom.cp):
++            yield atom
++
++
++def _approved_repositories(catalog, active):
++    for name, config in catalog.items():
++        if (
++            name in active
++            or not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_-]*", name)
++            or not isinstance(config, dict)
++            or not isinstance(config.get("location"), str)
++        ):
++            continue
++        location = Path(config["location"])
++        masters = config.get("masters", [])
++        if (
++            not location.is_absolute()
++            or not isinstance(masters, list)
++            or not all(isinstance(master, str) and master in active for master in masters)
++        ):
++            continue
++        try:
++            location = location.resolve(strict=True)
++            path = str(location)
++            if any(character in path for character in "\r\n%$"):
++                continue
++            if (location / "profiles/repo_name").read_text(encoding="utf-8").strip() != name:
++                continue
++        except (OSError, UnicodeError, RuntimeError):
++            continue
++        yield name, location, masters
++
++
++def _contains_package(location, atom):
++    # This is discovery only. Portage checks version, slot, visibility, USE,
++    # manifest and licence requirements when it resolves the actual ebuild.
++    try:
++        for ebuild in (location / atom.cp).glob("*.ebuild"):
++            if ebuild.is_file():
++                parts = catpkgsplit(f"{atom.cp.split('/')[0]}/{ebuild.stem}")
++                if parts and "/".join(parts[:2]) == atom.cp:
++                    return True
++    except OSError:
++        pass
++    return False
++
++
++@contextmanager
++def approved_repositories(config, reload_config):
++    """Activate a catalogued overlay for an otherwise absent explicit atom."""
++    if config.action is not None or not config.args or "--resume" in config.opts:
++        yield
++        return
++
++    settings = config.target_config.settings
++    path = Path(settings["PORTAGE_CONFIGROOT"]) / USER_CONFIG_PATH / "kitty-repositories.toml"
++    try:
++        with path.open("rb") as stream:
++            catalog = tomllib.load(stream).get("repositories", {})
++    except FileNotFoundError:
++        yield
++        return
++    except (OSError, ValueError):
++        emit_progress("repository_catalog_unavailable")
++        yield
++        return
++
++    if not isinstance(catalog, dict):
++        yield
++        return
++
++    portdb = config.target_config.trees["porttree"].dbapi
++    missing = list(_missing_atoms(config.args, portdb))
++    if not missing:
++        yield
++        return
++    active = set(portdb.getRepositories())
++    selected = {}
++    for name, location, masters in _approved_repositories(catalog, active):
++        for atom in missing[:]:
++            if atom.repo in (None, name) and _contains_package(location, atom):
++                selected[name] = (location, masters)
++                missing.remove(atom)
++                emit_progress("repository_activated", repository=name, package=atom.cp)
++
++    if not selected:
++        yield
++        return
++
++    key = "PORTAGE_REPOSITORIES"
++    original = os.environ.get(key)
++    sections = [settings.repositories.config_string()]
++    for name, (location, masters) in selected.items():
++        sections.append(
++            f"[{name}]\nlocation = {location}\nmasters = {' '.join(masters)}\n"
++            "priority = -1000\nauto-sync = no\n"
++        )
++    os.environ[key] = "\n".join(sections)
++    try:
++        reload_config(emerge_config=config)
++        yield
++    finally:
++        if original is None:
++            os.environ.pop(key, None)
++        else:
++            os.environ[key] = original
+diff --git a/lib/_emerge/main.py b/lib/_emerge/main.py
+index 2f36a79..ce5c4f9 100644
+--- a/lib/_emerge/main.py
++++ b/lib/_emerge/main.py
+@@ -1431,6 +1431,7 @@ def emerge_main(args: Optional[list[str]] = None):
+         tmpcmdline
+     )
+     from _emerge.kitty_events import configure_progress
++    from _emerge.kitty_repositories import approved_repositories
+ 
+     configure_progress(emerge_config.opts)
+     if "--verbose" in emerge_config.opts:
+@@ -1439,7 +1440,8 @@ def emerge_main(args: Optional[list[str]] = None):
+         )
+ 
+     try:
+-        return run_action(emerge_config)
++        with approved_repositories(emerge_config, load_emerge_config):
++            return run_action(emerge_config)
+     finally:
+         # Call destructors for our portdbapi instances.
+         for x in emerge_config.trees.values():
+diff --git a/lib/_emerge/meson.build b/lib/_emerge/meson.build
+index 7fb0381..56d7077 100644
+--- a/lib/_emerge/meson.build
++++ b/lib/_emerge/meson.build
+@@ -86,6 +86,7 @@ py.install_sources(
+         'help.py',
+         'is_valid_package_atom.py',
+         'kitty_events.py',
++        'kitty_repositories.py',
+         'main.py',
+         'post_emerge.py',
+         'search.py',
+-- 
+2.56.1
+

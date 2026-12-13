@@ -1,0 +1,16 @@
+{"schema":1,"event":"transaction_started","transaction":"67033f4ab699490f8f3bd3d77b07705d","timestamp":1797178409.6435986}
+{"schema":1,"event":"package_mode","transaction":"67033f4ab699490f8f3bd3d77b07705d","timestamp":1797178409.7985666,"mode":"binary"}
+{"schema":1,"event":"resolution_started","transaction":"67033f4ab699490f8f3bd3d77b07705d","timestamp":1797178409.8217585}
+{"schema":1,"event":"resolution_finished","transaction":"67033f4ab699490f8f3bd3d77b07705d","timestamp":1797178410.1617556,"exit_status":0}
+{"schema":1,"event":"install_plan","transaction":"67033f4ab699490f8f3bd3d77b07705d","timestamp":1797178410.1619136,"jobs":[{"package":"app-test/kitty-staged-test-1","repository":"kitty-fixture","operation":"merge","method":"binary","root":"/"}]}
+{"schema":1,"event":"merge_started","transaction":"67033f4ab699490f8f3bd3d77b07705d","timestamp":1797178410.1918957,"total":1}
+{"schema":1,"event":"job_queued","transaction":"67033f4ab699490f8f3bd3d77b07705d","timestamp":1797178410.1964495,"package":"app-test/kitty-staged-test-1","job":"extract"}
+{"schema":1,"event":"package_phase","transaction":"67033f4ab699490f8f3bd3d77b07705d","timestamp":1797178410.2108662,"package":"app-test/kitty-staged-test-1","phase":"clean"}
+{"schema":1,"event":"package_phase","transaction":"67033f4ab699490f8f3bd3d77b07705d","timestamp":1797178410.3034112,"package":"app-test/kitty-staged-test-1","phase":"setup"}
+{"schema":1,"event":"job_finished","transaction":"67033f4ab699490f8f3bd3d77b07705d","timestamp":1797178410.4956224,"package":"app-test/kitty-staged-test-1","exit_status":0,"job":"extract"}
+{"schema":1,"event":"job_queued","transaction":"67033f4ab699490f8f3bd3d77b07705d","timestamp":1797178410.495844,"package":"app-test/kitty-staged-test-1","job":"merge"}
+{"schema":1,"event":"job_queued","transaction":"67033f4ab699490f8f3bd3d77b07705d","timestamp":1797178410.4959354,"package":"app-test/kitty-staged-test-1","job":"merge"}
+{"schema":1,"event":"job_finished","transaction":"67033f4ab699490f8f3bd3d77b07705d","timestamp":1797178411.0167563,"package":"app-test/kitty-staged-test-1","exit_status":0,"job":"merge"}
+{"schema":1,"event":"package_job_completed","transaction":"67033f4ab699490f8f3bd3d77b07705d","timestamp":1797178411.0174553,"package":"app-test/kitty-staged-test-1","completed":1,"total":1}
+{"schema":1,"event":"merge_finished","transaction":"67033f4ab699490f8f3bd3d77b07705d","timestamp":1797178411.0178523,"exit_status":0}
+{"schema":1,"event":"transaction_finished","transaction":"67033f4ab699490f8f3bd3d77b07705d","timestamp":1797178411.0271337,"exit_status":0,"error_type":null,"elapsed_seconds":1.38353342100163}

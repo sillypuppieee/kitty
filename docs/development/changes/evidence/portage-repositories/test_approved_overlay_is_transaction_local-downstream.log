@@ -1,0 +1,15 @@
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... * Manifest not found for '/home/lillie/Projects/kitty/build/package-manager/pretend-cywp0ytq/approved/app-test/approved/approved-1.ebuild'
+ done!
+Dependency resolution took 0.75 s (backtrack: 0/20).
+
+
+!!! All ebuilds that could satisfy "app-test/approved" for /home/lillie/Projects/kitty/build/package-manager/pretend-cywp0ytq/ have been masked.
+!!! One of the following masked packages is required to complete your request:
+- app-test/approved-1::approved-fixture (masked by: corruption)
+
+For more information, see the MASKED PACKAGES section in the emerge
+man page or refer to the Gentoo Handbook.
+

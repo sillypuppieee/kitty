@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Render a Kitty Portage transaction journal."""
+
+import argparse
+import json
+import sys
+
+
+def summarize(stream):
+    transactions = {}
+    for number, line in enumerate(stream, 1):
+        try:
+            record = json.loads(line)
+            transaction = record["transaction"]
+            event = record["event"]
+            if record["schema"] != 1 or not isinstance(transaction, str) or not transaction:
+                raise ValueError("invalid transaction or unsupported schema")
+            if event == "transaction_started":
+                if transaction in transactions:
+                    raise ValueError("duplicate start event")
+                transactions[transaction] = {
+                    "transaction": transaction, "state": "incomplete",
+                    "exit_status": None, "elapsed_seconds": None, "error_type": None,
+                }
+            elif event == "transaction_finished":
+                summary = transactions[transaction]
+                if summary["state"] != "incomplete":
+                    raise ValueError("duplicate finish event")
+                status = record["exit_status"]
+                if status is not None and type(status) is not int:
+                    raise ValueError("invalid exit status")
+                summary.update(
+                    state="succeeded" if status == 0 else "failed",
+                    exit_status=status, elapsed_seconds=record["elapsed_seconds"],
+                    error_type=record["error_type"],
+                )
+        except (KeyError, TypeError, ValueError) as error:
+            raise ValueError(f"journal line {number}: {error}") from error
+    if not transactions:
+        raise ValueError("journal has no start events")
+    return list(transactions.values())
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--format", choices=("plain", "quiet", "json"), default="plain")
+    parser.add_argument("journal", type=argparse.FileType("r", encoding="utf-8"))
+    args = parser.parse_args()
+    try:
+        with args.journal:
+            transactions = summarize(args.journal)
+    except (OSError, ValueError) as error:
+        print(f"kitty-transaction: {error}", file=sys.stderr)
+        return 2
+
+    if args.format == "json":
+        print(json.dumps(transactions))
+    else:
+        for transaction in transactions:
+            state = transaction["state"]
+            if args.format == "quiet" and state == "succeeded":
+                continue
+            message = f"{transaction['transaction']} {state}"
+            if transaction["exit_status"] is not None:
+                message += f" (exit {transaction['exit_status']})"
+            if transaction["error_type"]:
+                message += f" ({transaction['error_type']})"
+            print(message)
+    return int(any(item["state"] != "succeeded" for item in transactions))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

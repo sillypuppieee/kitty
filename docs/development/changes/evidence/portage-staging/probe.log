@@ -1,0 +1,10 @@
+Python 3.14.10
+1.12.1
+1.13.2
+gcc (Gentoo 16.2.1_p20260926 p1) 16.2.1 20260926
+Copyright (C) 2026 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+Portage 3.0.83 (python 3.14.10-final-0, default/linux/amd64/23.0, gcc-16, glibc-2.43-r4, 7.3.4-gentoo-dist-bin x86_64)
+Portage HEAD (python 3.14.10-final-0, default/linux/amd64/23.0, gcc-16, glibc-2.43-r4, 7.3.4-gentoo-dist-bin x86_64)

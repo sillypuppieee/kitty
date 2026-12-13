@@ -1,0 +1,167 @@
+{
+  "action": "safe",
+  "at": "2026-12-13T15:07:17.747523+00:00",
+  "eligible": [
+    {
+      "id": "kernel-00dfcea641098cf31950",
+      "paths": [
+        {
+          "bytes": 19830096,
+          "path": "build/kernel/variants/00dfcea641098cf31950/vmlinux.o"
+        },
+        {
+          "bytes": 24817656,
+          "path": "build/kernel/variants/00dfcea641098cf31950/vmlinux.unstripped"
+        },
+        {
+          "bytes": 24290688,
+          "path": "build/kernel/variants/00dfcea641098cf31950/.tmp_vmlinux1"
+        }
+      ],
+      "preserved": {
+        "build": [
+          {
+            "path": "logs/kernel/131226/13-47-24-g2ltwan_/build.json",
+            "sha256": "a2bf8922bb660e76f43e6c770fd9c7a27504ad4db3484fbf66a385c4229de62e"
+          },
+          {
+            "path": "logs/kernel/131226/13-47-24-g2ltwan_/configuration.log",
+            "sha256": "a88fdedb066e5f50ce0ba12535d4ebed6c7898866e3d06f1a693d271da8ddc79"
+          },
+          {
+            "path": "logs/kernel/131226/13-47-24-g2ltwan_/compilation.log",
+            "sha256": "26052d630715eb666ca41467de0a2d027e2b4b5e3d4745e2392c6f3a982d6350"
+          },
+          {
+            "path": "logs/kernel/131226/13-47-24-g2ltwan_/modules.log",
+            "sha256": "b392e2f0d30137ed5ea465ad607145f12d9c77197eb18c8d99ffd43f67227a3a"
+          }
+        ],
+        "configuration": [
+          {
+            "path": "build/storage-registry/reproduction/00dfcea641098cf31950/.config",
+            "sha256": "7c4127be049f96f314e989e6b08bd3697d6796443c111aef17acf6a7fa60c430"
+          },
+          {
+            "path": "build/storage-registry/reproduction/00dfcea641098cf31950/kitty.config",
+            "sha256": "60a25753cb0ce2300b29f1db62d415c0bbc70a0b981caaff76ecf299fa2f8be0"
+          },
+          {
+            "path": "build/storage-registry/reproduction/00dfcea641098cf31950/configuration.json",
+            "sha256": "7947b56d8f3236c123abfd01434dd29844ac97fb04db3705f8915ef97a5c58a1"
+          }
+        ],
+        "documentation": [
+          {
+            "path": "kernel/documentation/README.md",
+            "sha256": "adf7c74b9ac79ed72ff66b72a73ea0e275af86965752d546ecddc85d25e20c82"
+          },
+          {
+            "path": "docs/development/KERNEL-STATUS.md",
+            "sha256": "256d96e5d5abe74442f0969c6db184e4451964916c16408e4d9337fa2d0b33cf"
+          }
+        ],
+        "package": [
+          {
+            "path": "releases/kernel/7.3.8-kitty.1/00dfcea641098cf31950/manifest.json",
+            "sha256": "e73961b9f8ca3acbf9432c4172323bae342cc9700a2cdbdb18c7d32492911bfc"
+          },
+          {
+            "path": "releases/kernel/7.3.8-kitty.1/00dfcea641098cf31950/SHA256SUMS",
+            "sha256": "34a76235981641e440b247117c3f624e9c531a4380c3a978ae01cba51d806736"
+          },
+          {
+            "path": "releases/kernel/7.3.8-kitty.1/00dfcea641098cf31950/7.3.8-kitty.1-debug.tar.gz",
+            "sha256": "d4d431490f7a7654ae3af2b639a1f1790a20519ecdd8671da3f8992ff83343ce"
+          },
+          {
+            "path": "releases/kernel/7.3.8-kitty.1/00dfcea641098cf31950/7.3.8-kitty.1-headers.tar.gz",
+            "sha256": "f495e9c1d7efd05fa36de3735381f1baec5afd2077708b00456bb6e14cfdcef0"
+          },
+          {
+            "path": "releases/kernel/7.3.8-kitty.1/00dfcea641098cf31950/7.3.8-kitty.1-image.tar.gz",
+            "sha256": "bcc4c4e96e3097b8161c031e6b8ef2b14949dd57e0c7256004b39ed6363fa422"
+          },
+          {
+            "path": "releases/kernel/7.3.8-kitty.1/00dfcea641098cf31950/7.3.8-kitty.1-module-devel.tar.gz",
+            "sha256": "8acc09a5ec16bd5710f1467ec9ca8108a8b816da757195c65c9f933299c2ef4b"
+          },
+          {
+            "path": "releases/kernel/7.3.8-kitty.1/00dfcea641098cf31950/7.3.8-kitty.1-modules.tar.gz",
+            "sha256": "a9ff4329b385d881bdb7f898a25b1f48dff6e331822ea7a1e2a09c3444dff3dc"
+          }
+        ],
+        "reproduction": [
+          {
+            "path": "build/storage-registry/reproduction/00dfcea641098cf31950/reproduction.json",
+            "sha256": "5446c9aa30439aafbfec73b4d7c7f4fdd12d363d322b56e3961831f879e12772"
+          }
+        ],
+        "source": [
+          {
+            "path": "kernel/manifests/upstream.json",
+            "sha256": "20b4cc3a9370176dc0da38a4ac60cd22113040c441c7f0c8908fda5643cc0f52"
+          },
+          {
+            "path": "kernel/patches/series",
+            "sha256": "8d9f30187b0e5e5bdb297524f658c65bf7e8e15d32aeb0fb7db19bc427d36e02"
+          },
+          {
+            "path": "kernel/patches/diagnostics/0001-boot-release-marker.patch",
+            "sha256": "4e542230da93bcc19932705d62799cdaf9f1b41c9eb55202f42b0e34930c6f2e"
+          }
+        ],
+        "test": [
+          {
+            "path": "logs/kernel/131226/15-07-10-7ajdnbv8/summary.json",
+            "sha256": "7c064ed8d2b3ebaf8d8733e17b0a9ff67beeb4f95b4dfb1424d07ddd287cfe38"
+          },
+          {
+            "path": "logs/kernel/131226/15-07-10-7ajdnbv8/serial-1.log",
+            "sha256": "74c38f9f97349ec91fddc3c6628a0723eee181c685fce59f827e78006cabbc6b"
+          }
+        ]
+      },
+      "reason": "Temporary linker inputs can be rebuilt from the verified staged release inputs",
+      "reproduce": "build/storage-registry/reproduction/00dfcea641098cf31950/reproduction.json",
+      "revision": "edde14f542f898ff4e43089b651c60f8de3867d8"
+    }
+  ],
+  "filesystem_delta_bytes": 60567552,
+  "filesystem_used_bytes": 81316982784,
+  "free_after_bytes": 10750201856,
+  "free_before_bytes": 10689634304,
+  "original_eligible_bytes": 68938440,
+  "profile": "balanced",
+  "protected": [
+    "sources and Git history",
+    "active and unregistered builds",
+    "releases",
+    "logs and screenshots",
+    "signing keys",
+    "user files and host systems"
+  ],
+  "removed": [
+    {
+      "bytes": 19830096,
+      "id": "kernel-00dfcea641098cf31950",
+      "path": "build/kernel/variants/00dfcea641098cf31950/vmlinux.o",
+      "reason": "Temporary linker inputs can be rebuilt from the verified staged release inputs"
+    },
+    {
+      "bytes": 24817656,
+      "id": "kernel-00dfcea641098cf31950",
+      "path": "build/kernel/variants/00dfcea641098cf31950/vmlinux.unstripped",
+      "reason": "Temporary linker inputs can be rebuilt from the verified staged release inputs"
+    },
+    {
+      "bytes": 24290688,
+      "id": "kernel-00dfcea641098cf31950",
+      "path": "build/kernel/variants/00dfcea641098cf31950/.tmp_vmlinux1",
+      "reason": "Temporary linker inputs can be rebuilt from the verified staged release inputs"
+    }
+  ],
+  "removed_bytes": 68938440,
+  "skipped": [],
+  "verified": "Evidence hash and registered ownership checked for listed candidates"
+}

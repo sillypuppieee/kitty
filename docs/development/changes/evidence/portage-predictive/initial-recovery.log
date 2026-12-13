@@ -1,0 +1,50 @@
+++ mktemp -d /scratch/recovery.XXXXXX
++ repo=/scratch/recovery.UiRHk4
++ mkdir -p /scratch/recovery.UiRHk4/profiles /scratch/recovery.UiRHk4/metadata /scratch/recovery.UiRHk4/app-test/kitty-recovery-base /scratch/recovery.UiRHk4/app-test/kitty-recovery-job
++ mkdir -p /etc/portage/repos.conf
++ config=/etc/portage/repos.conf/kitty-recovery-fixture.conf
++ test '!' -e /etc/portage/repos.conf/kitty-recovery-fixture.conf
++ trap 'rm -f -- "$config"' EXIT
++ printf '%s\n' kitty-recovery-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ printf '[kitty-recovery-fixture]\nlocation = %s\nauto-sync = no\n' /scratch/recovery.UiRHk4
++ cat
++ cat
++ export MAKEOPTS=-j8 KITTY_RECOVERY=automatic CLEAN_DELAY=0
++ MAKEOPTS=-j8
++ KITTY_RECOVERY=automatic
++ CLEAN_DELAY=0
++ export 'FEATURES=-sandbox -usersandbox -userpriv -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ options=(--ignore-default-opts --package-moves=n --color=n --jobs=1)
++ sha256sum /etc/portage/make.conf
++ :
++ :
++ exec
++ KITTY_EVENT_FD=3
++ emerge --ignore-default-opts --package-moves=n --color=n --jobs=1 --oneshot app-test/kitty-recovery-job
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/kitty_repositories.py", line 87, in approved_repositories
+    with path.open("rb") as stream:
+         ~~~~~~~~~^^^^^^
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/etc/portage/kitty-repositories.toml'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/usr/bin/emerge", line 64, in main
+    retval = emerge_main()
+  File "/usr/lib/python3.14/site-packages/_emerge/main.py", line 1448, in emerge_main
+    return run_action(emerge_config)
+  File "/usr/lib/python3.14/site-packages/_emerge/actions.py", line 4538, in run_action
+    time_str = time.strftime(time_fmt, time.localtime(time.time()))
+               ^^^^
+UnboundLocalError: cannot access local variable 'time' where it is not associated with a value
++ rm -f -- /etc/portage/repos.conf/kitty-recovery-fixture.conf

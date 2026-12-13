@@ -1,0 +1,418 @@
+[
+  {
+    "id": "PKG-001",
+    "timestamp": "2026-12-13T15:12:29Z",
+    "upstream_commit": "d7b29f0a71bf3f61e34e64adfbf8695662c1dc8f",
+    "source_commit": "21fe5a823921b5223a0ddbd72fb75aa373963aa2",
+    "changes": [
+      {
+        "file": "bin/emerge",
+        "original": "Direct emerge_main call",
+        "replacement": "Opt-in lifecycle context around emerge_main"
+      },
+      {
+        "file": "lib/_emerge/kitty_events.py",
+        "original": null,
+        "replacement": "Schema-1 JSONL lifecycle events"
+      },
+      {
+        "symbol": "KITTY_EVENT_FD",
+        "original": null,
+        "replacement": "Optional inherited regular-file descriptor numbered at least 3"
+      },
+      {
+        "file": ".gitignore",
+        "original": null,
+        "replacement": "/kitty/package-manager/source/"
+      },
+      {
+        "file": "kitty/package-manager/patches/0001-emerge-transaction-events.patch",
+        "original": null,
+        "replacement": "Exported source commit"
+      },
+      {
+        "file": "kitty/package-manager/tests/test_emerge.py",
+        "original": null,
+        "replacement": "Offline baseline parity and event tests"
+      },
+      {
+        "files": [
+          "PACKAGE-MANAGER-MASTER-PLAN.md",
+          "PACKAGE-MANAGER-STATUS.md",
+          "PACKAGE-MANAGER-DECISIONS.md",
+          "PACKAGE-MANAGER-ISSUES.md",
+          "PACKAGE-MANAGER-NEXT-STEPS.md",
+          "changes/PKG-001.md",
+          "changes/package-manager.json",
+          "changes/evidence/portage-events/"
+        ],
+        "base": "docs/development",
+        "original": null,
+        "replacement": "Checkpoints and validation evidence"
+      }
+    ],
+    "reason": "Provide events for future terminal and logging consumers.",
+    "benefit": "Machine-readable lifecycle events alongside existing emerge output.",
+    "compatibility": "Opt-in. Unavailable event streams may lose records. No tested console or exit status changes.",
+    "dependencies": [
+      "Pinned Portage",
+      "Python standard library",
+      "Writable ordinary file descriptor for journaling"
+    ],
+    "validation": [
+      {
+        "command": "git apply --check <exported-patch>",
+        "result": "passed"
+      },
+      {
+        "command": "./bin/emerge --version",
+        "result": "passed"
+      },
+      {
+        "command": "python3 -m unittest discover -s lib/portage/tests/dep -t lib -q",
+        "result": "passed",
+        "reported": 242,
+        "skipped": 166
+      },
+      {
+        "command": "python3 kitty/package-manager/tests/test_emerge.py -v",
+        "result": "passed",
+        "reported": 3
+      }
+    ],
+    "rollback": "Unset KITTY_EVENT_FD, or revert the source commit and omit the patch."
+  },
+  {
+    "id": "PKG-002",
+    "timestamp": "2026-12-13T15:28:00Z",
+    "source_commit": "8e7151bad6ee601998c486cdaf74f4fc9acf6cf7",
+    "changes": [
+      {
+        "file": "lib/_emerge/meson.build",
+        "original": "kitty_events.py absent from install_sources",
+        "replacement": "kitty_events.py installed beside _emerge.main"
+      },
+      {
+        "files": [
+          "kitty/package-manager/patches/0002-install-kitty-events-through-meson.patch",
+          "scripts/testing/portage-stage",
+          "kitty/package-manager/tests/staged-transaction.sh",
+          "docs/development/changes/PKG-002.md",
+          "docs/development/changes/evidence/portage-staging/",
+          "docs/development/PACKAGE-MANAGER-*.md"
+        ],
+        "original": "No native staging validation record",
+        "replacement": "Native build, staged transaction harness and evidence"
+      }
+    ],
+    "reason": "Source-tree execution does not cover Meson file selection.",
+    "benefit": "Installed emerge can load its optional journal and execute local transactions.",
+    "compatibility": "Installed and exercised on the disposable amd64 Gentoo OpenRC stage only.",
+    "dependencies": [
+      "Meson",
+      "Gentoo weekly signed stage",
+      "Bubblewrap user and PID namespaces"
+    ],
+    "validation": [
+      {
+        "command": "gpgv (weekly release key)",
+        "result": "passed"
+      },
+      {
+        "command": "scripts/testing/portage-stage build",
+        "result": "passed"
+      },
+      {
+        "command": "scripts/testing/portage-stage verify",
+        "result": "passed"
+      },
+      {
+        "command": "scripts/testing/portage-stage transaction",
+        "result": "passed"
+      },
+      {
+        "command": "JSONL schema and successful lifecycle verification",
+        "result": "passed"
+      }
+    ],
+    "rollback": "Revert the source commit and omit patch 0002. Restore stock Portage by re-extracting the signed disposable stage."
+  },
+  {
+    "id": "PKG-003",
+    "timestamp": "2026-12-13T15:29:43.505848+00:00",
+    "commit_reference": "Project commit: Add saved Portage transaction journal renderer",
+    "changes": [
+      {
+        "file": "kitty/package-manager/kitty-transaction",
+        "original": null,
+        "replacement": "Plain, quiet and JSON rendering for schema-1 event journals"
+      }
+    ],
+    "reason": "Expose observed lifecycle results to terminal users and scripts.",
+    "benefit": "Report successful, failed or incomplete transactions with stable renderer exit codes.",
+    "compatibility": "Separate tool. No change to emerge CLI or ABI.",
+    "dependencies": [
+      "Python 3",
+      "PKG-001 schema-1 journals"
+    ],
+    "validation": [
+      {
+        "command": "kitty/package-manager/kitty-transaction --format MODE JOURNAL",
+        "result": "Six scenarios passed. See evidence/portage-renderer/checks.log."
+      }
+    ],
+    "rollback": "Revert the project commit that adds kitty-transaction."
+  },
+  {
+    "id": "PKG-004",
+    "timestamp": "2026-12-13T15:42:29.984303+00:00",
+    "source_commit": "9fd11dbc86b7073ba18c949ec192fd2c1f162137",
+    "changes": [
+      {
+        "files": [
+          "lib/_emerge/main.py",
+          "lib/_emerge/help.py"
+        ],
+        "original": "No Kitty progress CLI",
+        "replacement": "--kitty-progress=raw|minimal|verbose"
+      },
+      {
+        "files": [
+          "lib/_emerge/kitty_events.py",
+          "lib/_emerge/actions.py",
+          "lib/_emerge/Scheduler.py",
+          "lib/_emerge/_observability.py"
+        ],
+        "original": "Kitty invocation lifecycle only",
+        "replacement": "Live resolver, job, phase and completion events with optional terminal reporting"
+      },
+      {
+        "files": [
+          "kitty/package-manager/tests/test_emerge.py",
+          "kitty/package-manager/tests/staged-transaction.sh",
+          "kitty/package-manager/patches/0003-live-kitty-emerge-progress.patch",
+          "releases/portage/3.0.84-kitty-preview.1/",
+          "docs/development/changes/PKG-004.md",
+          "docs/development/changes/evidence/portage-progress/",
+          "docs/development/PACKAGE-MANAGER-*.md"
+        ],
+        "original": "No tested packaged native progress build",
+        "replacement": "Native preview, validation and progress checkpoints"
+      }
+    ],
+    "reason": "Expose the live state of a native emerge transaction using the authoritative Portage callbacks.",
+    "benefit": "Users can follow resolver and ebuild progress or consume it programmatically.",
+    "compatibility": "Raw default. Journal event additions preserve lifecycle schema. Staged build is not registered as a package replacement.",
+    "dependencies": [
+      "Pinned Portage with observability callbacks",
+      "Gentoo OpenRC amd64 stage",
+      "Python 3.14",
+      "Meson",
+      "glibc 2.43 stage runtime"
+    ],
+    "validation": [
+      {
+        "command": "python3 kitty/package-manager/tests/test_emerge.py -v",
+        "result": "passed"
+      },
+      {
+        "command": "scripts/testing/portage-stage build",
+        "result": "passed"
+      },
+      {
+        "command": "scripts/testing/portage-stage verify",
+        "result": "passed"
+      },
+      {
+        "command": "scripts/testing/portage-stage transaction",
+        "result": "passed"
+      },
+      {
+        "command": "sha256sum -c SHA256SUMS",
+        "result": "passed"
+      },
+      {
+        "command": "Native archive byte comparison for 1626 files",
+        "result": "passed"
+      }
+    ],
+    "rollback": "Use --kitty-progress=raw or revert the source commit and omit patch 0003."
+  },
+  {
+    "id": "PKG-005",
+    "timestamp": "2026-12-13T16:12:02.624288+00:00",
+    "source_commit": "bb163897b60fcb5b9bee42257be1d452c3c3f7b6",
+    "changes": [
+      {
+        "files": [
+          "lib/_emerge/main.py",
+          "lib/_emerge/kitty_repositories.py",
+          "lib/_emerge/meson.build",
+          "lib/_emerge/kitty_events.py"
+        ],
+        "original": "Active repository resolution only",
+        "replacement": "Invocation-local native overlay activation and provenance"
+      }
+    ],
+    "reason": "Discover native packages on approved overlays without persistent configuration changes.",
+    "benefit": "Missing explicit atoms can resolve through Portage with repository provenance.",
+    "compatibility": "Local catalog only, no remote synchronization or foreign package installation.",
+    "dependencies": [
+      "Portage",
+      "Python tomllib",
+      "Approved local overlay with active masters"
+    ],
+    "validation": [
+      {
+        "command": "python3 kitty/package-manager/tests/test_emerge.py -v",
+        "result": "Five passed"
+      },
+      {
+        "command": "scripts/testing/portage-stage transaction approved",
+        "result": "Plan, merge, unmerge and event checks passed"
+      }
+    ],
+    "rollback": "Remove the catalog entry, or revert source commit and omit patch 0004."
+  },
+  {
+    "id": "PKG-006",
+    "timestamp": "2026-12-13T16:14:42.272766+00:00",
+    "source_commit": "f632b8d2671e015aea11ed16ba871b5e355023f6",
+    "changes": [
+      {
+        "files": [
+          "lib/_emerge/main.py",
+          "lib/_emerge/help.py",
+          "lib/_emerge/actions.py",
+          "lib/_emerge/kitty_events.py"
+        ],
+        "original": "Native Portage selection switches and unstructured plan display",
+        "replacement": "Explicit Kitty source, binary, auto modes and authoritative plan events"
+      }
+    ],
+    "reason": "Use native binary packages where compatible and make selected jobs machine-readable.",
+    "benefit": "Explicit native selection policy with trackable provenance and source fallback.",
+    "compatibility": "Opt-in selection modes retain verification, respect USE and reject changed dependencies for binaries.",
+    "dependencies": [
+      "Portage resolver",
+      "Native GPKG builder and verifier",
+      "Existing Kitty journal"
+    ],
+    "validation": [
+      {
+        "command": "scripts/testing/portage-stage transaction binary",
+        "result": "Source build, binary install, empty cache rejection and mismatch handling passed"
+      },
+      {
+        "command": "python3 kitty/package-manager/tests/test_emerge.py EmergeParity.test_authoritative_dependency_plan_and_raw_output -v",
+        "result": "Passed"
+      }
+    ],
+    "rollback": "Omit the mode or revert the native commit and omit patch 0005."
+  },
+  {
+    "id": "PKG-007",
+    "timestamp": "2026-12-13T16:19:17.088708+00:00",
+    "source_commit": "2889616762c4e84a13bf3d9c349c79ec68d9e048",
+    "changes": [
+      {
+        "files": [
+          "lib/_emerge/main.py",
+          "lib/_emerge/help.py",
+          "lib/_emerge/actions.py",
+          "lib/_emerge/Scheduler.py",
+          "lib/_emerge/kitty_build_history.py",
+          "lib/_emerge/meson.build"
+        ],
+        "original": "Package modes with no interactive comparison or local timing",
+        "replacement": "Compatible-binary prompt and a table backed by measured source-job durations"
+      },
+      {
+        "files": [
+          "scripts/testing/portage-stage",
+          "kitty/package-manager/tests/staged-transaction.sh"
+        ],
+        "original": "Re-extract source over scratch and exercise noninteractive modes",
+        "replacement": "Checksum-based staged sync and an interactive mixed-method test"
+      }
+    ],
+    "reason": "Let the user avoid expensive builds when compatible binaries are available.",
+    "benefit": "Show method and local source-time estimates, with explicit acceptance and safe source fallback.",
+    "compatibility": "Interactive explicit large package requests only. Explicit modes and noninteractive transactions preserve their behavior.",
+    "dependencies": [
+      "Portage native resolver and GPKG verifier",
+      "Python SQLite",
+      "Pseudo-terminal for prompt validation",
+      "rsync for incremental stage sync"
+    ],
+    "validation": [
+      {
+        "command": "scripts/testing/portage-stage transaction binary-prompt (pseudo-terminal)",
+        "result": "Accept and decline passed with a small source job and a measured large-job estimate"
+      }
+    ],
+    "rollback": "Use an explicit noninteractive mode, or revert the source commit and omit patch 0006."
+  },
+  {
+    "id": "PKG-008",
+    "timestamp": "2026-12-13T16:31:06.457732+00:00",
+    "source_commit": "650d54194647097ba2851050c9573525e2283844",
+    "changes": [
+      {
+        "files": [
+          "lib/_emerge/kitty_build_history.py",
+          "lib/_emerge/actions.py",
+          "lib/_emerge/kitty_recovery.py",
+          "lib/_emerge/meson.build",
+          "lib/_emerge/Scheduler.py",
+          "lib/_emerge/_observability.py",
+          "lib/_emerge/MergeListItem.py",
+          "lib/_emerge/EbuildBuild.py"
+        ],
+        "original": "Single last timing and unrecovered source failure",
+        "replacement": "Tiered SQLite timings, diagnostic classification, scoped serial retry and validated workdir checkpoint"
+      },
+      {
+        "files": [
+          "scripts/testing/portage-stage",
+          "kitty/package-manager/tests/staged-recovery.sh",
+          "kitty/package-manager/tests/test_build_history.py",
+          "kitty/package-manager/patches/0007-hardware-benchmarks-and-scoped-recovery.patch",
+          "docs/development/changes/PKG-008.md",
+          "docs/development/changes/evidence/portage-predictive/",
+          "docs/development/PACKAGE-MANAGER-*.md"
+        ],
+        "original": "No staged recovery and predictive timing validation",
+        "replacement": "Installed recovery and timing evidence, patch, requirements and rollback"
+      }
+    ],
+    "reason": "Recommend binaries using evidence and recover eligible source builds without persistent configuration changes.",
+    "benefit": "Version-matched estimates with confidence and one bounded package-scoped retry.",
+    "compatibility": "Only MAKEOPTS recovery is applied. No compiler, USE or security overrides. SQLite import digests must match administrator pins.",
+    "dependencies": [
+      "SQLite",
+      "Portage scheduler and saved resume list",
+      "Existing Kitty journals",
+      "Linux hardware metadata when available"
+    ],
+    "validation": [
+      {
+        "command": "python3 kitty/package-manager/tests/test_build_history.py -v",
+        "result": "Three passed"
+      },
+      {
+        "command": "scripts/testing/portage-stage recovery",
+        "result": "Automatic retry, original make.conf, single dependency and preserved checkpoint passed"
+      },
+      {
+        "command": "scripts/testing/portage-stage recovery assisted (pseudo-terminal)",
+        "result": "Confirmed interactive retry passed"
+      },
+      {
+        "command": "scripts/testing/portage-stage transaction binary-prompt (pseudo-terminal)",
+        "result": "Measured timing and native binary/source choices passed"
+      }
+    ],
+    "rollback": "Revert source commit and omit patch 0007. Use KITTY_RECOVERY=disabled to suppress retry."
+  }
+]

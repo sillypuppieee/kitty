@@ -1,0 +1,1135 @@
+#!/usr/bin/env python3
+"""Unprivileged x86-64 Kitty kernel development commands."""
+import argparse
+import datetime as dt
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import resource
+import shutil
+import signal
+import statistics
+import subprocess as sp
+import sys
+import tarfile
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[2]
+KERNEL = ROOT / "kernel"
+RELEASES = "https://www.kernel.org/releases.json"
+PIN = KERNEL / "manifests/upstream.json"
+SIGNER = "647F28654894E3BD457199BE38DBBDC86092693E"
+KEY = KERNEL / "keys/gregkh.gpg"
+sys.path.insert(0, str(ROOT / "tools"))
+import kitty_storage
+
+PROFILES = {
+    "minimal": ["minimal"],
+    "virtual-machine": ["minimal", "virtual-machine"],
+    "generic": ["generic"],
+    "desktop": ["generic", "desktop"],
+    "laptop": ["generic", "laptop"],
+    "thinkpad-e14-gen3": ["thinkpad-e14-gen3"],
+    "gaming": ["generic", "desktop", "gaming"],
+    "low-memory": ["generic", "low-memory"],
+    "hardened": ["generic", "hardened"],
+    "server": ["generic", "server"],
+    "debug": ["generic", "debug"],
+    "amd": ["generic", "laptop", "amd"],
+    "intel": ["generic", "laptop", "intel"],
+}
+CONFIG = re.compile(r'(CONFIG_\w+)=(.+)|# (CONFIG_\w+) is not set')
+TOOLS = ("make", "git", "gcc", "ld", "as", "clang", "ld.lld", "llvm-ar",
+         "llvm-nm", "llvm-objcopy", "llvm-objdump", "llvm-strip", "llvm-readelf",
+         "bison", "flex", "bc", "perl", "pkg-config", "openssl", "pahole",
+         "rustc", "bindgen", "ccache", "xz", "gpgv", "curl", "qemu-system-x86_64")
+
+
+def output_dir(relative):
+    path = ROOT
+    for part in Path(relative).parts:
+        if part in ("/", "..") or (path / part).is_symlink():
+            raise ValueError(f"Unsafe output path: {relative}")
+        path /= part
+        path.mkdir(exist_ok=True)
+    return path
+
+
+def sha(path):
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def save(path, value):
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as tmp:
+        json.dump(value, tmp, indent=2, sort_keys=True)
+        tmp.write("\n")
+    os.replace(tmp.name, path)
+
+
+def run(cmd, log=None, **kwargs):
+    cmd = list(map(str, cmd))
+    if log is None:
+        return sp.check_output(cmd, text=True, **kwargs).strip()
+    with log.open("a") as stream:
+        print(f"{dt.datetime.now(dt.timezone.utc).isoformat()} {cmd}", file=stream, flush=True)
+        print(f"{cmd[0]} {' '.join(cmd[1:])} → {log.relative_to(ROOT)}",
+              file=sys.stderr, flush=True)
+        process = sp.Popen(cmd, stdout=stream, stderr=sp.STDOUT, start_new_session=True, **kwargs)
+        started = time.monotonic()
+        try:
+            while True:
+                try:
+                    code = process.wait(timeout=30)
+                    break
+                except sp.TimeoutExpired:
+                    with log.open("rb") as progress:
+                        progress.seek(max(0, log.stat().st_size - 4096))
+                        lines = progress.read().decode(errors="replace").splitlines()
+                    elapsed = int(time.monotonic() - started)
+                    if log.stem in ("compilation", "modules", "packaging", "module-devel"):
+                        with (log.parent / "storage-samples.jsonl").open("a") as samples:
+                            print(json.dumps({"at": kitty_storage.timestamp(), "stage": log.stem,
+                                              "available_bytes": shutil.disk_usage(ROOT).free}), file=samples)
+                    latest = lines[-1].strip() if lines else ""
+                    print(f"{log.stem}: {elapsed}s elapsed. {latest}", file=sys.stderr, flush=True)
+        except BaseException:
+            try:
+                os.killpg(process.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                process.wait(timeout=10)
+            except sp.TimeoutExpired:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.wait()
+            raise
+        if code:
+            tail = log.read_text(errors="replace").splitlines()[-12:]
+            hint = ""
+            if any("Killed signal terminated" in line or "Error 137" in line for line in tail):
+                hint = "\nPossible memory exhaustion. Retry resume with fewer jobs."
+            raise RuntimeError(f"Exit {code} in {log}:\n" + "\n".join(tail) + hint)
+
+
+def resources():
+    mem = {}
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        key, value = line.split(":", 1)
+        mem[key] = int(value.split()[0])
+    cpu = len(os.sched_getaffinity(0))
+    available = mem["MemAvailable"]
+    cgroup = next((line[3:] for line in Path("/proc/self/cgroup").read_text().splitlines()
+                   if line.startswith("0::")), "/")
+    group = Path("/sys/fs/cgroup", cgroup.lstrip("/"))
+    for parent in (group, *group.parents):
+        if parent == Path("/sys/fs"):
+            break
+        if (parent / "memory.max").is_file():
+            limit = (parent / "memory.max").read_text().strip()
+            if limit.isdigit():
+                used = int((parent / "memory.current").read_text())
+                available = min(available, max(0, int(limit) - used) // 1024)
+        if (parent / "cpu.max").is_file():
+            quota, period = (parent / "cpu.max").read_text().split()
+            if quota.isdigit():
+                cpu = min(cpu, max(1, int(quota) // int(period)))
+    cpuinfo = Path("/proc/cpuinfo").read_text()
+    model = re.search(r"^model name\s*:\s*(.*)$", cpuinfo, re.M)
+    temperatures = {}
+    for pattern in ("thermal/thermal_zone*/temp", "hwmon/hwmon*/temp*_input"):
+        for probe in Path("/sys/class").glob(pattern):
+            try:
+                temperatures[str(probe.relative_to("/sys/class"))] = int(probe.read_text())
+            except (OSError, ValueError):
+                continue
+    build_procs = []
+    for process in Path("/proc").glob("[0-9]*/comm"):
+        try:
+            name = process.read_text().strip()
+        except OSError:
+            continue
+        if name in {"make", "ninja", "cc1", "cc1plus", "rustc", "clang", "ld.lld"}:
+            build_procs.append({"pid": int(process.parent.name), "name": name})
+    return {
+        "cpu_model": model[1] if model else None,
+        "cpu_threads": cpu,
+        "total_kib": mem["MemTotal"],
+        "available_kib": available,
+        "swap_free_kib": mem["SwapFree"],
+        "zram": sorted(p.name for p in Path("/sys/block").glob("zram*")),
+        "memory_pressure": (Path("/proc/pressure/memory").read_text().strip()
+                            if Path("/proc/pressure/memory").exists() else None),
+        "temperatures_millicelsius": temperatures,
+        "possible_build_processes": sorted(build_procs, key=lambda row: row["pid"]),
+        "disk_free_bytes": shutil.disk_usage(ROOT).free,
+        "recommended_jobs": max(1, min(cpu, (available - 512 * 1024) // (450 * 1024))),
+    }
+
+
+def toolchains():
+    return {tool: {"path": path, "version": run([path, "--version"]).splitlines()[0]}
+            if (path := shutil.which(tool)) else None for tool in TOOLS}
+
+
+def inventory(check_archives=False):
+    repos = {}
+    for base in (ROOT / "upstream", KERNEL / "source", ROOT):
+        entries = [ROOT] if base == ROOT else sorted(base.iterdir()) if base.is_dir() else []
+        for entry in entries:
+            if not (entry / ".git").exists():
+                continue
+            try:
+                repos[str(entry.relative_to(ROOT))] = {
+                    "commit": run(["git", "-C", entry, "rev-parse", "HEAD"], stderr=sp.DEVNULL),
+                    "branch": run(["git", "-C", entry, "branch", "--show-current"]),
+                    "changes": run(["git", "-C", entry, "status", "--porcelain"]).splitlines(),
+                }
+            except sp.CalledProcessError:
+                repos[str(entry.relative_to(ROOT))] = {"status": "Git metadata unavailable"}
+    files = []
+    digests = {}
+    for folder in ("sources", "releases", "manifests"):
+        for item in sorted((ROOT / folder).rglob("*")):
+            if item.is_file() and not item.is_symlink():
+                digest = sha(item)
+                name = str(item.relative_to(ROOT))
+                entry = {"path": name, "bytes": item.stat().st_size, "sha256": digest,
+                         "status": "partial" if item.name.endswith(".part") else "local hash"}
+                if check_archives and item.suffix in (".xz", ".gz"):
+                    program = "xz" if item.suffix == ".xz" else "gzip"
+                    probe = sp.run([program, "-t", item], capture_output=True, text=True)
+                    entry["compression_test"] = "pass" if probe.returncode == 0 else probe.stderr.strip()
+                files.append(entry)
+                digests.setdefault(digest, []).append(name)
+    return {"repositories": repos, "files": files,
+            "duplicates": [paths for paths in digests.values() if len(paths) > 1]}
+
+
+def stable(metadata):
+    release = next(item for item in metadata["releases"]
+                   if item["moniker"] == "stable" and not item["iseol"])
+    validate_release(release)
+    return release
+
+
+def validate_release(release):
+    version = release["version"]
+    if not re.fullmatch(r"\d+\.\d+(?:\.\d+)?", version):
+        raise ValueError(f"Invalid stable version: {version}")
+    prefix = f"https://cdn.kernel.org/pub/linux/kernel/v{version.split('.')[0]}.x/linux-{version}"
+    if release["source"] != prefix + ".tar.xz" or release["pgp"] != prefix + ".tar.sign":
+        raise ValueError("Unexpected kernel.org archive or signature URL")
+
+
+def discover(offline=False):
+    if offline:
+        return stable(json.loads((ROOT / "manifests/kernel-releases.json").read_text()))
+    return stable(json.loads(run(["curl", "-fsS", "--max-time", "30", RELEASES])))
+
+
+def verify(release, fetch=False, operation_log=None):
+    validate_release(release)
+    folder = output_dir("sources/kernel")
+    version = release["version"]
+    archive = folder / f"linux-{version}.tar.xz"
+    signature = folder / f"linux-{version}.tar.sign"
+    for name, path in (("source", archive), ("pgp", signature)):
+        if path.is_symlink():
+            raise ValueError(f"Unsafe archive path: {path}")
+        if fetch and not path.exists():
+            with tempfile.NamedTemporaryFile(dir=folder, suffix=".part", delete=False) as tmp:
+                pending = Path(tmp.name)
+            try:
+                run(["curl", "-fS", "--proto", "=https", "--max-time", "900",
+                     "-o", pending, release[name]], operation_log)
+                pending.rename(path)
+            finally:
+                pending.unlink(missing_ok=True)
+    if not archive.is_file() or not signature.is_file():
+        raise ValueError(f"Missing archive or signature for {version}. Run fetch.")
+    archive_hash, signature_hash = sha(archive), sha(signature)
+    if release.get("sha256", archive_hash) != archive_hash:
+        raise ValueError("Pinned source SHA256 mismatch")
+    if release.get("signature_sha256", signature_hash) != signature_hash:
+        raise ValueError("Pinned signature SHA256 mismatch")
+    with sp.Popen(["xz", "-dc", archive], stdout=sp.PIPE) as xz:
+        try:
+            report = sp.run(["gpgv", "--homedir", output_dir("build/kernel/gnupg"),
+                             "--keyring", KEY, "--status-fd", "1", signature, "-"],
+                            stdin=xz.stdout, capture_output=True, text=True)
+        finally:
+            xz.stdout.close()
+        xz_status = xz.wait()
+    if operation_log:
+        operation_log.write_text(report.stdout + report.stderr)
+    valid = [line.split() for line in report.stdout.splitlines()
+             if line.startswith("[GNUPG:] VALIDSIG ")]
+    rejected = re.search(r"^\[GNUPG:\] (?:EXPSIG|EXPKEYSIG|REVKEYSIG|KEYEXPIRED|SIGEXPIRED)\b",
+                         report.stdout, re.M)
+    if (xz_status or report.returncode or rejected or len(valid) != 1 or valid[0][-1] != SIGNER
+            or sha(archive) != archive_hash or sha(signature) != signature_hash):
+        raise ValueError(f"Kernel signature verification failed: {report.stderr.strip()}")
+    return {**release, "sha256": archive_hash, "signature_sha256": signature_hash,
+            "signature": "verified", "signer": SIGNER, "signed_at": int(valid[0][4]),
+            "acquired": release.get("acquired", dt.datetime.fromtimestamp(
+                archive.stat().st_mtime, dt.timezone.utc).date().isoformat())}
+
+
+def series(name="series"):
+    directory = KERNEL / "patches"
+    patches = []
+    for name in (directory / name).read_text().splitlines():
+        if name.strip() and not name.startswith("#"):
+            path = (directory / name).resolve()
+            if not path.is_relative_to(directory):
+                raise ValueError(f"Patch outside series directory: {name}")
+            patches.append(path)
+    return patches
+
+
+def source_tree(release, log):
+    base = output_dir("kernel/source")
+    name = "linux-" + release["version"]
+    source = base / name
+    patches = series()
+    marker = {"archive": release["sha256"], "patches": [sha(p) for p in patches]}
+    state = source / ".git/kitty-source.json"
+    if source.is_symlink():
+        raise ValueError(f"Unsafe source directory: {source}")
+    if source.exists():
+        if not state.is_file():
+            raise ValueError(f"Source directory lacks Kitty provenance: {source}")
+        saved = json.loads(state.read_text())
+        if (saved != {**marker, "commit": run(["git", "-C", source, "rev-parse", "HEAD"])}
+                or run(["git", "-C", source, "status", "--porcelain", "--ignored"])):
+            raise ValueError("Source or patch series changed. Use a fresh baseline or rebase.")
+        return source
+    with tempfile.TemporaryDirectory(dir=base) as directory:
+        archive = ROOT / f"sources/kernel/{name}.tar.xz"
+        with tarfile.open(archive) as tar:
+            tar.extractall(directory, filter="data")
+        tree = Path(directory) / name
+        git = ["git", "-C", tree, "-c", "user.name=Kitty Kernel",
+               "-c", "user.email=kernel@kitty.invalid"]
+        stamp = str(release["signed_at"]) + " +0000"
+        env = {**os.environ, "GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp}
+        run([*git, "init", "-b", "upstream"], log)
+        run([*git, "add", "-f", "."], log)
+        run([*git, "commit", "-qm", "Import signed Linux " + release["version"]], log, env=env)
+        run([*git, "tag", "upstream/v" + release["version"]], log)
+        run([*git, "switch", "-c", "kitty/development"], log)
+        for patch in patches:
+            run([*git, "apply", "--check", patch], log)
+            run([*git, "apply", "--index", patch], log)
+        run([*git, "commit", "-qm", "Apply Kitty patch series"], log, env=env)
+        save(tree / ".git/kitty-source.json",
+             {**marker, "commit": run([*git, "rev-parse", "HEAD"])})
+        tree.rename(source)
+    return source
+
+
+def identity_tree(source, log):
+    base = output_dir("kernel/source")
+    known = series()
+    branded = series("series.identity")
+    if branded[:len(known)] != known or len(branded) <= len(known):
+        raise ValueError("Identity patch series must extend the normal Kitty patch series")
+    patches = branded[len(known):]
+    git = ["git", "-C", source]
+    parent = run([*git, "rev-parse", "HEAD"])
+    marker = {"parent": parent, "patches": [sha(path) for path in patches]}
+    key = hashlib.sha256(json.dumps(marker, sort_keys=True).encode()).hexdigest()[:12]
+    target = base / f"{source.name}-identity-{key}"
+    if target.is_symlink():
+        raise ValueError(f"Unsafe identity worktree: {target}")
+    if target.exists():
+        checkout = ["git", "-C", target]
+        gitdir = Path(run([*checkout, "rev-parse", "--absolute-git-dir"]))
+        state = json.loads((gitdir / "kitty-identity.json").read_text())
+        if (state != {**marker, "commit": run([*checkout, "rev-parse", "HEAD"])}
+                or run([*checkout, "status", "--porcelain", "--ignored"])):
+            raise ValueError(f"Identity worktree changed: {target}")
+        return target
+    with tempfile.TemporaryDirectory(dir=base) as directory:
+        scratch = Path(directory) / "tree"
+        run([*git, "worktree", "add", "--detach", scratch, parent], log)
+        checkout = ["git", "-C", scratch, "-c", "user.name=Kitty Kernel",
+                    "-c", "user.email=kernel@kitty.invalid"]
+        try:
+            stamp = run([*git, "show", "-s", "--format=%aI", parent])
+            env = {**os.environ, "GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp}
+            for patch in patches:
+                run([*checkout, "apply", "--check", patch], log)
+                run([*checkout, "apply", "--index", patch], log)
+                run([*checkout, "commit", "-qm", patch.stem], log, env=env)
+            gitdir = Path(run([*checkout, "rev-parse", "--absolute-git-dir"]))
+            save(gitdir / "kitty-identity.json",
+                 {**marker, "commit": run([*checkout, "rev-parse", "HEAD"])})
+            run([*git, "worktree", "move", scratch, target], log)
+        except BaseException:
+            if scratch.is_dir():
+                run([*git, "worktree", "remove", "--force", scratch], log)
+            raise
+    return target
+
+
+def baseline_tree(source, release, log):
+    base = output_dir("kernel/source")
+    target = base / f"baseline-linux-{release['version']}"
+    git = ["git", "-C", source]
+    tag = "upstream/v" + release["version"]
+    expected = run([*git, "rev-parse", tag])
+    if target.is_symlink():
+        raise ValueError(f"Unsafe baseline directory: {target}")
+    if not target.exists():
+        run([*git, "worktree", "add", "--detach", target, expected], log)
+    if (run(["git", "-C", target, "rev-parse", "HEAD"]) != expected
+            or run(["git", "-C", target, "status", "--porcelain", "--ignored"])):
+        raise ValueError(f"Baseline worktree changed: {target}")
+    return target
+
+
+def retire_baseline(source, baseline, build, report, result):
+    """Retire a reproducible, pristine benchmark checkout without touching source history."""
+    expected_path = KERNEL / "source" / f"baseline-linux-{build['source']['version']}"
+    if baseline != expected_path or baseline.is_symlink():
+        raise ValueError("Unexpected comparison checkout path")
+    expected_commit = run(["git", "-C", source, "rev-parse",
+                           f"upstream/v{build['source']['version']}"])
+    if (result["kernelrelease"] != build["kernelrelease"] or not result["runs"]
+            or not build["kernelrelease"].endswith("-baseline") or build["commit"] != expected_commit):
+        raise ValueError("The comparison record does not match the pristine upstream reference")
+    raw_logs = [ROOT / run_record["serial"] for run_record in result["runs"]]
+    evidence = {"benchmark": [report], "serial": raw_logs}
+    preserved = {key: [{"path": str(path.relative_to(ROOT)), "sha256": sha(path)}
+                       for path in paths] for key, paths in evidence.items()}
+    with kitty_storage.locked(ROOT, kernel=True):
+        checkout = ["git", "-C", baseline]
+        shared = run([*checkout, "rev-parse", "--path-format=absolute", "--git-common-dir"])
+        if (Path(shared) != source / ".git"
+                or run([*checkout, "rev-parse", "HEAD"]) != expected_commit
+                or run([*checkout, "branch", "--show-current"])
+                or run([*checkout, "status", "--porcelain", "--ignored"])):
+            raise ValueError("Comparison checkout is not a clean detached worktree of the canonical source")
+        allocated = int(run(["du", "-s", "-B1", baseline]).split()[0])
+        available = shutil.disk_usage(ROOT).free
+        run(["git", "-C", source, "worktree", "remove", baseline])
+        receipt = {"id": f"upstream-comparison-{build['source']['version']}",
+                   "revision": expected_commit, "reason": "Pristine benchmark worktree reproducible from its upstream tag",
+                   "reproduce": "kitty-kernel benchmark --upstream-baseline",
+                   "evidence": preserved}
+        return kitty_storage.report(
+            ROOT, "safe", kitty_storage.policy(ROOT)["profile"], available,
+            [{"receipt": receipt, "items": [(baseline, allocated)]}], [],
+            [{"id": receipt["id"], "path": str(baseline.relative_to(ROOT)), "bytes": allocated,
+              "reason": receipt["reason"]}])
+
+
+def settings(path, strict=False):
+    values = {}
+    for line in path.read_text().splitlines():
+        match = CONFIG.fullmatch(line)
+        if match:
+            key, value = (match[1], match[2]) if match[1] else (match[3], "n")
+            if strict and key in values:
+                raise ValueError(f"{path}: duplicate assignment for {key}")
+            values[key] = value
+        elif strict and line and not line.startswith("#"):
+            raise ValueError(f"{path}: malformed setting {line!r}")
+    return values
+
+
+def check_toolchain(source, compiler):
+    env = {"PATH": os.environ["PATH"], "LC_ALL": "C", "ARCH": "x86_64", "SRCARCH": "x86"}
+    cc = "clang" if compiler == "clang" else "gcc"
+    linker = "ld.lld" if compiler == "clang" else "ld"
+    scripts = source / "scripts"
+    return {"compiler": run([scripts / "cc-version.sh", cc], env=env),
+            "target": run([cc, "-dumpmachine"], env=env),
+            "linker": run([scripts / "ld-version.sh", linker], env=env),
+            "assembler": "LLVM integrated" if compiler == "clang" else
+                run([scripts / "as-version.sh", cc], env=env)}
+
+
+def configure(args, release, source, log):
+    compiler = args.compiler
+    maker = ["make", "-C", source, "ARCH=x86_64"]
+    if compiler == "clang":
+        required = ("clang", "ld.lld", "llvm-ar", "llvm-nm", "llvm-objcopy",
+                    "llvm-objdump", "llvm-strip", "llvm-readelf")
+        maker += ["LLVM=1"]
+        cc = "clang"
+    else:
+        required = ("gcc", "ld", "as")
+        maker += ["CC=gcc", "HOSTCC=gcc", "LD=ld", "AS=as"]
+        cc = "gcc"
+    needed = (*required, "make", "flex", "bison", "bc", "perl", "pkg-config")
+    missing = [tool for tool in needed if not shutil.which(tool)]
+    if missing:
+        raise ValueError("Missing build tools: " + ", ".join(missing))
+    target = run([cc, "-dumpmachine"])
+    if not target.startswith("x86_64"):
+        raise ValueError(f"{cc} targets {target}, expected native x86_64")
+    check_toolchain(source, compiler)
+    identity = {name: [shutil.which(name), run([name, "--version"]).splitlines()[0]]
+                for name in needed}
+    requested = {}
+    for fragment in [*(KERNEL / f"configs/{name}.conf" for name in PROFILES[args.profile]),
+                     *args.fragment]:
+        for key, value in settings(fragment, strict=True).items():
+            if key in requested and requested[key] != value:
+                raise ValueError(f"Fragment conflict: {key} requested as {requested[key]} and {value}")
+            requested[key] = value
+    baseline = getattr(args, "upstream_baseline", False)
+    branded = getattr(args, "kitty_identity", False)
+    if baseline and branded:
+        raise ValueError("Kitty identity is incompatible with the upstream comparison build")
+    suffix = "" if branded else f"-kitty.{args.revision}" + ("-baseline" if baseline else "")
+    if branded:
+        requested["CONFIG_KITTY_BRANDING"] = "y"
+        requested.setdefault("CONFIG_DEFAULT_HOSTNAME", '"kitty"')
+    requested.update({"CONFIG_LOCALVERSION": f'"{suffix}"', "CONFIG_LOCALVERSION_AUTO": "n"})
+    if baseline:
+        if args.diagnostics:
+            raise ValueError("The upstream baseline has no Kitty boot diagnostics")
+        requested.pop("CONFIG_KITTY_BOOT_DIAGNOSTICS", None)
+    elif args.diagnostics is not None:
+        requested["CONFIG_KITTY_BOOT_DIAGNOSTICS"] = "y" if args.diagnostics else "n"
+    base_config = getattr(args, "base_config", None)
+    base_data = base_config.read_bytes() if base_config else None
+    inventory_path = getattr(args, "module_inventory", None)
+    inventory_data = inventory_path.read_bytes() if inventory_path else None
+    if inventory_data is not None and base_data is None:
+        raise ValueError("--module-inventory requires --base-config")
+    metadata = {"source": release, "commit": run(["git", "-C", source, "rev-parse", "HEAD"]),
+                "profile": args.profile, "compiler": compiler, "toolchain": identity,
+                "requested": requested, "kitty_revision": args.revision}
+    if base_data is not None:
+        if not any(CONFIG.fullmatch(line) for line in base_data.decode().splitlines()):
+            raise ValueError("Base config must be a plain-text Linux .config")
+        metadata["base_config_sha256"] = hashlib.sha256(base_data).hexdigest()
+    if inventory_data is not None:
+        if not any(line.split() and line.split()[0].isidentifier()
+                   and line.split()[0] != "Module" for line in inventory_data.decode().splitlines()):
+            raise ValueError("Module inventory must contain lsmod entries")
+        metadata["module_inventory_sha256"] = hashlib.sha256(inventory_data).hexdigest()
+    variant = hashlib.sha256(json.dumps(metadata, sort_keys=True).encode()).hexdigest()[:20]
+    out = output_dir(f"build/kernel/variants/{variant}")
+    maker += [f"O={out}", "LOCALVERSION=", "KBUILD_BUILD_USER=kitty", "KBUILD_BUILD_HOST=kernel",
+              "KBUILD_BUILD_VERSION=1", "KBUILD_BUILD_TIMESTAMP=" +
+              dt.datetime.fromtimestamp(release["signed_at"], dt.timezone.utc).isoformat()]
+    env = {key: os.environ[key] for key in ("PATH", "SYSTEMROOT") if key in os.environ}
+    env.update({"LC_ALL": "C", "TMPDIR": str(output_dir("build/kernel/tmp")),
+                "SOURCE_DATE_EPOCH": str(release["signed_at"])})
+    config = out / ".config"
+    prepared = out / "configuration.json"
+    if prepared.is_file():
+        old = json.loads(prepared.read_text())
+        if not config.is_file() or old["config_sha256"] != sha(config):
+            raise ValueError(f"Existing configuration changed: {config}")
+    else:
+        seed = out / "kitty.config"
+        seed.write_text("".join(f"{key}={value}\n" if value != "n" else f"# {key} is not set\n"
+                                for key, value in requested.items()))
+        target = "allnoconfig" if PROFILES[args.profile][0] == "minimal" else "defconfig"
+        strict_env = {**env, "KCONFIG_WARN_UNKNOWN_SYMBOLS": "1", "KCONFIG_WERROR": "1"}
+        if base_data is not None:
+            original = out / "base.config"
+            original.write_bytes(base_data)
+            config.write_bytes(base_data)
+            inherited = settings(original)
+            run([*maker, "olddefconfig"], log,
+                env={**env, "KCONFIG_WARN_UNKNOWN_SYMBOLS": "1"})
+            normalized = settings(config)
+            migration = {key: {"original": value, "resolved": normalized.get(key)}
+                         for key, value in inherited.items()
+                         if value != "n" and normalized.get(key) != value}
+            save(out / "base-config-migration.json", migration)
+            if inventory_data is not None:
+                module_inventory = out / "module-inventory.txt"
+                module_inventory.write_bytes(inventory_data)
+                run([*maker, f"LSMOD={module_inventory}", "localmodconfig"], log, env=env)
+        if target == "defconfig" or base_data is not None:
+            if base_data is None:
+                run([*maker, target], log, env=env)
+            run([source / "scripts/kconfig/merge_config.sh", "-m", "-O", out, config, seed],
+                log, env=env)
+        else:
+            run([*maker, f"KCONFIG_ALLCONFIG={seed}", target], log, env=strict_env)
+        run([*maker, "olddefconfig"], log, env=strict_env)
+        run([*maker, "syncconfig"], log, env=strict_env)
+        actual = settings(config)
+        mismatch = {key: {"requested": value, "actual": actual.get(key)}
+                    for key, value in requested.items() if actual.get(key, "n") != value}
+        if mismatch:
+            raise ValueError("Kconfig rejected settings: " + json.dumps(mismatch, sort_keys=True))
+        if actual.get("CONFIG_X86_64") != "y":
+            raise ValueError("This build engine targets x86_64")
+        metadata["config_sha256"] = sha(config)
+        release_id = run([*maker, "-s", "kernelrelease"], env=env)
+        expected = release["version"] + suffix
+        if release_id != expected:
+            raise ValueError(f"Unexpected kernelrelease {release_id!r}; expected {expected!r}")
+        metadata["kernelrelease"] = release_id
+        save(prepared, metadata)
+    return out, maker, env, json.loads(prepared.read_text())
+
+
+def build(args, out, maker, env, metadata, logs):
+    actual = settings(out / ".config")
+    if actual.get("CONFIG_OBJTOOL") == "y":
+        run(["pkg-config", "--exists", "libelf"], logs / "environment.log", env=env)
+    if actual.get("CONFIG_MODULE_SIG") == "y":
+        run(["pkg-config", "--exists", "openssl"], logs / "environment.log", env=env)
+    if actual.get("CONFIG_DEBUG_INFO_BTF") == "y":
+        run(["pahole", "--version"], logs / "environment.log", env=env)
+    if actual.get("CONFIG_RUST") == "y":
+        run([*maker, "rustavailable"], logs / "environment.log", env=env)
+    current = resources()
+    minimum_gib = 2 if metadata["profile"] in ("minimal", "virtual-machine") else 6
+    if current["disk_free_bytes"] < minimum_gib * 1024**3:
+        raise ValueError(f"Kernel build requires at least {minimum_gib} GiB of free storage")
+    jobs = args.jobs or current["recommended_jobs"]
+    if jobs < 1:
+        raise ValueError("Jobs must be positive")
+    record = {**metadata, "resources": current, "jobs": jobs,
+              "incremental": (out / "vmlinux").exists() or (out / "build-started").exists(),
+              "cache": "disabled", "started": time.time(), "result": "failed"}
+    (out / "built.json").unlink(missing_ok=True)
+    (out / "build-started").touch()
+    try:
+        run([*maker, f"-j{jobs}", "bzImage"], logs / "compilation.log", env=env)
+        if actual.get("CONFIG_MODULES") == "y":
+            run([*maker, f"-j{jobs}", "modules"], logs / "modules.log", env=env)
+        if sha(out / ".config") != metadata["config_sha256"]:
+            raise ValueError("Kbuild changed the validated configuration")
+        record["result"] = "success"
+        save(out / "built.json", metadata)
+    finally:
+        record["finished"] = time.time()
+        record["elapsed_seconds"] = record["finished"] - record["started"]
+        record["max_child_rss_kib"] = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+        save(logs / "build.json", record)
+    return record
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    subs = parser.add_subparsers(dest="command", required=True)
+    for command in ("doctor", "inventory", "verify", "fetch", "update", "status", "logs",
+                    "toolchain", "clean", "configure", "build", "resume", "package",
+                    "test", "benchmark"):
+        sub = subs.add_parser(command)
+        sub.add_argument("--json", action="store_true", help="emit JSON on stdout")
+        if command in ("fetch", "update"):
+            sub.add_argument("--offline", action="store_true", help="use cached release metadata")
+        if command == "update":
+            sub.add_argument("--check", action="store_true", required=True)
+        if command == "clean":
+            sub.add_argument("--dry-run", action="store_true", required=True)
+        if command == "inventory":
+            sub.add_argument("--check-archives", action="store_true")
+        if command == "toolchain":
+            sub.add_argument("action", choices=["list", "check"])
+        if command in ("configure", "build", "resume", "package", "test", "benchmark"):
+            sub.add_argument("--profile", choices=PROFILES, default="virtual-machine")
+            sub.add_argument("--compiler", choices=["gcc", "clang"], default="gcc")
+            sub.add_argument("--base-config", type=Path, help="import and migrate an existing Linux .config")
+            sub.add_argument("--module-inventory", type=Path,
+                             help="prune unobserved modules in an imported config using an lsmod snapshot")
+            sub.add_argument("--fragment", type=Path, action="append", default=[])
+            sub.add_argument("--revision", type=int, default=1)
+            sub.add_argument("--diagnostics", action=argparse.BooleanOptionalAction)
+            sub.add_argument("--jobs", type=int)
+            sub.add_argument("--candidate", type=Path, help="verified fetch JSON for a separate baseline")
+            sub.add_argument("--kitty-identity", action=argparse.BooleanOptionalAction,
+                             help="use the Kitty boot identity and numerical-only release "
+                                  "(default for Kitty builds)")
+            sub.add_argument("--upstream-baseline", action="store_true",
+                             help="build the untouched upstream commit for comparison")
+        if command == "test":
+            sub.add_argument("--image-only", action="store_true",
+                             help="check the ThinkPad or minimal image before modules are ready")
+            sub.add_argument("--screenshot", action="store_true",
+                             help="capture the ThinkPad VM VGA console at the passing milestone")
+        if command == "build":
+            sub.add_argument("--interactive", action="store_true")
+            sub.add_argument("--mode", choices=["source", "cache", "smart"], default="source")
+    args = parser.parse_args()
+    command = args.command
+    if hasattr(args, "kitty_identity") and args.kitty_identity is None:
+        args.kitty_identity = not args.upstream_baseline
+    pin = json.loads((getattr(args, "candidate", None) or PIN).read_text())
+    if command == "inventory":
+        result = inventory(args.check_archives)
+    elif command in ("doctor", "toolchain"):
+        result = {"resources": resources(), "tools": toolchains(),
+                  "kvm": os.access("/dev/kvm", os.R_OK | os.W_OK)}
+        if command == "toolchain" and args.action == "check":
+            release = verify(pin)
+            with (output_dir("build/kernel") / "pipeline.lock").open("a") as handle:
+                fcntl.flock(handle, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                source = source_tree(release, output_dir("logs/kernel") / "toolchain-source.log")
+                checks = {}
+                for compiler in ("gcc", "clang"):
+                    try:
+                        checks[compiler] = check_toolchain(source, compiler)
+                    except (OSError, sp.SubprocessError) as error:
+                        checks[compiler] = {"error": str(error)}
+                result["upstream_checks"] = checks
+    elif command in ("status", "logs", "clean"):
+        result = report_state(command, pin)
+    elif command == "update":
+        newest = discover(args.offline)
+        result = {"pinned": pin, "latest_discovered": newest, "offline_metadata": args.offline,
+                  "new_candidate": newest["version"] != pin["version"],
+                  "candidate_patch_and_configuration_validation": "requires candidate build"}
+    else:
+        now = dt.datetime.now(dt.timezone.utc)
+        log_root = output_dir(now.strftime("logs/kernel/%d%m%y"))
+        logs = Path(tempfile.mkdtemp(prefix=now.strftime("%H-%M-%S-"), dir=log_root))
+        if command == "fetch":
+            result = verify(discover(args.offline), fetch=True, operation_log=logs / "verification.log")
+        else:
+            result = verify(pin, operation_log=logs / "verification.log")
+        if command not in ("verify", "fetch"):
+            if args.revision < 1 or args.jobs is not None and args.jobs < 1:
+                raise ValueError("Kitty revision and jobs must be positive")
+            if getattr(args, "interactive", False):
+                interactive(args, result)
+            if command == "build" and args.mode != "cache":
+                kitty_storage.preflight(ROOT, args.profile in ("minimal", "virtual-machine"))
+            lock = output_dir("build/kernel") / "pipeline.lock"
+            with lock.open("a") as handle:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                source = source_tree(result, logs / "source.log")
+                if args.kitty_identity:
+                    source = identity_tree(source, logs / "source.log")
+                if args.upstream_baseline:
+                    source = baseline_tree(source, result, logs / "source.log")
+                out, maker, env, result = configure(args, result, source, logs / "configuration.log")
+                if command == "build" and args.mode != "source":
+                    cached = cached_package(out, result, required=args.mode == "cache")
+                    if cached:
+                        return display(cached, args.json)
+                if command in ("build", "resume"):
+                    result = build(args, out, maker, env, result, logs)
+                if command == "package":
+                    result = package(out, maker, env, result, logs)
+                if command in ("test", "benchmark"):
+                    result = test_kernel(out, result, logs, command == "benchmark",
+                                         screenshot=getattr(args, "screenshot", False),
+                                         image_only=getattr(args, "image_only", False))
+        summary = logs / "summary.json"
+        save(summary, result)
+        if command == "benchmark" and args.upstream_baseline:
+            try:
+                built = json.loads((out / "built.json").read_text())
+                upstream = source_tree(built["source"], logs / "source.log")
+                retire_baseline(upstream, source, built, summary, result)
+            except (ValueError, OSError, sp.SubprocessError) as exc:
+                print(f"Upstream comparison retention deferred: {exc}", file=sys.stderr)
+        if command == "test" and result.get("package_integrity") and not args.image_only:
+            try:
+                cleanup = kitty_storage.kernel_milestone(
+                    ROOT, out, json.loads((out / "built.json").read_text()), result,
+                    logs, sys.argv[2:])
+                if cleanup:
+                    save(logs / "retention.json", cleanup)
+            except (ValueError, OSError) as exc:
+                print(f"Kernel retention deferred: {exc}", file=sys.stderr)
+    display(result, args.json)
+
+
+def display(result, machine_readable):
+    if machine_readable:
+        print(json.dumps(result, indent=2, sort_keys=True))
+    else:
+        for name, value in result.items():
+            print(f"{name}: {json.dumps(value, sort_keys=True) if isinstance(value, (dict, list)) else value}")
+
+
+def require_build(out, metadata):
+    marker = out / "built.json"
+    if (not marker.is_file() or json.loads(marker.read_text()) != metadata
+            or not (out / "arch/x86/boot/bzImage").is_file()):
+        raise ValueError("A successful matching build is required")
+
+
+def manifest_files(directory):
+    return {entry.name: {"sha256": sha(entry), "bytes": entry.stat().st_size}
+            for entry in sorted(directory.glob("*.tar.gz"))}
+
+
+def package(out, maker, env, metadata, logs):
+    require_build(out, metadata)
+    if settings(out / ".config").get("CONFIG_X86_NATIVE_CPU") == "y":
+        raise ValueError("Host-tuned kernel builds cannot be packaged as generic AMD64")
+    destination = output_dir(f"releases/kernel/{metadata['kernelrelease']}")
+    final = destination / out.name
+    if final.exists():
+        return verify_package(final, metadata)
+    module_bytes = sum(path.stat().st_size for path in out.rglob("*.ko") if path.is_file())
+    debug_bytes = (out / "vmlinux").stat().st_size
+    mib = 1024 ** 2
+    # Staging and tar output coexist until package publication. Reserve room for
+    # uncompressed inputs, their archives, headers, and the prepared module tree.
+    required = 2 * (module_bytes + debug_bytes) + 384 * mib
+    available = shutil.disk_usage(destination).free
+    disk = {"free_bytes": available, "estimated_package_bytes": required,
+            "module_input_bytes": module_bytes, "debug_input_bytes": debug_bytes}
+    save(logs / "storage.json", disk)
+    if available < required:
+        raise ValueError(f"Packaging paused: {available // mib} MiB free, "
+                         f"estimated {required // mib} MiB required for staging and archives")
+    epoch = metadata["source"]["signed_at"]
+    stage_root = output_dir("build/staging/kernel")
+    with tempfile.TemporaryDirectory(dir=stage_root) as staging, \
+            tempfile.TemporaryDirectory(dir=destination) as temporary:
+        stage, bundle = Path(staging), Path(temporary)
+        items = {"image": stage / "image", "headers": stage / "headers",
+                 "debug": stage / "debug"}
+        for directory in items.values():
+            directory.mkdir()
+        for src, name in ((out / "arch/x86/boot/bzImage", "vmlinuz"),
+                          (out / ".config", "config"), (out / "System.map", "System.map")):
+            shutil.copy2(src, items["image"] / f"{name}-{metadata['kernelrelease']}")
+        source = Path(maker[2])
+        shutil.copy2(source / "COPYING", items["image"])
+        shutil.copytree(source / "LICENSES", items["image"] / "LICENSES")
+        if metadata["profile"] == "thinkpad-e14-gen3":
+            shutil.copy2(KERNEL / "configs/thinkpad-e14-gen3-dracut.conf", items["image"])
+        if metadata["requested"].get("CONFIG_KITTY_BRANDING") == "y":
+            items["identity"] = stage / "identity"
+            shutil.copytree(ROOT / "kitty/branding", items["identity"], symlinks=True)
+        shutil.copy2(out / "vmlinux", items["debug"] / f"vmlinux-{metadata['kernelrelease']}")
+        run([*maker, f"INSTALL_HDR_PATH={items['headers']}", "headers_install"],
+            logs / "headers.log", env=env)
+        if settings(out / ".config").get("CONFIG_MODULES") == "y":
+            items["modules"] = stage / "modules"
+            items["modules"].mkdir()
+            run([*maker, f"INSTALL_MOD_PATH={items['modules']}", "modules_install"],
+                logs / "modules.log", env=env)
+            items["module-devel"] = stage / "module-devel"
+            development = items["module-devel"] / "usr/src" / ("linux-" + metadata["kernelrelease"])
+            compiler = metadata["compiler"]
+            run([source / "scripts/package/install-extmod-build", development],
+                logs / "module-devel.log", cwd=out,
+                env={**env, "srctree": str(source), "SRCARCH": "x86",
+                     "CC": compiler, "HOSTCC": compiler})
+            link = items["modules"] / "lib/modules" / metadata["kernelrelease"] / "build"
+            if link.is_symlink():
+                link.unlink()
+            link.symlink_to("../../../usr/src/linux-" + metadata["kernelrelease"])
+        file_index = {}
+        for kind, directory in items.items():
+            file_index[kind] = {
+                str(path.relative_to(directory)): ({"symlink": os.readlink(path)}
+                    if path.is_symlink() else {"sha256": sha(path), "bytes": path.stat().st_size})
+                for path in sorted(directory.rglob("*"))
+                if path.is_symlink() or path.is_file()}
+        for kind, directory in items.items():
+            archive = bundle / f"{metadata['kernelrelease']}-{kind}.tar.gz"
+            run(["tar", "--sort=name", f"--mtime=@{epoch}", "--owner=0", "--group=0",
+                 "--numeric-owner", "-czf", archive, "-C", directory, "."],
+                logs / "packaging.log", env=env)
+        manifest = {"build": metadata, "architecture": "x86_64", "cpu_baseline": "x86-64",
+                    "module_abi": metadata["kernelrelease"],
+                    "module_signing": settings(out / ".config").get("CONFIG_MODULE_SIG") == "y",
+                    "dependencies": {
+                        "modules": "matching image and configuration",
+                        "hardware": "external firmware as required"},
+                    "format": "Kitty staged tarballs v1", "files": manifest_files(bundle),
+                    "file_index": file_index}
+        if (out / "Module.symvers").is_file():
+            manifest["module_symvers_sha256"] = sha(out / "Module.symvers")
+        save(bundle / "manifest.json", manifest)
+        (bundle / "SHA256SUMS").write_text("".join(
+            f"{entry['sha256']}  {name}\n" for name, entry in manifest["files"].items()))
+        verify_package(bundle, metadata)
+        bundle.rename(final)
+    return verify_package(final, metadata)
+
+
+def verify_package(directory, metadata):
+    if directory.is_symlink():
+        raise ValueError(f"Unsafe package directory: {directory}")
+    manifest = json.loads((directory / "manifest.json").read_text())
+    if (manifest["build"] != metadata or manifest["architecture"] != "x86_64"
+            or manifest["cpu_baseline"] != "x86-64"
+            or manifest["module_abi"] != metadata["kernelrelease"]
+            or not manifest["files"] or manifest_files(directory) != manifest["files"]):
+        raise ValueError(f"Package metadata or archive checksums failed: {directory}")
+    return {"directory": str(directory.relative_to(ROOT)), **manifest}
+
+
+def cached_package(out, metadata, required):
+    directory = ROOT / "releases/kernel" / metadata["kernelrelease"] / out.name
+    key = KERNEL / "keys/local-package.pem"
+    signature = directory / "manifest.json.sig"
+    if key.is_file() and signature.is_file():
+        run(["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", key, "-rawin",
+             "-in", directory / "manifest.json", "-sigfile", signature])
+        return verify_package(directory, metadata)
+    if required:
+        raise ValueError("Matching signed cache entry and trusted local public key are required")
+    return None
+
+
+def guest_archive(out, metadata, logs, screenshot=False):
+    root = logs / "guest-root"
+    root.mkdir()
+    for directory in ("proc", "sys", "dev", "tmp", "mnt"):
+        (root / directory).mkdir()
+    (root / "expected-release").write_text(metadata["kernelrelease"] + "\n")
+    run(["gcc", "-static", "-O2", "-Wall", "-Wextra", "-o", root / "init",
+         KERNEL / "tests/guest-init.c"], logs / "guest.log")
+    entries = sorted(str(path.relative_to(root)) for path in root.rglob("*"))
+    manifest = ["dir / 0755 0 0", "nod /dev/console 0600 0 0 c 5 1"]
+    if metadata["requested"].get("CONFIG_KITTY_BRANDING") == "y":
+        shutil.copytree(ROOT / "kitty/branding/etc", root / "etc", symlinks=True)
+        shutil.copytree(ROOT / "kitty/branding/usr", root / "usr", symlinks=True)
+        (root / "identity-test").touch()
+        hostname = settings(out / ".config").get("CONFIG_DEFAULT_HOSTNAME", '"(none)"')
+        (root / "expected-hostname").write_text(json.loads(hostname) + "\n")
+        entries = sorted(str(path.relative_to(root)) for path in root.rglob("*"))
+    if metadata["profile"] == "virtual-machine":
+        (root / "virtio-test").touch()
+        shutil.copy2(out / "drivers/net/dummy.ko", root / "dummy.ko")
+        entries += ["virtio-test", "dummy.ko"]
+    elif metadata["profile"] == "thinkpad-e14-gen3":
+        (root / "nvme-test").touch()
+        run(["as", "--32", "-o", logs / "guest-i386.o", KERNEL / "tests/guest-i386.S"],
+            logs / "guest.log")
+        run(["ld", "-m", "elf_i386", "-o", root / "i386-test", logs / "guest-i386.o"],
+            logs / "guest.log")
+        entries += ["nvme-test", "i386-test"]
+        regdb = [Path("/lib/firmware") / name for name in ("regulatory.db", "regulatory.db.p7s")]
+        if all(path.is_file() for path in regdb):
+            firmware = root / "lib/firmware"
+            firmware.mkdir(parents=True)
+            for path in regdb:
+                shutil.copy2(path, firmware / path.name)
+            entries += ["lib", "lib/firmware", *(f"lib/firmware/{path.name}" for path in regdb)]
+    if screenshot:
+        (root / "capture-test").touch()
+        entries.append("capture-test")
+    for name in entries:
+        path = root / name
+        if path.is_symlink():
+            manifest.append(f"slink /{name} {os.readlink(path)} 0777 0 0")
+        elif path.is_dir():
+            manifest.append(f"dir /{name} 0755 0 0")
+        else:
+            mode = "0755" if name in ("init", "i386-test") else "0644"
+            manifest.append(f"file /{name} {path} {mode} 0 0")
+    spec = logs / "guest-files.txt"
+    spec.write_text("\n".join(manifest) + "\n")
+    image = logs / "initramfs.cpio"
+    generator = out / "usr/gen_init_cpio"
+    if not generator.is_file():
+        run(["gcc", "-O2", "-o", logs / "gen_init_cpio",
+             KERNEL / "source" / f"linux-{metadata['source']['version']}" / "usr/gen_init_cpio.c"],
+            logs / "guest.log")
+        generator = logs / "gen_init_cpio"
+    with image.open("wb") as stream:
+        sp.run([generator, "-t", str(metadata["source"]["signed_at"]), spec],
+               stdout=stream, check=True)
+    return image
+
+
+def capture_guest(command, serial, logs):
+    frame = logs / "qemu-milestone.ppm"
+    png = logs / "qemu-milestone.png"
+    start = time.monotonic()
+    command = list(command)
+    command[command.index("-serial") + 1] = f"file:{serial}"
+    command[command.index("-monitor") + 1] = "stdio"
+    save(logs / "qemu-command.json", list(map(str, command)))
+    with (logs / "qemu-monitor.log").open("wb") as monitor:
+        with sp.Popen(command, stdin=sp.PIPE, stdout=monitor, stderr=sp.STDOUT,
+                      env={**os.environ, "TMPDIR": str(logs)}, text=True) as guest:
+            requested = False
+            try:
+                while guest.poll() is None and time.monotonic() - start < 120:
+                    if (not requested and serial.is_file()
+                            and "KITTY_TEST_OK " in serial.read_text(errors="replace")):
+                        guest.stdin.write(f"screendump {frame}\n")
+                        guest.stdin.flush()
+                        requested = True
+                    time.sleep(0.1)
+                if guest.poll() is None:
+                    raise sp.TimeoutExpired(command, 120)
+            finally:
+                if guest.poll() is None:
+                    guest.kill()
+            code = guest.returncode
+    if code == 0 and frame.is_file():
+        run(["ffmpeg", "-v", "error", "-i", frame, "-frames:v", "1", png],
+            logs / "screenshot.log")
+    return code, png if png.is_file() else None
+
+
+def test_kernel(out, metadata, logs, benchmark, screenshot=False, image_only=False):
+    profile = metadata["profile"]
+    if image_only:
+        if (profile not in ("minimal", "thinkpad-e14-gen3")
+                or sha(out / ".config") != metadata["config_sha256"]
+                or (out / "include/config/kernel.release").read_text().strip() != metadata["kernelrelease"]
+                or not (out / "arch/x86/boot/bzImage").is_file()):
+            raise ValueError("A matching completed image is required for an image-only smoke test")
+    else:
+        require_build(out, metadata)
+    if profile not in ("minimal", "virtual-machine", "thinkpad-e14-gen3"):
+        raise ValueError("QEMU smoke tests support minimal, virtual-machine and thinkpad-e14-gen3")
+    thinkpad = profile == "thinkpad-e14-gen3"
+    ram_mib = 1024 if thinkpad else 512
+    if screenshot and not thinkpad:
+        raise ValueError("VGA screenshots require the ThinkPad profile")
+    initramfs = guest_archive(out, metadata, logs, screenshot=screenshot)
+    image = out / "arch/x86/boot/bzImage"
+    accelerator = "tcg,thread=single" if thinkpad else "tcg"
+    command = ["qemu-system-x86_64", "-accel", accelerator, "-cpu", "max", "-machine", "q35", "-m", str(ram_mib),
+               "-smp", "2", "-display", "none", "-serial", "stdio", "-monitor", "none",
+               "-no-reboot", "-kernel", image, "-initrd", initramfs,
+               "-append", ("console=tty0 " if screenshot else "") +
+                          "console=ttyS0 panic=-1 rdinit=/init"]
+    if profile != "minimal":
+        disk = logs / "storage.raw"
+        payload = logs / "virtio-fixture"
+        payload.mkdir()
+        (payload / "marker").write_bytes(b"KITTY_VIRTIO_DISK")
+        with disk.open("xb") as stream:
+            stream.truncate(16 * 1024 * 1024)
+        run(["mkfs.ext4", "-q", "-F", "-d", payload, disk], logs / "guest.log")
+        if thinkpad:
+            firmware = next((path for name in (
+                "/usr/share/edk2-ovmf/OVMF_CODE.fd", "/usr/share/OVMF/OVMF_CODE.fd",
+                "/usr/share/edk2/OvmfX64/OVMF_CODE.fd",
+            ) if (path := Path(name)).is_file()), None)
+            if firmware is None:
+                raise ValueError("ThinkPad guest test requires OVMF UEFI firmware")
+            command += ["-bios", firmware, "-nic", "none",
+                        "-drive", f"file={disk},if=none,id=nvme,format=raw",
+                        "-device", "nvme,drive=nvme,serial=kitty-test"]
+        else:
+            command += ["-drive", f"file={disk},format=raw,if=virtio,readonly=on",
+                        "-netdev", "hubport,id=guest,hubid=0",
+                        "-device", "virtio-net-pci,netdev=guest"]
+    else:
+        command += ["-nic", "none"]
+    runs = []
+    diagnostics = settings(out / ".config").get("CONFIG_KITTY_BOOT_DIAGNOSTICS") == "y"
+    branded = metadata["requested"].get("CONFIG_KITTY_BRANDING") == "y"
+    for index in range(3 if benchmark else 1):
+        serial = logs / f"serial-{index + 1}.log"
+        start = time.monotonic()
+        frame = None
+        if screenshot:
+            code, frame = capture_guest(command, serial, logs)
+        else:
+            serial_command = list(command)
+            serial_command[serial_command.index("-serial") + 1] = f"file:{serial}"
+            save(logs / f"qemu-command-{index + 1}.json", list(map(str, serial_command)))
+            with (logs / f"qemu-{index + 1}.log").open("wb") as emulator:
+                code = sp.run(serial_command, stdout=emulator, stderr=sp.STDOUT,
+                              env={**os.environ, "TMPDIR": str(logs)}, timeout=120).returncode
+        elapsed = time.monotonic() - start
+        if not serial.is_file():
+            raise ValueError(f"QEMU produced no serial transcript. Read logs in {logs}")
+        transcript = serial.read_text(errors="replace")
+        release = metadata["kernelrelease"]
+        if (code or (screenshot and frame is None) or f"KITTY_TEST_OK {release}" not in transcript
+                or "reboot: Power down" not in transcript
+                or (thinkpad and "KITTY_THINKPAD_FEATURES_OK" not in transcript)
+                or (branded and (f"Kitty kernel {release}" not in transcript
+                                 or f"KITTY_IDENTITY_OK Kitty Linux {release}" not in transcript))
+                or re.search(r"Kernel panic|KITTY_TEST_FAIL|Oops:", transcript)
+                or (f"Kitty boot diagnostics: release={release}" in transcript) != diagnostics):
+            raise ValueError(f"QEMU smoke test failed. Read {serial}")
+        memory = re.search(r"KITTY_MEMAVAILABLE_KIB (\d+)", transcript)
+        runs.append({"elapsed_boot_to_shutdown_seconds": elapsed, "serial": str(serial.relative_to(ROOT)),
+                     "guest_memavailable_kib": int(memory[1]) if memory else None,
+                     **({"screenshot": str(frame.relative_to(ROOT))} if frame else {})})
+    cache = ROOT / "releases/kernel" / metadata["kernelrelease"] / out.name
+    package_result = verify_package(cache, metadata) if cache.is_dir() else None
+    return {"kernelrelease": metadata["kernelrelease"], "diagnostics": diagnostics,
+            "kitty_identity": branded, "image_only": image_only,
+            "package_integrity": bool(package_result),
+            "machine": "q35/TCG", "accelerator": accelerator, "cpu_model": "max", "vcpus": 2, "ram_mib": ram_mib, "image_bytes": image.stat().st_size,
+            "runs": runs, "median_seconds": statistics.median(
+                sample["elapsed_boot_to_shutdown_seconds"] for sample in runs)}
+
+
+def report_state(command, pin):
+    logs = sorted((path for path in (ROOT / "logs/kernel").glob("[0-9]" * 6 + "/*")
+                   if path.is_dir()), key=lambda path: path.stat().st_mtime)
+    variants = sorted((ROOT / "build/kernel/variants").glob("*"))
+    if command == "clean":
+        return {"dry_run_candidates": [str(path.relative_to(ROOT)) for path in variants]}
+    if command == "logs":
+        return {"latest": str(logs[-1].relative_to(ROOT)) if logs else None}
+    records = [json.loads(path.read_text()) for folder in logs
+               if (path := folder / "build.json").is_file()]
+    estimates = {}
+    for row in records:
+        if row["result"] == "success":
+            identity = (row["config_sha256"], row["compiler"], row["toolchain"],
+                        row["resources"]["cpu_model"], row["jobs"], row["incremental"])
+            key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:20]
+            model = estimates.setdefault(key, {"config_sha256": row["config_sha256"],
+                                               "compiler": row["compiler"], "jobs": row["jobs"],
+                                               "incremental": row["incremental"], "seconds": []})
+            model["seconds"].append(row["elapsed_seconds"])
+    return {"pinned": pin["version"], "resources": resources(),
+            "variants": [str(path.relative_to(ROOT)) for path in variants],
+            "variant_storage_kib": int(run(["du", "-sk", variants[0].parent]).split()[0])
+                if variants else 0,
+            "estimates": {key: {**sample, "samples": len(sample["seconds"]),
+                                "median_seconds": statistics.median(sample["seconds"]),
+                                "confidence": "low" if len(sample["seconds"]) < 3 else "historical"}
+                          for key, sample in estimates.items()}}
+
+
+def interactive(args, release):
+    if not sys.stdin.isatty():
+        raise ValueError("Interactive build requires a terminal")
+    suffix = "" if args.kitty_identity else f"-kitty.{args.revision}"
+    print(f"KITTY KERNEL BUILD ENGINE\nKitty kernel {release['version']}{suffix} · x86_64",
+          file=sys.stderr)
+    for label, attribute, choices in (
+        ("Compiler", "compiler", [name for name in ("gcc", "clang") if shutil.which(name)]),
+        ("Configuration", "profile", list(PROFILES)),
+        ("Build method", "mode", ["source", "smart", "cache"]
+         if (KERNEL / "keys/local-package.pem").is_file() else ["source", "smart"]),
+    ):
+        if not choices:
+            raise ValueError(f"No available choices for {label}")
+        print(label, file=sys.stderr)
+        for index, choice in enumerate(choices, 1):
+            print(f"  {index}. {choice}", file=sys.stderr)
+        print(f"Selection [{getattr(args, attribute)}] ", end="", file=sys.stderr, flush=True)
+        answer = input().strip()
+        if answer:
+            if not answer.isdigit() or not 1 <= int(answer) <= len(choices):
+                raise ValueError(f"Invalid {label.lower()} selection")
+            setattr(args, attribute, choices[int(answer) - 1])
+
+
+if __name__ == "__main__":
+    def interrupted(_signal, _frame):
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, interrupted)
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except (ValueError, RuntimeError, OSError, EOFError, sp.SubprocessError, tarfile.TarError) as error:
+        print(f"kitty-kernel: {error}", file=sys.stderr)
+        sys.exit(1)

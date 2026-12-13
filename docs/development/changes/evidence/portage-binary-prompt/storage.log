@@ -1,0 +1,6 @@
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 73863208960 18203975680  81% /home/lillie/Projects/kitty
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 73862791168 18204393472  81% /home/lillie/Projects/kitty
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 73863450624 18203734016  81% /home/lillie/Projects/kitty

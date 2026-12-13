@@ -1,0 +1,6 @@
+{"schema":1,"event":"transaction_started","transaction":"ebd168052f4f4010b2937146ec8741c2","timestamp":1797178412.4922724}
+{"schema":1,"event":"package_mode","transaction":"ebd168052f4f4010b2937146ec8741c2","timestamp":1797178412.6476958,"mode":"auto"}
+{"schema":1,"event":"resolution_started","transaction":"ebd168052f4f4010b2937146ec8741c2","timestamp":1797178412.6613252}
+{"schema":1,"event":"resolution_finished","transaction":"ebd168052f4f4010b2937146ec8741c2","timestamp":1797178412.9806287,"exit_status":0}
+{"schema":1,"event":"install_plan","transaction":"ebd168052f4f4010b2937146ec8741c2","timestamp":1797178412.9815419,"jobs":[{"package":"app-test/kitty-staged-test-1","repository":"kitty-fixture","operation":"merge","method":"ebuild","root":"/"}]}
+{"schema":1,"event":"transaction_finished","transaction":"ebd168052f4f4010b2937146ec8741c2","timestamp":1797178412.9846325,"exit_status":0,"error_type":null,"elapsed_seconds":0.49236359800124774}

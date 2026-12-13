@@ -1,0 +1,28 @@
+--- a/init/Kconfig
++++ b/init/Kconfig
+@@ -1,4 +1,11 @@
+ # SPDX-License-Identifier: GPL-2.0-only
++config KITTY_BRANDING
++	bool "Kitty early boot identity"
++	help
++	  Show the Kitty kernel release in the first boot announcement.
++	  The UTS system name and the standard Linux ABI stay compatible
++	  with existing userspace.
++
+ config KITTY_BOOT_DIAGNOSTICS
+ 	bool "Kitty boot diagnostics"
+ 	help
+--- a/init/main.c
++++ b/init/main.c
+@@ -1005,7 +1005,10 @@
+ 	 */
+ 	boot_cpu_init();
+ 	page_address_init();
+-	pr_notice("%s", linux_banner);
++	if (IS_ENABLED(CONFIG_KITTY_BRANDING))
++		pr_notice("Kitty kernel %s\n", init_uts_ns.name.release);
++	else
++		pr_notice("%s", linux_banner);
+ 	if (IS_ENABLED(CONFIG_KITTY_BOOT_DIAGNOSTICS))
+ 		pr_notice("Kitty boot diagnostics: release=%s\n",
+ 			  init_uts_ns.name.release);

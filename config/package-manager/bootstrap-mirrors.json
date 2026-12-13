@@ -1,0 +1,11 @@
+{
+    "gnu": [
+        "https://ftp.fau.de/gnu/",
+        "https://mirrors.kernel.org/gnu/",
+        "https://ftp.csc.fi/pub/linux/mirrors/ftp.gnu.org/pub/gnu/"
+    ],
+    "connect_timeout_seconds": 7,
+    "mirror_cooldown_seconds": 120,
+    "ipv4_preferred": true,
+    "ipv6_fallback": true
+}

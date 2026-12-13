@@ -1,0 +1,16 @@
+7.3.8-debug.tar.gz: OK
+7.3.8-headers.tar.gz: OK
+7.3.8-identity.tar.gz: OK
+7.3.8-image.tar.gz: OK
+7.3.8-module-devel.tar.gz: OK
+7.3.8-modules.tar.gz: OK
+CMS Verification successful
+debug: verified 1 file and symlink entries
+headers: verified 1025 file and symlink entries
+identity: verified 3 file and symlink entries
+image: verified 28 file and symlink entries
+module-devel: verified 7631 file and symlink entries
+modules: verified 179 file and symlink entries
+Packaged AMDGPU vermagic: 7.3.8 SMP preempt mod_unload
+Packaged AMDGPU signature verified against certificate SHA-256 8320ea42b6c53dfd3ccd847a40180d797a8ec1f68360697b3f4e46cdbfece0d2
+PASS exact 7.3.8 image and config, AMDGPU vermagic and four built-in drivers

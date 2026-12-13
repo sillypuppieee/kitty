@@ -1,0 +1,58 @@
+{
+  "id": "KITTY-CONFIG-002",
+  "timestamp": "2026-12-13T14:24:04Z",
+  "git_commit": "8af71da3a8eda42e19ac82b8fed6332613853e26",
+  "modified_files": [
+    "kernel/configs/thinkpad-e14-gen3.conf"
+  ],
+  "changes": [
+    {
+      "symbol": "CONFIG_MODULE_SIG",
+      "original_request": null,
+      "replacement": "y",
+      "imported_effective_old": "y"
+    },
+    {
+      "symbol": "CONFIG_MODULE_SIG_ALL",
+      "original_request": null,
+      "replacement": "y",
+      "imported_effective_old": "y"
+    },
+    {
+      "symbol": "CONFIG_SND_HDA_CODEC_REALTEK",
+      "original_request": null,
+      "replacement": "m",
+      "imported_effective_old": "m"
+    },
+    {
+      "symbol": "CONFIG_SND_HDA_CODEC_HDMI",
+      "original_request": null,
+      "replacement": "m",
+      "imported_effective_old": "m"
+    }
+  ],
+  "explanation": "Explicitly set signing and codec parents so the profile works without relying on imported Gentoo defaults.",
+  "reason": "Stock defconfig rejected key and codec child requests when the parents were absent.",
+  "expected_benefits": [
+    "Portable config seeding",
+    "Consistent signing",
+    "Modular Realtek and HDMI audio"
+  ],
+  "compatibility_implications": [
+    "Use modules signed for the matching kernel",
+    "Keep OEM codec recovery modular"
+  ],
+  "dependencies": [
+    "MODULES",
+    "ALSA HDA",
+    "OpenSSL"
+  ],
+  "validation": [
+    {
+      "command": "ThinkPad stock defconfig \u2192 merge \u2192 strict Kconfig resolution",
+      "result": "pass",
+      "log": "build/kernel/thinkpad-audit/stock-profile-retest.log"
+    }
+  ],
+  "rollback": "Restore previous fragment and continue importing the original user config."
+}

@@ -1,0 +1,65 @@
+{
+  "action": "safe",
+  "at": "2026-12-13T15:07:56.477826+00:00",
+  "eligible": [
+    {
+      "id": "upstream-comparison-7.3.8",
+      "paths": [
+        {
+          "bytes": 1899061248,
+          "path": "kernel/source/baseline-linux-7.3.8"
+        }
+      ],
+      "preserved": {
+        "benchmark": [
+          {
+            "path": "build/kernel/audit/benchmark-baseline.json",
+            "sha256": "8e1c58f9459d5942468666298d40fb72390017f72c2e0bfb148bad29ae7d11b7"
+          }
+        ],
+        "serial": [
+          {
+            "path": "logs/kernel/131226/14-01-54-o6jh7jhu/serial-1.log",
+            "sha256": "0ac6ff312e453b82394154c9c5373680470ae91b86b51ac48994fe1cd0d084ee"
+          },
+          {
+            "path": "logs/kernel/131226/14-01-54-o6jh7jhu/serial-2.log",
+            "sha256": "bd48f36caf2256b1a21cd2be83ce16e02517ae6e1f89d6fa45c72b32007a827a"
+          },
+          {
+            "path": "logs/kernel/131226/14-01-54-o6jh7jhu/serial-3.log",
+            "sha256": "1af091eb1bad0e595039a4aa0d9f389fab2c56b814df2380a7031cd39a24fb6f"
+          }
+        ]
+      },
+      "reason": "Pristine benchmark worktree reproducible from its upstream tag",
+      "reproduce": "kitty-kernel benchmark --upstream-baseline",
+      "revision": "d289ca2f63765ef56ae39e79ca66cb92b980cfff"
+    }
+  ],
+  "filesystem_delta_bytes": 1909436416,
+  "filesystem_used_bytes": 79406784512,
+  "free_after_bytes": 12660400128,
+  "free_before_bytes": 10750963712,
+  "original_eligible_bytes": 1899061248,
+  "profile": "balanced",
+  "protected": [
+    "sources and Git history",
+    "active and unregistered builds",
+    "releases",
+    "logs and screenshots",
+    "signing keys",
+    "user files and host systems"
+  ],
+  "removed": [
+    {
+      "bytes": 1899061248,
+      "id": "upstream-comparison-7.3.8",
+      "path": "kernel/source/baseline-linux-7.3.8",
+      "reason": "Pristine benchmark worktree reproducible from its upstream tag"
+    }
+  ],
+  "removed_bytes": 1899061248,
+  "skipped": [],
+  "verified": "Evidence hash and registered ownership checked for listed candidates"
+}

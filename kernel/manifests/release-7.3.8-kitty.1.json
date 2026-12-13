@@ -1,0 +1,129 @@
+{
+  "archive_checksums": {
+    "7.3.8-kitty.1-debug.tar.gz": {
+      "bytes": 4522513,
+      "sha256": "d4d431490f7a7654ae3af2b639a1f1790a20519ecdd8671da3f8992ff83343ce"
+    },
+    "7.3.8-kitty.1-headers.tar.gz": {
+      "bytes": 1968705,
+      "sha256": "f495e9c1d7efd05fa36de3735381f1baec5afd2077708b00456bb6e14cfdcef0"
+    },
+    "7.3.8-kitty.1-image.tar.gz": {
+      "bytes": 4422355,
+      "sha256": "bcc4c4e96e3097b8161c031e6b8ef2b14949dd57e0c7256004b39ed6363fa422"
+    },
+    "7.3.8-kitty.1-module-devel.tar.gz": {
+      "bytes": 13156245,
+      "sha256": "8acc09a5ec16bd5710f1467ec9ca8108a8b816da757195c65c9f933299c2ef4b"
+    },
+    "7.3.8-kitty.1-modules.tar.gz": {
+      "bytes": 10771,
+      "sha256": "a9ff4329b385d881bdb7f898a25b1f48dff6e331822ea7a1e2a09c3444dff3dc"
+    }
+  },
+  "baseline": {
+    "cpu_model": "max",
+    "diagnostics": false,
+    "image_bytes": 4031488,
+    "kernelrelease": "7.3.8-kitty.1-baseline",
+    "machine": "q35/TCG",
+    "median_seconds": 1.5693593890009652,
+    "package_integrity": false,
+    "ram_mib": 512,
+    "runs": [
+      {
+        "elapsed_boot_to_shutdown_seconds": 1.6190031060014007,
+        "guest_memavailable_kib": 492480,
+        "serial": "logs/kernel/131226/14-01-54-o6jh7jhu/serial-1.log"
+      },
+      {
+        "elapsed_boot_to_shutdown_seconds": 1.5693593890009652,
+        "guest_memavailable_kib": 492492,
+        "serial": "logs/kernel/131226/14-01-54-o6jh7jhu/serial-2.log"
+      },
+      {
+        "elapsed_boot_to_shutdown_seconds": 1.4687173720012652,
+        "guest_memavailable_kib": 492484,
+        "serial": "logs/kernel/131226/14-01-54-o6jh7jhu/serial-3.log"
+      }
+    ],
+    "vcpus": 2
+  },
+  "commit": "edde14f542f898ff4e43089b651c60f8de3867d8",
+  "config_sha256": "7c4127be049f96f314e989e6b08bd3697d6796443c111aef17acf6a7fa60c430",
+  "diagnostics_disabled": {
+    "cpu_model": "max",
+    "diagnostics": false,
+    "image_bytes": 4031488,
+    "kernelrelease": "7.3.8-kitty.1",
+    "machine": "q35/TCG",
+    "median_seconds": 2.173320118999982,
+    "package_integrity": false,
+    "ram_mib": 512,
+    "runs": [
+      {
+        "elapsed_boot_to_shutdown_seconds": 2.173320118999982,
+        "guest_memavailable_kib": 492492,
+        "serial": "logs/kernel/virtio-ext4-4beaf77505409b455fc5/serial-1.log"
+      }
+    ],
+    "vcpus": 2
+  },
+  "kitty": {
+    "cpu_model": "max",
+    "diagnostics": true,
+    "image_bytes": 4031488,
+    "kernelrelease": "7.3.8-kitty.1",
+    "machine": "q35/TCG",
+    "median_seconds": 1.4187026899999182,
+    "package_integrity": true,
+    "ram_mib": 512,
+    "runs": [
+      {
+        "elapsed_boot_to_shutdown_seconds": 1.4187026899999182,
+        "guest_memavailable_kib": 492472,
+        "serial": "logs/kernel/131226/14-02-08-46vgd3ix/serial-1.log"
+      },
+      {
+        "elapsed_boot_to_shutdown_seconds": 1.4678942979990097,
+        "guest_memavailable_kib": 492476,
+        "serial": "logs/kernel/131226/14-02-08-46vgd3ix/serial-2.log"
+      },
+      {
+        "elapsed_boot_to_shutdown_seconds": 1.41834610099977,
+        "guest_memavailable_kib": 492492,
+        "serial": "logs/kernel/131226/14-02-08-46vgd3ix/serial-3.log"
+      }
+    ],
+    "vcpus": 2
+  },
+  "manifest": "releases/kernel/7.3.8-kitty.1/00dfcea641098cf31950/manifest.json",
+  "release": "7.3.8-kitty.1",
+  "signing": "unsigned development bundle",
+  "source": {
+    "acquired": "2026-12-13",
+    "changelog": "https://cdn.kernel.org/pub/linux/kernel/v7.x/ChangeLog-7.3.8",
+    "diffview": "https://git.kernel.org/stable/ds/v7.3.8/v7.3.7",
+    "gitweb": "https://git.kernel.org/stable/h/v7.3.8",
+    "iseol": false,
+    "moniker": "stable",
+    "patch": {
+      "full": "https://cdn.kernel.org/pub/linux/kernel/v7.x/patch-7.3.8.xz",
+      "incremental": "https://cdn.kernel.org/pub/linux/kernel/v7.x/incr/patch-7.3.7-8.xz"
+    },
+    "pgp": "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.sign",
+    "released": {
+      "isodate": "2026-12-06",
+      "timestamp": 1796516664
+    },
+    "sha256": "92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec",
+    "signature": "verified",
+    "signature_sha256": "591d238619a278b3a4cdc44b30c7ae4111a475fa9c10639f1c16ff2241b2c932",
+    "signed_at": 1796516699,
+    "signer": "647F28654894E3BD457199BE38DBBDC86092693E",
+    "source": "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.xz",
+    "version": "7.3.8"
+  },
+  "status": "local development candidate",
+  "variant": "00dfcea641098cf31950"
+}

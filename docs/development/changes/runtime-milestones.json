@@ -1,0 +1,263 @@
+[
+  {
+    "id": "KITTY-TEST-003",
+    "timestamp": "2026-12-13T14:36:57Z",
+    "git_commit": "553553253bef8f23aa0e3b9ded982ba27e67b02f",
+    "modified_files": [
+      "kernel/scripts/kitty-kernel"
+    ],
+    "changes": [
+      {
+        "field": "QEMU NVMe drive option",
+        "original": "snapshot=on causing a host /var/tmp overlay",
+        "replacement": "fresh regular workspace file directly attached to QEMU"
+      }
+    ],
+    "explanation": "Keep the NVMe fixture and all device writes inside disposable workspace data.",
+    "reason": "QEMU could not open its default temporary overlay under read-only /var/tmp.",
+    "expected_benefits": [
+      "Rootless VM starts",
+      "Physical drives are outside the test"
+    ],
+    "dependencies": [
+      "QEMU NVMe device model",
+      "mkfs.ext4",
+      "workspace log directory"
+    ],
+    "compatibility_implications": [
+      "Guest still mounts the fixture read-only",
+      "Each test uses a new raw disk"
+    ],
+    "validation": [
+      {
+        "command": "ThinkPad image-only OVMF/NVMe smoke test",
+        "result": "the original aborted before boot and the corrected invocation reached the guest",
+        "log": "evidence/thinkpad-nvme-startup-qemu.log"
+      }
+    ],
+    "rollback": "Restore snapshot mode only in an isolated test environment that directs its temporary overlay to a writable location."
+  },
+  {
+    "id": "KITTY-TEST-004",
+    "timestamp": "2026-12-13T14:38:03Z",
+    "git_commit": "c48eea53be4bbd9a6913b7f328dc2cb71f939226",
+    "modified_files": [
+      "kernel/scripts/kitty-kernel"
+    ],
+    "changes": [
+      {
+        "field": "ThinkPad QEMU accelerator",
+        "original": "tcg",
+        "replacement": "tcg,thread=single with two guest vCPUs"
+      }
+    ],
+    "explanation": "Use deterministic single-thread software translation for the ThinkPad smoke test.",
+    "reason": "The comparison image panicked following the scheduler clock transition with default multithreaded TCG.",
+    "expected_benefits": [
+      "Boot fixture avoids the observed translation-related breakpoint failure"
+    ],
+    "dependencies": [
+      "QEMU TCG",
+      "OVMF",
+      "ThinkPad bzImage",
+      "EFI/NVMe guest initramfs"
+    ],
+    "compatibility_implications": [
+      "Running only one emulator CPU thread is slower",
+      "The kernel and SMP configuration stay intact",
+      "This does not validate physical AMD hardware"
+    ],
+    "validation": [
+      {
+        "command": "QEMU first multithreaded TCG boot",
+        "result": "failed with Oops int3",
+        "log": "evidence/thinkpad-multi-tcg-serial.log"
+      },
+      {
+        "command": "QEMU single-thread TCG boot of identical image",
+        "result": "passed EFI, NVMe ext4 read, i386, seccomp, unprivileged user namespaces, uinput, PSI, zram, zswap, shutdown",
+        "log": "evidence/thinkpad-comparison-serial.log",
+        "screenshot": "evidence/thinkpad-comparison.png"
+      }
+    ],
+    "rollback": "Use a tested KVM environment or an emulator version verified to boot this image under multithreaded TCG."
+  },
+  {
+    "id": "KITTY-TEST-005",
+    "timestamp": "2026-12-13T14:39:24Z",
+    "git_commit": "704261e4b7f3e8eeb849ee5cb01d4c4c97ae2dec",
+    "modified_files": [
+      "kernel/scripts/kitty-kernel",
+      "kernel/tests/guest-i386.S"
+    ],
+    "changes": [
+      {
+        "field": "i386 probe stack",
+        "original": "no explicit GNU-stack annotation",
+        "replacement": "non-executable GNU stack"
+      },
+      {
+        "field": "guest regulatory.db",
+        "original": "absent",
+        "replacement": "copy the host-supplied signed pair into the test guest when present"
+      }
+    ],
+    "explanation": "Bring the guest fixture into line with the kernel security and regulatory expectations.",
+    "reason": "The raw comparison log identified an executable-stack warning from the fixture and an absent regulatory database.",
+    "expected_benefits": [
+      "Eliminate an unintended executable stack from the test program",
+      "Exercise early regulatory data lookup where available"
+    ],
+    "dependencies": [
+      "GNU assembler/linker",
+      "Signed regulatory database files",
+      "Guest firmware loader"
+    ],
+    "compatibility_implications": [
+      "Physical Wi-Fi and its firmware are not emulated"
+    ],
+    "validation": [
+      {
+        "command": "readelf -lW i386 probe",
+        "result": "GNU_STACK is RW without E"
+      },
+      {
+        "command": "ThinkPad numeric image boot with i386 fixture and installed regulatory data",
+        "result": "pass",
+        "log": "evidence/thinkpad-7.3.8-serial.log"
+      }
+    ],
+    "rollback": "Revert the fixture-only commit. This does not change the target kernel configuration."
+  },
+  {
+    "id": "KITTY-TEST-006",
+    "timestamp": "2026-12-13T14:40:50Z",
+    "git_commit": "5b1dca7f5020670501430da6d075bcb2ddc7182f",
+    "modified_files": [
+      "kernel/tests/check-laptop-bundle.py"
+    ],
+    "changes": [
+      {
+        "field": "ThinkPad package validation",
+        "original": "general manifest and archive checksums",
+        "replacement": "also validate every packed file, exact build identity and selected module/built-in evidence"
+      }
+    ],
+    "explanation": "Read archives without extracting them. Compare archive entries and actual Kbuild artifacts against the manifest. The verifier inspects vermagic and the signer on AMDGPU from the actual module archive.",
+    "reason": "Ensure verification applies to the exact numerical ThinkPad build rather than a previous candidate.",
+    "expected_benefits": [
+      "Detect a stale image, config or manifest",
+      "Confirm selected built-in networking and NVMe and the actual AMDGPU module release"
+    ],
+    "dependencies": [
+      "Completed numerical variant",
+      "SHA256SUMS",
+      "Python tarfile",
+      "modinfo"
+    ],
+    "compatibility_implications": [
+      "The bundle remains a development archive and checksums are not a production signature"
+    ],
+    "validation": [
+      {
+        "command": "python3 -m py_compile kernel/tests/check-laptop-bundle.py",
+        "result": "passed"
+      },
+      {
+        "command": "python3 kernel/tests/check-laptop-bundle.py releases/kernel/7.3.8/574ab6169f36684d068e build/kernel/variants/574ab6169f36684d068e",
+        "result": "queued behind package creation"
+      }
+    ],
+    "rollback": "Use the prior generic checksums and staged build metadata verification.",
+    "follow_up_commit": "0a91b9af167bcbb26fa529b84663b7ff66cf752c"
+  },
+  {
+    "id": "KITTY-STORAGE-001",
+    "timestamp": "2026-12-13T14:52:06Z",
+    "git_commit": "b09d7cb6e68ea14d3931b94f7e4f13c0ca60c4f9",
+    "modified_files": [
+      "kernel/scripts/kitty-kernel",
+      "docs/development/changes/STORAGE.md"
+    ],
+    "changes": [
+      {
+        "field": "package preflight",
+        "original": "start staging without an exact variant size check",
+        "replacement": "record free bytes and budget twice the module and debug input size plus 384 MiB before staging"
+      }
+    ],
+    "explanation": "The stage and archive can coexist on the same filesystem, so check actual input sizes before making temporary copies.",
+    "reason": "Concurrent build outputs and debug intermediates drove available NVMe capacity below 9 GiB.",
+    "expected_benefits": [
+      "Protect staged assets from disk exhaustion",
+      "Document exact headroom for this build"
+    ],
+    "compatibility_implications": [
+      "Large debug/module bundles can pause before staging until additional space is available"
+    ],
+    "dependencies": [
+      "Filesystem statvfs/disk usage",
+      "Finished Kbuild module and vmlinux files"
+    ],
+    "validation": [
+      {
+        "command": "python3 -m py_compile kernel/scripts/kitty-kernel",
+        "result": "pass"
+      },
+      {
+        "command": "statvfs sampling every 15 seconds",
+        "result": "running",
+        "log": "build/kernel/thinkpad-audit/storage-monitor.tsv"
+      }
+    ],
+    "rollback": "Revert the package preflight commit after establishing an independently validated staging capacity policy."
+  },
+  {
+    "id": "KITTY-STORAGE-002",
+    "timestamp": "2026-12-13T15:01:25Z",
+    "git_commits": [
+      "04ecad3c7280092bbc30c55864452047f4ce1c6f",
+      "4937fec797a954199ddd40286dd4e45f181617e2"
+    ],
+    "modified_files": [
+      "AGENTS.md",
+      "config/storage.toml",
+      "tools/kitty-clean",
+      "tools/kitty_storage.py",
+      "tools/test_kitty_storage.py",
+      "kernel/scripts/kitty-kernel",
+      "kernel/documentation/STORAGE-RETENTION.md"
+    ],
+    "original": "Listing-only cleanup preview with manually managed storage.",
+    "replacement": "Project ownership claims and receipts, evidence hashing, four retention profiles, configurable 20/15/10/5 GiB boundaries, gated kernel cleanup and transaction logs.",
+    "explanation": "Only an owned, unmodified artifact with externally stored validated evidence and no active lock is eligible.",
+    "reason": "Preserve the build and test record while preventing repeated Kbuild linker scratch accumulation.",
+    "expected_benefits": [
+      "Reclaimed scratch storage after complete validation",
+      "Reviewable permanent receipts",
+      "Automatic new-build storage checks"
+    ],
+    "compatibility_implications": [
+      "Unregistered and ambiguous artifacts are protected",
+      "Archive requires an approved distinct filesystem"
+    ],
+    "dependencies": [
+      "Python 3.11 or newer",
+      "Linux advisory file locking",
+      "Readable reproduction and release records"
+    ],
+    "validation": [
+      {
+        "command": "python3 tools/test_kitty_storage.py",
+        "result": "8 tests passed",
+        "log": "evidence/retention-tests.log"
+      },
+      {
+        "command": "tools/kitty-clean --audit --json during module compilation",
+        "result": "completed read-only, zero eligible verified receipts",
+        "log": "build/kernel/thinkpad-audit/storage-audit.json"
+      }
+    ],
+    "rollback": "Disable new automated lifecycle enrollment by reverting its integration. Set the development profile to retain more intermediates. Existing claims and reports can remain for review."
+  }
+]

@@ -1,0 +1,9 @@
+test_authoritative_dependency_plan_and_raw_output (__main__.EmergeParity.test_authoritative_dependency_plan_and_raw_output) ... ok
+test_minimal_progress_works_without_journal (__main__.EmergeParity.test_minimal_progress_works_without_journal) ... ok
+test_no_opt_in_preserves_version_output (__main__.EmergeParity.test_no_opt_in_preserves_version_output) ... ok
+test_unavailable_package_keeps_failure_status (__main__.EmergeParity.test_unavailable_package_keeps_failure_status) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 10.463s
+
+OK

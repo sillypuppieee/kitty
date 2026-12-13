@@ -1,0 +1,221 @@
+Script started on 2026-12-13 16:17:34+00:00 [COMMAND="scripts/testing/portage-stage transaction binary-prompt" <not executed on terminal>]
+yes
+no
+++ mktemp -d /scratch/fixture.XXXXXX
++ repo=/scratch/fixture.ctUH1L
++ name=kitty-staged-test
++ repository=kitty-fixture
++ [[ binary-prompt == approved ]]
++ mkdir -p /etc/portage/repos.conf
++ cat
++ mkdir -p /scratch/fixture.ctUH1L/profiles /scratch/fixture.ctUH1L/metadata /scratch/fixture.ctUH1L/app-test/kitty-staged-test
++ printf '%s\n' kitty-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ cat
++ export 'FEATURES=-sandbox -usersandbox -userpriv -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export CLEAN_DELAY=0
++ CLEAN_DELAY=0
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ options=(--kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n)
++ atom=app-test/kitty-staged-test
++ marker=/usr/share/kitty-staged-test/marker
++ [[ binary-prompt == cleanup ]]
++ test '!' -e /usr/share/kitty-staged-test/marker
++ [[ binary-prompt == binary ]]
++ [[ binary-prompt == binary-prompt ]]
+++ mktemp -d /scratch/binpkgs.XXXXXX
++ PKGDIR=/scratch/binpkgs.5toTqq
++ export PKGDIR
++ exec
++ KITTY_EVENT_FD=3
++ emerge --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --kitty-package-mode=binary --pretend --oneshot app-test/kitty-staged-test
+Kitty Resolving dependencies
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies [?25l-\Calculating dependencies ... done![K
+[?25hDependency resolution took 0.23 s (backtrack: 0/20).
+
+
+emerge: there are no binary packages to satisfy "app-test/kitty-staged-test".
+
+emerge: searching for similar names... nothing similar found.
+Kitty Dependency planning returned status 1
+[?25h+ exec
++ KITTY_EVENT_FD=3
++ emerge --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --kitty-package-mode=source --buildpkg --oneshot app-test/kitty-staged-test
+Kitty Resolving dependencies
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies [?25l-\|/Calculating dependencies ... done![K
+[?25hDependency resolution took 0.35 s (backtrack: 0/20).
+
+Kitty Dependency planning returned status 0
+Kitty Processing 1 package jobs
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+Kitty app-test/kitty-staged-test-1 · clean
+Kitty app-test/kitty-staged-test-1 · setup
+Kitty app-test/kitty-staged-test-1 · install
+
+>>> Install app-test/kitty-staged-test-1 into /var/tmp/portage/app-test/kitty-staged-test-1/image
+>>> Completed installing app-test/kitty-staged-test-1 into /var/tmp/portage/app-test/kitty-staged-test-1/image
+
+ [32m*[0m Final size of build directory:  4 KiB
+ [32m*[0m Final size of installed tree:  20 KiB
+
+Kitty app-test/kitty-staged-test-1 · package
+>>> Creating binpkg
+>>> Done.
+
+>>> Installing (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+
+>>> Completed (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+Kitty [1/1] app-test/kitty-staged-test-1
+
+ * GNU info directory index is up-to-date.
+[?25h+ grep -Fx 'Kitty transaction fixture' /usr/share/kitty-staged-test/marker
+Kitty transaction fixture
++ emerge --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --unmerge app-test/kitty-staged-test
+ * This action can remove important packages! In order to be safer, use
+ * `emerge -pv --depclean <atom>` to check for reverse dependencies before
+ * removing packages.
+
+ app-test/kitty-staged-test
+    selected: 1 
+   protected: none 
+     omitted: none 
+
+All selected packages: =app-test/kitty-staged-test-1
+
+>>> 'Selected' packages are slated for removal.
+>>> 'Protected' and 'omitted' packages will not be removed.
+
+>>> Unmerging (1 of 1) app-test/kitty-staged-test-1...
+
+ * GNU info directory index is up-to-date.
++ test '!' -e /usr/share/kitty-staged-test/marker
++ [[ binary-prompt == binary-prompt ]]
++ export KITTY_BINARY_ASK_PACKAGES=app-test/kitty-staged-test
++ KITTY_BINARY_ASK_PACKAGES=app-test/kitty-staged-test
++ exec
++ KITTY_EVENT_FD=3
++ emerge --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --oneshot app-test/kitty-staged-test
+Kitty Resolving dependencies
+Calculating dependencies [?25l-\|Calculating dependencies ... done![K
+[?25hDependency resolution took 0.31 s (backtrack: 0/20).
+
+
+Package                             Est. source build  Method
+app-test/kitty-staged-test-1                       1s  Binary
+
+Use compatible binary packages in this plan? Large builds: app-test/kitty-staged-test-1 [No/Yes] Kitty Dependency planning returned status 0
+Kitty Processing 1 package jobs
+
+>>> Emerging binary (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+ * kitty-staged-test-1-1.gpkg.tar BLAKE2B MD5 SHA1 SHA512 size ;-) ...   [ ok ]
+Kitty app-test/kitty-staged-test-1 · clean
+>>> Extracting info
+Kitty app-test/kitty-staged-test-1 · setup
+>>> Extracting app-test/kitty-staged-test-1
+
+>>> Installing (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+
+>>> Completed (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+Kitty [1/1] app-test/kitty-staged-test-1
+
+ * GNU info directory index is up-to-date.
+[?25h+ grep -Fx 'Kitty transaction fixture' /usr/share/kitty-staged-test/marker
+Kitty transaction fixture
++ emerge --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --unmerge app-test/kitty-staged-test
+ * This action can remove important packages! In order to be safer, use
+ * `emerge -pv --depclean <atom>` to check for reverse dependencies before
+ * removing packages.
+
+ app-test/kitty-staged-test
+    selected: 1 
+   protected: none 
+     omitted: none 
+
+All selected packages: =app-test/kitty-staged-test-1
+
+>>> 'Selected' packages are slated for removal.
+>>> 'Protected' and 'omitted' packages will not be removed.
+
+>>> Unmerging (1 of 1) app-test/kitty-staged-test-1...
+
+ * GNU info directory index is up-to-date.
++ exec
++ KITTY_EVENT_FD=3
++ emerge --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --oneshot app-test/kitty-staged-test
+Kitty Resolving dependencies
+Calculating dependencies [?25l-\|Calculating dependencies ... done![K
+[?25hDependency resolution took 0.31 s (backtrack: 0/20).
+
+
+Package                             Est. source build  Method
+app-test/kitty-staged-test-1                       1s  Binary
+
+Use compatible binary packages in this plan? Large builds: app-test/kitty-staged-test-1 [No/Yes] Calculating dependencies [?25l-\Calculating dependencies ... done![K
+[?25hDependency resolution took 0.19 s (backtrack: 0/20).
+
+Kitty Dependency planning returned status 0
+Kitty Processing 1 package jobs
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+Kitty app-test/kitty-staged-test-1 · clean
+Kitty app-test/kitty-staged-test-1 · setup
+Kitty app-test/kitty-staged-test-1 · install
+
+>>> Install app-test/kitty-staged-test-1 into /var/tmp/portage/app-test/kitty-staged-test-1/image
+>>> Completed installing app-test/kitty-staged-test-1 into /var/tmp/portage/app-test/kitty-staged-test-1/image
+
+ [32m*[0m Final size of build directory:  4 KiB
+ [32m*[0m Final size of installed tree:  20 KiB
+
+
+>>> Installing (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+
+>>> Completed (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+Kitty [1/1] app-test/kitty-staged-test-1
+
+ * GNU info directory index is up-to-date.
+[?25h+ grep -Fx 'Kitty transaction fixture' /usr/share/kitty-staged-test/marker
+Kitty transaction fixture
++ emerge --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --unmerge app-test/kitty-staged-test
+ * This action can remove important packages! In order to be safer, use
+ * `emerge -pv --depclean <atom>` to check for reverse dependencies before
+ * removing packages.
+
+ app-test/kitty-staged-test
+    selected: 1 
+   protected: none 
+     omitted: none 
+
+All selected packages: =app-test/kitty-staged-test-1
+
+>>> 'Selected' packages are slated for removal.
+>>> 'Protected' and 'omitted' packages will not be removed.
+
+>>> Unmerging (1 of 1) app-test/kitty-staged-test-1...
+
+ * GNU info directory index is up-to-date.
++ test '!' -e /usr/share/kitty-staged-test/marker
++ portageq has_version / app-test/kitty-staged-test
++ exit 0
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 73862787072 18204397568  81% /home/lillie/Projects/kitty
+
+Script done on 2026-12-13 16:17:43+00:00 [COMMAND_EXIT_CODE="0"]

@@ -1,0 +1,124 @@
+{
+  "build": {
+    "commit": "7a1b76d1ad1f1a76797d9b79ba53b2a60be2b6e1",
+    "config_sha256": "b57719fd16077f9a26d7cff2c09a2ed175b59817ff6c0f11c45101ae04a2861d",
+    "jobs": 6,
+    "module_count": 164,
+    "resume_elapsed_seconds": 1322.664172410965,
+    "source": {
+      "acquired": "2026-12-13",
+      "changelog": "https://cdn.kernel.org/pub/linux/kernel/v7.x/ChangeLog-7.3.8",
+      "diffview": "https://git.kernel.org/stable/ds/v7.3.8/v7.3.7",
+      "gitweb": "https://git.kernel.org/stable/h/v7.3.8",
+      "iseol": false,
+      "moniker": "stable",
+      "patch": {
+        "full": "https://cdn.kernel.org/pub/linux/kernel/v7.x/patch-7.3.8.xz",
+        "incremental": "https://cdn.kernel.org/pub/linux/kernel/v7.x/incr/patch-7.3.7-8.xz"
+      },
+      "pgp": "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.sign",
+      "released": {
+        "isodate": "2026-12-06",
+        "timestamp": 1796516664
+      },
+      "sha256": "92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec",
+      "signature": "verified",
+      "signature_sha256": "591d238619a278b3a4cdc44b30c7ae4111a475fa9c10639f1c16ff2241b2c932",
+      "signed_at": 1796516699,
+      "signer": "647F28654894E3BD457199BE38DBBDC86092693E",
+      "source": "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.xz",
+      "version": "7.3.8"
+    }
+  },
+  "distribution": "Kitty",
+  "kernelrelease": "7.3.8",
+  "kitty_revision": 2,
+  "package_directory": "releases/kernel/7.3.8/574ab6169f36684d068e",
+  "packages": {
+    "7.3.8-debug.tar.gz": {
+      "bytes": 298745503,
+      "sha256": "d5306770ffc3851bb5ba3025bea78703e446ab1b8b1ece3f4ee415e5d61ac5d7"
+    },
+    "7.3.8-headers.tar.gz": {
+      "bytes": 1968705,
+      "sha256": "f495e9c1d7efd05fa36de3735381f1baec5afd2077708b00456bb6e14cfdcef0"
+    },
+    "7.3.8-identity.tar.gz": {
+      "bytes": 272,
+      "sha256": "e630e8e7b7d4a093bb363abe66d5f693da515e81dcd81e4272ddb1dffbcd1b4b"
+    },
+    "7.3.8-image.tar.gz": {
+      "bytes": 27139706,
+      "sha256": "0bda985632382ac573c1abd245495b258576010473e21ed9f04ac86624cfc38f"
+    },
+    "7.3.8-module-devel.tar.gz": {
+      "bytes": 14447709,
+      "sha256": "37d96b4ecc9b9a642f88c5f07c32d8ccda270283263b2b425ea9a8d7f0cba0dc"
+    },
+    "7.3.8-modules.tar.gz": {
+      "bytes": 342772671,
+      "sha256": "e03d9e5f4c3145712dbc71fe620e6839dd7925cf51b7ce2a7b335662b39d530c"
+    }
+  },
+  "status": "compiled, packaged and verified in QEMU",
+  "storage": {
+    "available_at_close_bytes": 13478645760,
+    "external_storage_found": false,
+    "observed_minimum_bytes": 5536411648,
+    "portage_phase": "paused under estimated peak requirement",
+    "transactions": [
+      {
+        "free_after_bytes": 11513896960,
+        "free_before_bytes": 7350784000,
+        "record": "logs/storage/20261213T150410.339294Z.json",
+        "removed_bytes": 4186081944
+      },
+      {
+        "free_after_bytes": 10750201856,
+        "free_before_bytes": 10689634304,
+        "record": "logs/storage/20261213T150717.747658Z.json",
+        "removed_bytes": 68938440
+      },
+      {
+        "free_after_bytes": 12660400128,
+        "free_before_bytes": 10750963712,
+        "record": "logs/storage/20261213T150756.478129Z.json",
+        "removed_bytes": 1899061248
+      },
+      {
+        "free_after_bytes": 13478776832,
+        "free_before_bytes": 12659970048,
+        "record": "logs/storage/20261213T150825.545911Z.json",
+        "removed_bytes": 818794027
+      }
+    ]
+  },
+  "validation": {
+    "bundle_integrity": "pass",
+    "full_qemu": {
+      "accelerator": "tcg,thread=single",
+      "cpu_model": "max",
+      "diagnostics": true,
+      "image_bytes": 25117184,
+      "image_only": false,
+      "kernelrelease": "7.3.8",
+      "kitty_identity": true,
+      "machine": "q35/TCG",
+      "median_seconds": 15.42322850000346,
+      "package_integrity": true,
+      "ram_mib": 1024,
+      "runs": [
+        {
+          "elapsed_boot_to_shutdown_seconds": 15.42322850000346,
+          "guest_memavailable_kib": 829472,
+          "screenshot": "logs/kernel/131226/15-03-46-3o6hb798/qemu-milestone.png",
+          "serial": "logs/kernel/131226/15-03-46-3o6hb798/serial-1.log"
+        }
+      ],
+      "vcpus": 2
+    },
+    "integrity_log": "docs/development/changes/evidence/thinkpad-7.3.8-package-integrity.log",
+    "packaged_amdgpu_signature": "pass"
+  },
+  "variant": "574ab6169f36684d068e"
+}

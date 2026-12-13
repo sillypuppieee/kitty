@@ -1,0 +1,95 @@
+{
+    "project": "Kitty OS",
+    "operation": "bootstrap-recovery",
+    "timestamp": "131226-132858",
+    "repositories": {
+        "gentoo": {
+            "path": "upstream/gentoo",
+            "commit": "ed2bff5fa42317729f08c98b8b4925611f09e16c",
+            "expected_upstream": "https://github.com/gentoo/gentoo.git"
+        },
+        "portage": {
+            "path": "upstream/portage",
+            "commit": "d7b29f0a71bf3f61e34e64adfbf8695662c1dc8f",
+            "expected_upstream": "https://github.com/gentoo/portage.git"
+        },
+        "catalyst": {
+            "path": "upstream/catalyst",
+            "commit": "bb7c1e561527214141ae6baa6ccd6630d029c6a9",
+            "expected_upstream": "https://github.com/gentoo/catalyst.git"
+        },
+        "releng": {
+            "path": "upstream/releng",
+            "commit": "f6639c29cbe3b6915f05b3ee36d8516f4dd053af",
+            "expected_upstream": "https://github.com/gentoo/releng.git"
+        },
+        "yay": {
+            "path": "upstream/yay",
+            "commit": "959f0d527e34de63cfba5ff0ec4d6ad6976055c6",
+            "expected_upstream": "https://github.com/Jguer/yay.git"
+        },
+        "paru": {
+            "path": "upstream/paru",
+            "commit": "52aac03c165b25c82fa6ddac2c184cc0c71eb93b",
+            "expected_upstream": "https://github.com/Morganamilo/paru.git"
+        },
+        "openrc": {
+            "path": "upstream/openrc",
+            "commit": "2f5bc4e84c1abb8ed594a3d90ba4f37e5f55c1e6",
+            "expected_upstream": "https://github.com/OpenRC/openrc.git"
+        }
+    },
+    "existing_sources": {
+        "gentoo-stage3": [
+            {
+                "path": "releases/stage3/stage3-amd64-openrc-20261206T170153Z.tar.xz",
+                "size": 276766396,
+                "sha256": "96b41a94054de38082c7e39292c26d50a9854d130f472bc28b001646338009b5",
+                "verification": "local checksum recorded"
+            }
+        ],
+        "linux": [
+            {
+                "path": "sources/kernel/linux-7.3.8.tar.xz",
+                "size": 162697748,
+                "sha256": "92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec",
+                "verification": "local checksum recorded"
+            }
+        ],
+        "llvm": [
+            {
+                "path": "sources/toolchain/llvm/llvm-project-23.1.7.src.tar.xz",
+                "size": 179158188,
+                "sha256": "dad1251bcc0b96000c6dc68097b571b7de9794cb77c30c0adbd35d297de6923c",
+                "verification": "local checksum recorded"
+            }
+        ],
+        "rust": [
+            {
+                "path": "sources/toolchain/rust/rustc-1.100.1-src.tar.xz",
+                "size": 263344852,
+                "sha256": "0478d9d8c0e462dfc51bc277c77dab80de8f93d83a39ad8f258bf92e6678a5ad",
+                "verification": "local checksum recorded"
+            }
+        ],
+        "go": [
+            {
+                "path": "sources/toolchain/go/go1.27.5.src.tar.gz",
+                "size": 35216288,
+                "sha256": "72b8bac669666b1a72706f0703babf8936f316183afd4cdc479adb2a59b34779",
+                "verification": "local checksum recorded"
+            }
+        ],
+        "python": [
+            {
+                "path": "sources/toolchain/python/Python-3.15.3.tar.xz",
+                "size": 26246652,
+                "sha256": "56662f9aa410e0477977b21dcda5f81884e5e0083c915e7259d2f4ccde4fb1a8",
+                "verification": "local checksum recorded"
+            }
+        ]
+    },
+    "downloads": {},
+    "failures": {},
+    "warnings": []
+}

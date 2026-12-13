@@ -1,0 +1,38 @@
+logs/
+cache/
+build/
+sources/
+releases/
+upstream/
+*.part
+*.invalid-*
+__pycache__/
+
+/kernel/source/
+/kernel/keys/local-package.pem
+
+/kernel/history.git/
+/old kernel config/
+/kernel/kitty-changes.bundle
+/kitty/package-manager/source/
+
+# Local development prompts and temporary files
+*.bak
+*.tmp
+*.swp
+*.old
+*.orig
+*.rej
+.env
+.env.*
+*.pem
+*.key
+
+# Local AI development instructions
+/megaprompt.md
+/prompts/
+/briefs/
+*.prompt.md
+*.prompt.txt
+*.brief.md
+*.brief.txt

@@ -1,0 +1,8 @@
+test_corrupt_database_is_diagnostic_and_nonfatal (__main__.BuildHistory.test_corrupt_database_is_diagnostic_and_nonfatal) ... ok
+test_exact_local_median_discards_outlier (__main__.BuildHistory.test_exact_local_median_discards_outlier) ... ok
+test_pinned_similar_hardware_and_exact_local_priority (__main__.BuildHistory.test_pinned_similar_hardware_and_exact_local_priority) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.066s
+
+OK

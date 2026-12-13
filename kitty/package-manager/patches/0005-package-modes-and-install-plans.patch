@@ -1,0 +1,159 @@
+From f632b8d2671e015aea11ed16ba871b5e355023f6 Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Sun, 13 Dec 2026 16:12:55 +0000
+Subject: [PATCH] Add native source and binary modes with resolved install
+ plans
+
+---
+ lib/_emerge/actions.py      | 46 ++++++++++++++++++++++++++++++++++---
+ lib/_emerge/help.py         |  1 +
+ lib/_emerge/kitty_events.py |  4 ++++
+ lib/_emerge/main.py         |  4 ++++
+ 4 files changed, 52 insertions(+), 3 deletions(-)
+
+diff --git a/lib/_emerge/actions.py b/lib/_emerge/actions.py
+index 2d0f64e..f40ef84 100644
+--- a/lib/_emerge/actions.py
++++ b/lib/_emerge/actions.py
+@@ -76,7 +76,7 @@ from portage.util.path import first_existing
+ from portage.util.SlotObject import SlotObject
+ 
+ from _emerge import _depgraph_fork
+-from _emerge.kitty_events import emit_progress
++from _emerge.kitty_events import emit_progress, journal_enabled
+ from _emerge._run_in_child import ForkFailed, run_in_child
+ from _emerge.clear_caches import clear_caches
+ from _emerge.create_depgraph_params import create_depgraph_params
+@@ -424,6 +424,20 @@ def _resolve_in_process(emerge_config, spinner, myparams, quickpkg_direct):
+     return resolution
+ 
+ 
++def _kitty_plan(mergelist):
++    if journal_enabled():
++        emit_progress("install_plan", jobs=[
++            {
++                "package": str(pkg.cpv),
++                "repository": pkg.repo,
++                "operation": pkg.operation,
++                "method": pkg.type_name,
++                "root": pkg.root,
++            }
++            for pkg in mergelist if isinstance(pkg, Package)
++        ])
++
++
+ def action_build(
+     emerge_config,
+     spinner=None,
+@@ -777,17 +791,19 @@ def action_build(
+                 )
+                 return os.EX_OK
+             favorites = mtimedb["resume"]["favorites"]
+-            retval = mydepgraph.display(mydepgraph.altlist(), favorites=favorites)
++            retval = mydepgraph.display(mymergelist, favorites=favorites)
+             mydepgraph.display_problems()
+             mergelist_shown = True
+             if retval != os.EX_OK:
+                 return retval
+         else:
+-            retval = mydepgraph.display(mydepgraph.altlist(), favorites=favorites)
++            mymergelist = mydepgraph.altlist()
++            retval = mydepgraph.display(mymergelist, favorites=favorites)
+             mydepgraph.display_problems()
+             mergelist_shown = True
+             if retval != os.EX_OK:
+                 return retval
++        _kitty_plan(mymergelist)
+         return os.EX_OK
+ 
+     gpg = None
+@@ -920,6 +936,7 @@ def action_build(
+             if graph_config is None:
+                 graph_config = mydepgraph.schedulerGraph()
+ 
++            _kitty_plan(graph_config.mergelist)
+             mergetask = Scheduler(
+                 settings,
+                 trees,
+@@ -3966,6 +3983,26 @@ def repo_name_duplicate_check(trees):
+     return bool(ignored_repos)
+ 
+ 
++def _kitty_package_mode(opts):
++    mode = opts.get("--kitty-package-mode")
++    if mode is None:
++        return
++    if mode == "source":
++        opts.update({"--usepkg": False, "--getbinpkg": False})
++        opts.pop("--usepkgonly", None)
++        opts.pop("--getbinpkgonly", None)
++    else:
++        opts["--usepkg"] = True
++        if mode == "binary":
++            opts["--usepkgonly"] = True
++        else:
++            opts.pop("--usepkgonly", None)
++            opts.pop("--getbinpkgonly", None)
++        opts["--binpkg-respect-use"] = "y"
++        opts["--binpkg-changed-deps"] = "y"
++    emit_progress("package_mode", mode=mode)
++
++
+ def run_action(emerge_config):
+     # skip global updates prior to sync, since it's called after sync
+     from portage.news import count_unread_news, display_news_notifications
+@@ -3974,6 +4011,9 @@ def run_action(emerge_config):
+     from _emerge.post_emerge import display_news_notification, post_emerge
+     from _emerge.stdout_spinner import stdout_spinner
+ 
++    if emerge_config.action is None and "--resume" not in emerge_config.opts:
++        _kitty_package_mode(emerge_config.opts)
++
+     configs = [emerge_config.target_config]
+     if emerge_config.target_config.root != emerge_config.running_config.root:
+         configs.append(emerge_config.running_config)
+diff --git a/lib/_emerge/help.py b/lib/_emerge/help.py
+index 087e9e8..0522b06 100644
+--- a/lib/_emerge/help.py
++++ b/lib/_emerge/help.py
+@@ -139,6 +139,7 @@ def emerge_help():
+         + turquoise("n")
+         + " >         ]"
+     )
++    print("          [ " + green("--kitty-package-mode") + " <source|binary|auto> ]")
+     print("          [ " + green("--kitty-progress") + " <raw|minimal|verbose> ]")
+     print(
+         bold("Actions:")
+diff --git a/lib/_emerge/kitty_events.py b/lib/_emerge/kitty_events.py
+index e8d7634..7604db9 100644
+--- a/lib/_emerge/kitty_events.py
++++ b/lib/_emerge/kitty_events.py
+@@ -38,6 +38,10 @@ def configure_progress(options):
+     )
+ 
+ 
++def journal_enabled():
++    return _emit is not None
++
++
+ def emit_progress(event, **fields):
+     if (_emit is None and _progress == "raw") or _owner != os.getpid():
+         return
+diff --git a/lib/_emerge/main.py b/lib/_emerge/main.py
+index ce5c4f9..47b0190 100644
+--- a/lib/_emerge/main.py
++++ b/lib/_emerge/main.py
+@@ -532,6 +532,10 @@ def parse_opts(tmpcmdline, silent=False):
+             "help": "continue as much as possible after an error",
+             "choices": true_y_or_n,
+         },
++        "--kitty-package-mode": {
++            "help": "Select source-only, binary-only or compatible binary preference",
++            "choices": ("source", "binary", "auto"),
++        },
+         "--kitty-progress": {
+             "help": "Show Kitty progress alongside normal output",
+             "choices": ("raw", "minimal", "verbose"),
+-- 
+2.56.1
+
