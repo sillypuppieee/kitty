@@ -10,7 +10,7 @@ Kitty is a highly configurable, source-based Linux distribution derived from Gen
 
 Kitty retains the underlying architecture and philosophy of Gentoo while introducing subtle improvements to package management, software modification, compilation and system maintenance.
 
-Kitty is currently in active development.
+**Development status — 13 December 2026:** Kitty has a bootable amd64/OpenRC development ISO, a working downstream KAT package manager and staged tests for its source modification, comparison, recovery and configuration utilities. This is a pre-release development checkpoint, not a production-ready distribution. Physical hardware, installation and in-place migration still require validation.
 
 ---
 
@@ -97,13 +97,11 @@ Physical ThinkPad validation remains outstanding.
 
 # KAT
 
-KAT is Kitty's planned native package manager, developed from an extensively modified implementation of Portage.
+KAT is Kitty's native package manager, developed from a downstream implementation of Portage (currently based on Portage 3.0.84).
 
-KAT retains the underlying package management architecture of Gentoo while introducing configurable improvements to dependency resolution, source selection, compilation, troubleshooting and software modification.
+The native `kat` entry point is installed and tested in an isolated Gentoo-based stage. The `emerge` compatibility entry point uses the same downstream engine. Kitty retains Gentoo ebuilds, eclasses, package metadata and native binary packages (GPKG). It does not introduce a replacement binary package format.
 
-The modified Portage implementation is currently operational within isolated development environments. Migration to the native KAT identity remains planned.
-
-## Intended usage
+## Usage
 
     sudo kat firefox
     sudo kat -avk www-client/firefox
@@ -112,52 +110,33 @@ The modified Portage implementation is currently operational within isolated dev
     sudo kat --depclean
     sudo kat --resume
 
-Existing Portage arguments, package configuration and dependency management conventions will remain supported.
+These illustrate Gentoo-style usage; not every command or real-world workload has been independently validated.
 
-Users will retain the ability to operate KAT using conventional Gentoo-style workflows.
+## Implemented and tested
 
-## Current functionality
+- Native KAT identity and shared emerge-compatible engine.
+- Source, binary and automatic package selection, including native GPKG installation, binary compatibility checks and source fallback.
+- Structured transaction journals, live compilation stages and a terminal dashboard.
+- Interactive package selection when a short name is ambiguous.
+- Interactive binary recommendations and hardware-aware compilation estimates with confidence information.
+- Approved local overlay discovery and pinned optional Git repository snapshots.
+- Approved USE, licence and testing-keyword corrections; explicit user policy is respected.
+- Package-scoped compiler, optimisation, linker and make-job settings.
+- Adaptive source-job scheduling, bounded memory-pressure retries and an approved compiler fallback.
+- Active .kat modifications applied during normal source builds, with explicit version and baseline validation.
+- External provider metadata discovery and reviewed ebuild generation.
 
-- Native downstream Portage implementation.
-- Structured package transaction events.
-- Live compilation phase reporting.
-- Source-only package selection.
-- Binary-only package selection.
-- Automatic source and binary selection.
-- Binary compatibility validation.
-- Automatic source fallback for incompatible binaries.
-- Approved local overlay discovery.
-- Temporary repository activation.
-- Interactive binary recommendations.
-- Local compilation duration measurements.
-- Native binary package installation and removal.
+See the [feature matrix](docs/development/PACKAGE-MANAGER-FEATURES.md) and [change records](docs/development/changes/README.md) for evidence and limitations. Tests primarily cover isolated fixtures rather than a complete desktop workload.
 
-## Current development
+## Still in development
 
-- Hardware-aware compilation benchmark library.
-- Compilation estimates using comparable hardware.
-- Estimate confidence classifications.
-- Intelligent compilation failure diagnosis.
-- Temporary package-specific build settings.
-- Compilation resumption.
-- Automatic USE flag troubleshooting.
+- Broader real-world dependency, update and third-party compatibility testing.
+- ThinkPad compilation measurements and a real hardware timing corpus.
+- Live external provider discovery, broader build-system validation and repository reactivation during world updates.
+- More comprehensive recovery, progress reporting and shell completions.
+- A safe, independently recoverable in-place replacement of upstream Portage on an existing Gentoo installation (targeted for Kitty 1.1).
 
-## Planned functionality
-
-- Native KAT executable and identity.
-- External package discovery adapters.
-- Intelligent repository management.
-- Configurable licence and keyword resolution.
-- Per-package compiler preferences.
-- Adaptive compilation resource management.
-- Configurable automatic recovery.
-- Improved terminal presentation.
-- Persistent compilation progress indicators.
-- Native shell completions.
-- Integration with Kitty Source.
-- Integration with the `.kat` modification format.
-
-Automation will remain optional and independently configurable.
+Automation remains optional and independently configurable. KAT must not bypass package integrity, dependency or user policy checks.
 
 ---
 
@@ -186,34 +165,34 @@ Binary packages must satisfy the relevant compatibility requirements before bein
 
 `kitty:# cat ./kitty-source/README.md`
 
-Kitty Source is a planned native software modification framework.
+Kitty Source is a native software modification framework for preparing, editing, building and restoring packages through Gentoo's existing build infrastructure.
 
-Its purpose is to provide direct access to the source code of installed applications, allowing users to edit, compile, test and replace software without unnecessarily duplicating the existing package management infrastructure.
+The staged implementation can identify an installed package, prepare its repository source in a Git workspace, export a source modification, build a native GPKG and activate it after saving a package backup.
 
-Kitty Source will reuse source archives previously downloaded by KAT wherever possible.
+## Example workflow
 
-## Intended usage
+    kitty-source prepare category/package --workspace work
+    kitty-source edit --workspace work
+    kitty-source export category/package --version VERSION --repository REPO --workspace work --output change.kat
+    kitty-source inspect change.kat
+    kitty-source build change.kat --output-dir build-result
+    sudo kitty-source apply build-result --backup-dir backup
 
-    kitty-source open fastfetch
-    kitty-source edit fastfetch
-    kitty-source build fastfetch
-    kitty-source test fastfetch
-    kitty-source apply fastfetch
+Substitute the actual package, version and repository. Stage new source files in Git before exporting. The prepared repository source may differ from the source originally used to build an installed package.
 
-## Goals
+## Persistent modifications
 
-- Direct access to installed package source.
-- Reuse of cached source archives.
-- Persistent source development workspaces.
-- User-selected editor integration.
-- Native package compilation.
-- Local source modification tracking.
-- Package-managed installation of modified software.
-- Modification persistence across package updates.
-- Compatibility with existing build infrastructure.
-- Support for modifying Kitty's own components.
+    kitty-source enable change.kat
+    kitty-source list
+    kitty-source disable category/package
 
-Personal modifications will remain independent of upstream repositories and developers.
+A registered modification is applied during compatible KAT source builds. An incompatible version or source baseline is rejected rather than silently replacing the working installation.
+
+A newer version can be prepared and checked using `kitty-source rebase`, producing a separate bundle for review. It does not automatically approve or install the new version.
+
+Self-customisation has also been exercised: an isolated KAT package was modified, built, installed and restored. This did not replace the live system's package manager.
+
+See the [format and workflow specification](docs/development/KAT-FORMAT.md).
 
 ---
 
@@ -221,128 +200,94 @@ Personal modifications will remain independent of upstream repositories and deve
 
 # Kitty Application Tweaks
 
-`.kat` is Kitty's planned native software modification format.
+`.kat` is Kitty's native package **modification** format. It is not a binary package format: Gentoo GPKG remains the native binary packaging format.
 
-The format will allow users to distribute, import and maintain source modifications without distributing an entire modified source tree.
+Version 1 is a UTF-8 TOML document containing an exact package version, repository, prepared Git tree identity and either a unified source patch or validated package-scoped build overrides.
 
-A `.kat` file may contain source patches, package metadata, compiler preferences, USE flags and package-specific compilation settings.
-
-## Example
+An illustrative override-only document (replace the example baseline with the actual prepared Git tree identity):
 
     [kat]
     format = 1
-    name = Custom application
+    name = "Custom build preferences"
 
     [package]
-    atom = app-misc/example
-    baseline = kitty
+    atom = "app-misc/example"
+    version = "1.0"
+    repository = "gentoo"
+    baseline = "0000000000000000000000000000000000000000"
 
     [build]
-    compiler = clang
-    makeopts = -j6
+    compiler = "gcc"
+    optimization = "1"
+    linker = "bfd"
+    make_jobs = 3
 
-    [patch]
-    --- a/src/main.c
-    +++ b/src/main.c
-    @@ -10,1 +10,1 @@
-    - printf("Welcome");
-    + printf("Welcome to Kitty");
+Use `kitty-source export` to generate real bundles. Text modifications use a unified Git diff in `patch.unified`.
 
-The above representation is conceptual. The formal `.kat` specification remains planned.
+## Implemented
 
-## Intended usage
+- Versioned parsing, inspection, export and import.
+- Exact source baseline and package compatibility checks.
+- Optional source archive digests.
+- Package-scoped compiler, optimisation, linker and make-job overrides.
+- One active modification per package, integrated into KAT source builds.
+- Explicit conflict reporting and non-destructive cross-version rebase checks.
+- Preservation of modification files during recovery.
 
-    kitty-source export fastfetch --output custom.kat
-    kitty-source inspect custom.kat
-    kitty-source import custom.kat
+Multiple simultaneously active modifications, automatic rebasing, broader build settings and binary modification metadata remain open.
 
-## Goals
+A valid patch is not proof that modified source code is safe. Review third-party modifications before applying or compiling them.
 
-- Human-readable modification files.
-- Standard unified source diffs.
-- Package-specific build overrides.
-- Version and source compatibility validation.
-- Multiple independent modifications.
-- Modification conflict detection.
-- Native KAT integration.
-- Modification persistence across updates.
-- Portable and shareable source customisation.
+[Read the formal v1 format specification](docs/development/KAT-FORMAT.md).
 
 ---
 
 `kitty:# cat ./kitty-diff/README.md`
 
-Kitty Diff is a planned utility for comparing operating system configurations and software implementations.
+Kitty Diff provides read-only comparisons of versioned system inventories, prepared Git workspaces and validated .kat documents.
 
-Users will be able to compare their installation against stock Kitty, as well as compare individual packages against original upstream source.
+The comparison fixtures cover added, removed and changed packages, tracked configuration hashes, source changes and modification differences. Home directories are excluded from system inventories, and configuration contents are represented by hashes rather than copied into comparison reports.
 
-## Intended usage
+    kitty-diff --help
 
-    kitty-diff system
-    kitty-diff fastfetch --upstream
-    kitty-diff fastfetch --gentoo
-    kitty-diff fastfetch --kitty
-    kitty-diff fastfetch --local
-    kitty-diff first.kat second.kat
+Comparisons require an identifiable matching baseline. Automatic upstream source acquisition and broader per-package ownership audits remain open.
 
-Kitty Diff will distinguish between upstream, Gentoo, Kitty and personal modifications.
-
-Comparisons will use identifiable source baselines rather than attempting to reconstruct original source from installed binaries.
+[Implementation and test evidence](docs/development/changes/DIFF-001.md).
 
 ---
 
 `kitty:# cat ./kitty-recover/README.md`
 
-Kitty Recover is a planned terminal-based software replacement and archival utility.
+Kitty Recover archives a modified implementation and restores a compatible standard package without unnecessarily discarding the user's development work.
 
-If a modified application becomes unusable, Kitty Recover will retrieve a compatible standard implementation while preserving the broken implementation for manual investigation.
+Staged tests have restored an original executable from a local GPKG while preserving modified package data, source and .kat files. Recovery can also archive and deactivate a registered modification after a successful replacement.
 
-If KAT itself becomes unusable, Kitty Recover will independently retrieve and bootstrap a compatible standard Portage implementation.
+A separate test deliberately broke the KAT command and used an isolated pristine Portage engine to archive and restore a package using the existing package database. This does not require a second permanently installed package manager.
 
-Standard Portage will not be installed redundantly during normal operation.
+    kitty-recover --help
 
-## Intended recovery process
+Recovery currently covers package payloads and available development artifacts, not an entire filesystem snapshot, service state or user data.
 
-    kitty:# kitty-recover
+Replacing and registering a broken system-wide package manager, verified network retrieval of recovery tools and full offline disaster recovery are not yet demonstrated.
 
-    Identify affected software.
-    Archive broken implementation.
-    Retrieve standard replacement.
-    Verify replacement.
-    Restore package functionality.
-    Report recovery archive location.
-
-Recovery archives will retain available modified source, binaries, configuration, `.kat` files and diagnostic information.
-
-The user remains responsible for manually debugging their broken modifications.
-
-Internet connectivity is the user's responsibility.
-
-Automatic network repair and dedicated offline recovery infrastructure are not planned.
+- [Package restoration evidence](docs/development/changes/RECOVERY-001.md)
+- [Temporary stock Portage recovery evidence](docs/development/changes/RECOVERY-002.md)
 
 ---
 
 `kitty:# cat ./configuration/README.md`
 
-Kitty will retain a conventional Gentoo-style manual installation process.
+Kitty is intended to retain a conventional Gentoo-style manual installation process.
 
-Following installation, a planned first-boot configuration wizard will allow users to personalise the operating system.
+The initial `kitty-config` terminal preference wizard is implemented and tested in an isolated stage. It previews or writes KAT package mode, progress, recovery and binary recommendation preferences while preserving unrelated make.conf settings.
 
-## Configuration options
+    kitty-config --help
 
-- Package management defaults.
-- Binary package recommendations.
-- Automatic troubleshooting policies.
-- Repository discovery preferences.
-- Compilation resource limits.
-- Compiler preferences.
-- Shell and editor selection.
-- Optional software collections.
-- Source modification preferences.
-
-All configuration will remain manually editable.
+Further first-boot integration, compiler and resource preferences, shell and editor selection, and optional software collections remain development goals. All configuration should remain manually editable.
 
 A graphical installer, graphical package manager and graphical system control centre are not current project objectives.
+
+[Configuration implementation and evidence](docs/development/changes/CONFIG-001.md).
 
 ---
 
@@ -398,7 +343,7 @@ The existing straightforward configuration philosophy will be retained.
 
 Kitty maintains its own distribution identity and mascot.
 
-Fastfetch branding will be integrated through package-managed configuration and system-wide assets.
+Fastfetch branding is planned through package-managed configuration and system-wide assets. Installed-system identity and Fastfetch output still need validation. A separate Kitty-native system information application is also planned.
 
 The creator's personal visual configuration will be maintained separately through dotfiles.
 
@@ -409,125 +354,85 @@ Users remain free to modify their desktop, colours, fonts, terminal and system a
 `kitty:# tree ./roadmap`
 
     Legend: {
-        [/] Complete / Validated
-        [~] Partially implemented
-        [?] Planned
+        [/] Implemented / tested in documented scope
+        [~] Partially implemented or validated
+        [?] Planned / not yet validated
         [>] Active development
-        [O] Blocked
         [-] Deferred
     }
 
     Foundation: {
-        [/] Project Identity
-        [/] Project Philosophy
+        [/] Project Identity and Philosophy
         [/] Git Infrastructure
         [/] Verified Bootstrap Sources
         [/] Development Documentation
-        [/] Automated Storage Management
-        [/] Isolated Development Environment
-        [/] Automated QEMU Testing
+        [/] Isolated Builds and QEMU Testing
     }
 
     Kernel: {
-        [/] Verified Upstream Source
-        [/] Downstream Source Tree
-        [/] Custom Kernel Configuration
-        [/] Kernel Identity
-        [/] Rootless Compilation
-        [/] Kernel Packaging
-        [/] Module Packaging
-        [/] QEMU Boot Validation
-        [/] External Module Validation
+        [/] Verified Upstream Source and Downstream Build
+        [/] Custom Configuration and Identity
+        [/] Rootless Compilation and Packaging
+        [/] QEMU Boot and External Module Validation
         [/] ThinkPad Kernel Build
         [?] Physical Hardware Validation
     }
 
     KAT: {
-        [/] Native Downstream Portage Build
-        [/] Structured Transaction Events
-        [/] Compilation Phase Reporting
-        [/] Source Installation
-        [/] Binary Installation
-        [/] Automatic Source/Binary Selection
-        [/] Binary Compatibility Validation
-        [/] Approved Local Repository Fallback
-        [/] Temporary Repository Activation
-        [/] Interactive Binary Recommendations
-        [/] Local Compilation History
-        [>] Hardware-Aware Benchmark Library
-        [>] Compilation Failure Diagnosis
-        [>] Temporary Build Overrides
-        [>] Intelligent Compilation Recovery
-        [>] Automatic USE Flag Troubleshooting
-        [?] External Repository Discovery
-        [?] Adaptive Compilation Scheduling
-        [?] Native KAT Identity
-        [?] Native KAT Executable
-        [?] Final Terminal Interface
+        [/] Native Downstream Engine and Executable
+        [/] Shared emerge Compatibility Entry Point
+        [/] Source / Binary / Automatic Installation
+        [/] GPKG Compatibility and Source Fallback
+        [/] Structured Events and Terminal Dashboard
+        [/] Interactive Binary and Package Selection
+        [/] Approved Local Overlay Fallback
+        [/] Pinned Optional Repository Snapshots
+        [/] Approved USE / Licence / Keyword Policy
+        [/] Package-Scoped Toolchain and Job Settings
+        [/] Adaptive Scheduling and Bounded Recovery
+        [/] Active .kat Integration
+        [~] Hardware-Aware Compilation Estimates
+        [~] External Provider Discovery and Ebuild Generation
+        [~] Broader Portage Compatibility
         [?] Native Shell Completions
-        [?] .kat Integration
+        [?] Full In-Place Portage Replacement
     }
 
     Base System: {
-        [/] Verified Gentoo Bootstrap Foundation
-        [~] Toolchain Source Acquisition
+        [/] Verified Gentoo OpenRC Bootstrap Foundation
+        [/] Bootable amd64 Development ISO
+        [/] QEMU UEFI Boot and Checksum Validation
+        [/] Native Tool Entry Points on Live Media
+        [~] First-Boot Preferences CLI
         [~] Distribution Branding
-        [?] Standalone Kitty Root Filesystem
-        [?] OpenRC System Integration
-        [?] Development-Ready Base Installation
-        [?] First Bootable ISO
-        [?] Manual Installation Validation
-        [?] First-Boot Configuration Wizard
+        [?] Physical Hardware and Secure Boot Validation
+        [?] Manual Installation and Installed-System Validation
         [?] Optional Metapackages
         [?] Independent Bootstrap Generation
     }
 
-    Kitty Source: {
-        [?] Installed Package Identification
-        [?] Source Archive Reuse
-        [?] Source Preparation
-        [?] Persistent Development Workspaces
-        [?] Editor Integration
-        [?] Native Compilation
-        [?] Package Modification Activation
-        [?] Local Modification Inventory
-        [?] Modification Persistence
-        [?] Self-Customisation
+    Kitty Source and .kat: {
+        [/] Installed Package Identification and Preparation
+        [/] Prepared Git Workspaces and Editor Integration
+        [/] Version 1 Format / Import / Export / Inspection
+        [/] Native GPKG Build / Activation / Backup
+        [/] One Active Modification per Package
+        [/] Exact Baseline and Conflict Checks
+        [/] Package-Specific Build Overrides
+        [/] Explicit Cross-Version Rebase Checks
+        [/] Isolated KAT Self-Customisation and Restoration
+        [?] Multiple Simultaneous Modifications
+        [?] Automatic Rebase and Broader Build Overrides
     }
 
-    Kitty Application Tweaks: {
-        [/] Format Identity
-        [?] Formal .kat Specification
-        [?] Format Parser
-        [?] Modification Inspection
-        [?] Automatic Modification Generation
-        [?] Import / Export
-        [?] Source Patch Validation
-        [?] Package-Specific Build Overrides
-        [?] Multiple Modification Support
-        [?] Modification Conflict Detection
-        [?] Native KAT Integration
-        [?] Patch-Aware Package Updates
-    }
-
-    Kitty Diff: {
-        [?] Stock System Comparison
-        [?] Upstream Source Comparison
-        [?] Gentoo Source Comparison
-        [?] Kitty Source Comparison
-        [?] Personal Modification Comparison
-        [?] .kat File Comparison
-    }
-
-    Kitty Recover: {
-        [?] Independent Recovery Wizard
-        [?] Broken Software Archival
-        [?] Standard Portage Bootstrap
-        [?] Package Database Preservation
-        [?] Standard Software Replacement
-        [?] Modification Deactivation
-        [?] Recovery Validation
-        [?] Repaired Software Reintegration
+    Kitty Diff and Recover: {
+        [/] Versioned System / Git / .kat Comparisons
+        [/] Local GPKG Archival and Restoration
+        [/] Preservation of Modified Source and .kat Files
+        [~] Recovery with Temporary Stock Portage
+        [?] Automatic Source Baseline Acquisition
+        [?] System-Wide Package Manager Restoration
+        [?] Verified Network Recovery Bootstrap
     }
 
     Personal Environment: {
@@ -535,13 +440,9 @@ Users remain free to modify their desktop, colours, fonts, terminal and system a
         [/] Personal Fastfetch Configuration
         [~] Existing ui-soundd Project
         [?] Native ui-soundd Implementation
-        [?] Installed Branding Integration
-        [?] Hyprland Integration
-        [?] Fish Integration
-        [?] Kitty Terminal Integration
-        [?] Personal Metapackage
-        [?] Documented ThinkPad Configuration
-        [?] Personal Dotfiles
+        [?] Installed Fastfetch Branding Validation
+        [?] Standalone Kitty System Information Tool
+        [?] Personal Desktop / Shell / Dotfile Integration
     }
 
     Future Development: {
@@ -550,12 +451,10 @@ Users remain free to modify their desktop, colours, fonts, terminal and system a
         [-] Parallel Software Installations
         [-] Hardware Watchdog
         [-] System Snapshots
-        [-] Unified System Diagnostics
-        [-] Unified System Management
+        [-] Unified System Diagnostics and Management
         [-] Dynamic System Optimisation
         [-] Gaming Integration
-        [-] Extended Hardware Validation
-        [-] ARM64 Support
+        [-] Extended Hardware Validation / ARM64
         [-] Project Website
     }
 
@@ -563,15 +462,32 @@ Users remain free to modify their desktop, colours, fonts, terminal and system a
 
 `kitty:# cat ./development/current`
 
-Current development is focused on completing the downstream package manager, establishing its native KAT identity and assembling the first standalone Kitty operating system.
+## Development checkpoint — 13 December 2026
 
-The immediate milestone is a genuinely bootable Kitty development ISO.
+The first standalone development ISO boots in QEMU under UEFI with Kitty kernel 7.3.8 and OpenRC. The tooling variant passed its checksum check and ran the help entry points for Kitty Source, Kitty Diff, Kitty Recover and Kitty Config in the guest. The staged KAT command also reported its provenance.
 
-The existing kernel and package manager have been validated independently within isolated environments. Full distribution integration and physical hardware validation remain outstanding.
+These tests demonstrate live-media boot and command availability, not a complete installed-system or bare-metal certification.
 
-The complete V1 specification has been established, including KAT, Kitty Source, the `.kat` format, Kitty Diff, Kitty Recover and first-boot configuration.
+### Kitty 1.0 — release validation
 
-Features are implemented incrementally and validated before being considered complete.
+- Rebuild the latest ISO and verify checksums.
+- Boot on permitted physical hardware and validate networking, storage and essential devices.
+- Test installation on a disposable or dedicated drive, first boot and subsequent system updates.
+- Exercise KAT source and binary installs, .kat modification persistence, comparisons and restoration on the actual system.
+- Verify system identity and Fastfetch branding.
+- Record failures and reproducible evidence before declaring a release ready.
+
+No production release is claimed. Do not migrate a daily-driver installation using the experimental scripts.
+
+### Kitty 1.1 — planned in-place Gentoo migration
+
+The goal is to allow an existing Gentoo installation to adopt KAT while preserving installed packages, Gentoo binary packages, the installed package database and configuration.
+
+A genuine downstream replacement for the Portage package identity and its supported CLI/Python interfaces is preferred over pretending a dependency is installed. The migration must support verified backup, staged compatibility checks, controlled replacement and independent rollback.
+
+The migration script in the repository is a placeholder, not a supported upgrade path. Full system-wide replacement of Portage has not been demonstrated.
+
+See the [ISO tooling evidence](docs/development/changes/ISO-002.md), [bootstrap status](docs/development/BOOTSTRAP-STATUS.md) and [package manager feature matrix](docs/development/PACKAGE-MANAGER-FEATURES.md).
 
 ---
 
@@ -634,6 +550,9 @@ Do not remove source modifications, recovery archives or required development ev
 - [ThinkPad E14 Gen 3 hardware profile](kernel/documentation/THINKPAD-E14-GEN3.md)
 - [Kitty identity and compatibility](kernel/documentation/IDENTITY.md)
 - [Package manager feature matrix](docs/development/PACKAGE-MANAGER-FEATURES.md)
+- [.kat format and source workflows](docs/development/KAT-FORMAT.md)
+- [Bootable development image and tooling](docs/development/changes/ISO-002.md)
+- [Bootstrap status](docs/development/BOOTSTRAP-STATUS.md)
 - [Reviewable change history](docs/development/changes/README.md)
 
 ---
