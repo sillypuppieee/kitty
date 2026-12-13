@@ -40,3 +40,14 @@ __pycache__/
 # Local development instructions
 /AGENTS.md
 /.codex/
+
+# Local credentials and signing material
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+*.p12
+*.pfx
+*.jks
+*.keystore
+.netrc
