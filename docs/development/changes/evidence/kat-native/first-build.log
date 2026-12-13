@@ -1,0 +1,9 @@
+677ad783c10566ecb44181b36d03d2538993ce3f
++ [[ ehxBc != *i* ]]
++ return
++ setup=()
++ [[ -f /scratch/native/meson-private/coredata.dat ]]
++ setup+=(--reconfigure)
++ meson setup --reconfigure /scratch/native /scratch/source --prefix=/usr --sysconfdir=/etc -Dcode-only=true -Dkat-revision=677ad783c10566ecb44181b36d03d2538993ce3f -Dkat-build-date=2026-12-13
+
+ERROR: Unknown option: "kat-revision".

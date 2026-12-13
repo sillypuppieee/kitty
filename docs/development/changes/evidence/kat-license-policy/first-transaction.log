@@ -1,0 +1,84 @@
+++ mktemp -d /scratch/license-policy.XXXXXX
++ scratch=/scratch/license-policy.CyX2Rb
++ repo=/scratch/license-policy.CyX2Rb/repo
++ policy=/etc/portage/kitty-policy.toml
++ repo_config=/etc/portage/repos.conf/kitty-license-fixture.conf
++ manual=/etc/portage/package.license/99-kitty-license-fixture-manual
++ test '!' -e /etc/portage/kitty-policy.toml
++ test '!' -e /etc/portage/repos.conf/kitty-license-fixture.conf
++ test '!' -e /etc/portage/package.license/99-kitty-license-fixture-manual
++ trap 'rm -f -- "$policy" "$repo_config" "$manual"' EXIT
++ mkdir -p /scratch/license-policy.CyX2Rb/repo/profiles /scratch/license-policy.CyX2Rb/repo/metadata /scratch/license-policy.CyX2Rb/repo/app-test/kitty-license
++ mkdir -p /etc/portage/repos.conf /etc/portage/package.license /etc/portage/package.accept_keywords
++ printf '%s\n' kitty-license-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ printf '[kitty-license-fixture]\nlocation = %s\nauto-sync = no\n' /scratch/license-policy.CyX2Rb/repo
++ cat
++ cat
++ export ACCEPT_LICENSE=GPL-2
++ ACCEPT_LICENSE=GPL-2
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false CLEAN_DELAY=0
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ CLEAN_DELAY=0
++ opts=(--ignore-default-opts --package-moves=n --color=n)
++ atom=app-test/kitty-license
++ printf '%s\n' 'app-test/kitty-license -MIT'
++ kat --ignore-default-opts --package-moves=n --color=n --oneshot app-test/kitty-license
+Calculating dependencies ... done!
+Dependency resolution took 0.40 s (backtrack: 0/20).
+
+[ebuild  N    ~] app-test/kitty-license-1 
+
+The following keyword changes are necessary to proceed:
+ (see "package.accept_keywords" in the portage(5) man page for more details)
+# required by app-test/kitty-license (argument)
+=app-test/kitty-license-1 ~amd64
+
+The following license changes are necessary to proceed:
+ (see "package.license" in the portage(5) man page for more details)
+# required by app-test/kitty-license (argument)
+>=app-test/kitty-license-1 MIT
+
+Use --autounmask-write to write changes to config files (honoring
+CONFIG_PROTECT). Carefully examine the list of proposed changes,
+paying special attention to mask or keyword changes that may expose
+experimental or unstable packages.
++ mv /etc/portage/package.license/99-kitty-license-fixture-manual /scratch/license-policy.CyX2Rb/manual
++ exec
++ KITTY_EVENT_FD=3
++ kat --ignore-default-opts --package-moves=n --color=n --oneshot app-test/kitty-license
+Calculating dependencies ... done!
+Dependency resolution took 0.35 s (backtrack: 0/20).
+
+Calculating dependencies ... done!
+Dependency resolution took 0.23 s (backtrack: 0/20).
+
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) app-test/kitty-license-1::kitty-license-fixture
+
+>>> Install app-test/kitty-license-1 into /var/tmp/portage/app-test/kitty-license-1/image
+>>> Completed installing app-test/kitty-license-1 into /var/tmp/portage/app-test/kitty-license-1/image
+
+ [32m*[0m Final size of build directory: 4 KiB
+ [32m*[0m Final size of installed tree:  4 KiB
+
+
+>>> Installing (1 of 1) app-test/kitty-license-1::kitty-license-fixture
+
+>>> Completed (1 of 1) app-test/kitty-license-1::kitty-license-fixture
+
+ * GNU info directory index is up-to-date.
++ portageq has_version / app-test/kitty-license
++ for category in package.license package.accept_keywords
++ mapfile -t generated
+++ grep -l '^=app-test/kitty-license-1::kitty-license-fixture ' '/etc/portage/package.license/00-kitty-*'
+grep: /etc/portage/package.license/00-kitty-*: No such file or directory
+++ true
++ test 0 -eq 1
++ rm -f -- /etc/portage/kitty-policy.toml /etc/portage/repos.conf/kitty-license-fixture.conf /etc/portage/package.license/99-kitty-license-fixture-manual

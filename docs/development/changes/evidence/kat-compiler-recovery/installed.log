@@ -1,0 +1,42 @@
++ [[ ehxBc != *i* ]]
++ return
++ tar -C /scratch/payload -cf - .
++ tar --keep-directory-symlink -xf - -C /
++ /usr/bin/python3 -c 'from _emerge import kitty_events; from portage.util import _whirlpool; print(kitty_events.__file__); print(_whirlpool.__file__)'
+/usr/lib/python3.14/site-packages/_emerge/kitty_events.py
+/usr/lib/python3.14/site-packages/portage/util/_whirlpool.cpython-314-x86_64-linux-gnu.so
++ exec
++ KITTY_EVENT_FD=3
++ /usr/bin/emerge --version
+Portage 3.0.84 (python 3.14.10-final-0, default/linux/amd64/23.0, gcc-16, glibc-2.43-r4, 7.3.4-gentoo-dist-bin x86_64)
++ cmp /usr/bin/kat /usr/bin/emerge
++ /usr/bin/kat --version
+KAT — Kitty Package Manager
+Version: 1.0.0-dev
+Upstream base: Portage 3.0.84
+Upstream revision: d7b29f0a71bf3f61e34e64adfbf8695662c1dc8f
+Downstream revision: a17e1ed68dce8326575180a500fd8ede727fb106
+Build configuration: native-extensions=true, system-wide=true, code-only=true
+Build date: 2026-12-13
++ /usr/bin/kat --help
+KAT — Kitty Package Manager
+Usage:
+   kat [ options ] [ action ] [ ebuild | tbz2 | file | @set | atom ] [ ... ]
+   kat [ options ] [ action ] < @system | @world >
+   kat < --sync | --metadata | --info >
+   kat --resume [ --pretend | --ask | --skipfirst ]
+   kat --help
+Options: -[abBcCdDefgGhjkKlnNoOpPqrsStuUvVwW]
+          [ --color < y | n >            ] [ --columns    ]
+          [ --complete-graph             ] [ --deep       ]
+          [ --jobs JOBS ] [ --keep-going ] [ --load-average LOAD            ]
+          [ --newrepo   ] [ --newuse     ] [ --noconfmem  ] [ --nospinner   ]
+          [ --oneshot   ] [ --onlydeps   ] [ --quiet-build [ y | n ]        ]
+          [ --reinstall changed-use      ] [ --with-bdeps < y | n >         ]
+          [ --kitty-package-mode <source|binary|auto|ask> ]
+          [ --kitty-progress <raw|minimal|verbose|dashboard> ]
+Actions:  [ --depclean | --list-sets | --search | --sync | --version        ]
+
+   For more help consult the man page.
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 76115095552 15952089088  83% /home/lillie/Projects/kitty

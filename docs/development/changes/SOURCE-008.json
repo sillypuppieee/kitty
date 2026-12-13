@@ -1,0 +1,31 @@
+{
+  "id": "SOURCE-008",
+  "recorded_at": "2026-12-13T21:26:11+00:00",
+  "files": [
+    "scripts/testing/portage-stage",
+    "kitty/package-manager/tests/staged-self-customisation.sh"
+  ],
+  "configuration_symbols": [],
+  "original": "No installed KAT self-customisation fixture",
+  "replacement": "Meson build and package replacement in a disposable parallel prefix",
+  "technical_explanation": "Apply and activate an exact registered text change against the prepared downstream tree",
+  "reason": "Validate the source workflow against KAT itself",
+  "expected_benefit": "Evidence that the same workflow works on a real package manager build",
+  "compatibility": "The parallel package leaves the Gentoo stage package engine available",
+  "dependencies": [
+    "Meson",
+    "staged native KAT",
+    "stock Gentoo root",
+    "Kitty Source",
+    "Kitty Recover"
+  ],
+  "validation": {
+    "commands": [
+      "scripts/testing/portage-stage self-customisation"
+    ],
+    "result": "passed",
+    "raw_evidence": "evidence/kat-self-customisation/transaction.log"
+  },
+  "git_reference": "a17e1ed68dce8326575180a500fd8ede727fb106",
+  "rollback": "Revert the project history commit containing this record"
+}

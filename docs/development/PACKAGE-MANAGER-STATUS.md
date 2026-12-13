@@ -29,3 +29,5 @@ Native package modes and ordered install-plan events are verified. The disposabl
 The installed build now offers interactive compatible binaries for large jobs and shows a package, source-time estimate and method table. The mixed-job pseudo-terminal test passed both acceptance and decline. [PKG-007](changes/PKG-007.md)
 
 Hardware-aware median estimates and one bounded memory-pressure recovery are integrated into downstream emerge. The staged recovery preserved the completed dependency, reused the configured work directory, reran only the failed package at lower concurrency and verified the make.conf hash. [PKG-008](changes/PKG-008.md)
+
+KAT is now installed as the primary Kitty package command in the disposable stage and has its own help and build provenance. The installed emerge compatibility executable loads the same engine. KAT passed a staged fixture merge using a short package name. [Identity validation](changes/PKG-009.md)

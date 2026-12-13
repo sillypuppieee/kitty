@@ -39,22 +39,67 @@ KEYWORDS="amd64"
 IUSE="+kitty-demo"
 S="$WORKDIR"
 
+src_prepare() {
+    default
+    printf '%s\n' 'prepared fixture' > "$S/fixture.txt"
+}
+
 src_install() {
     insinto "/usr/share/$PN"
     printf '%s\n' 'Kitty transaction fixture' > "$T/marker"
-    doins "$T/marker"
+    doins "$T/marker" "$S/fixture.txt"
 }
 EBUILD
-export FEATURES="-sandbox -usersandbox -userpriv -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs"
+if [[ "${1:-}" == source || "${1:-}" == registry || "${1:-}" == restore || "${1:-}" == stock-restore ]]; then
+    cat >> "$repo/app-test/$name/$name-1.ebuild" <<'EBUILD'
+
+src_compile() {
+    printf '#include <stdio.h>\nint main(void) { puts("%s"); }\n'         "$(cat fixture.txt)" > fixture.c
+    "${CC:-cc}" ${CFLAGS:-} fixture.c ${LDFLAGS:-} -o kitty-source-check || die
+    printf "%s\n" "$MAKEOPTS" > "$T/jobs.txt"
+    printf "%s\n" "${CC:-cc}" "$CFLAGS" "$LDFLAGS" > "$T/toolchain.txt"
+}
+src_test() {
+    [[ "$(./kitty-source-check)" == "$(cat fixture.txt)" ]] || die
+}
+src_install() {
+    insinto "/usr/share/$PN"
+    printf '%s\n' 'Kitty transaction fixture' > "$T/marker"
+    doins "$T/marker" "$S/fixture.txt"
+    doins "$T/jobs.txt" "$T/toolchain.txt"
+    dobin kitty-source-check
+}
+EBUILD
+fi
+export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs"
 export CLEAN_DELAY=0
 export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
 options=(--kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n)
 atom="app-test/$name"
 marker="/usr/share/$name/marker"
+manager=emerge
+request=$atom
+if [[ "${1:-}" == kat || "${1:-}" == dashboard ]]; then
+    manager=kat
+    request=$name
+fi
+if [[ "${1:-}" == dashboard ]]; then
+    options=(--ignore-default-opts --package-moves=n)
+fi
+if [[ "${1:-}" == ambiguity ]]; then
+    printf '%s\n' app-misc >> "$repo/profiles/categories"
+    mkdir -p "$repo/app-misc/$name"
+    cp "$repo/app-test/$name/$name-1.ebuild" "$repo/app-misc/$name/$name-1.ebuild"
+    kat "${options[@]}" --pretend --oneshot "$name"
+    exit
+fi
 if [[ "${1:-}" == cleanup ]]; then
     emerge "${options[@]}" --unmerge "$atom"
     test ! -e "$marker"
     exit
+fi
+if [[ ( "${1:-}" == source || "${1:-}" == registry || "${1:-}" == restore || "${1:-}" == stock-restore ) && -e "$marker" ]]; then
+    emerge "${options[@]}" --unmerge "$atom"
 fi
 test ! -e "$marker"
 
@@ -95,12 +140,12 @@ EBUILD
     if [[ "${1:-}" == binary-prompt ]]; then
         export KITTY_BINARY_ASK_PACKAGES="$atom"
         exec 3>/scratch/package-prompt-accept.jsonl
-        KITTY_EVENT_FD=3 emerge "${options[@]}" --oneshot "$atom"
+        KITTY_EVENT_FD=3 "$manager" "${options[@]}" --oneshot "$request"
         grep -Fx 'Kitty transaction fixture' "$marker"
         emerge "${options[@]}" --unmerge "${packages[@]}"
 
         exec 3>/scratch/package-prompt-decline.jsonl
-        KITTY_EVENT_FD=3 emerge "${options[@]}" --oneshot "$atom"
+        KITTY_EVENT_FD=3 "$manager" "${options[@]}" --oneshot "$request"
         grep -Fx 'Kitty transaction fixture' "$marker"
         emerge "${options[@]}" --unmerge "${packages[@]}"
         test ! -e "$marker"
@@ -135,16 +180,100 @@ EBUILD
 fi
 
 exec 3>"/scratch/$name-plan.jsonl"
-KITTY_EVENT_FD=3 emerge "${options[@]}" --pretend --oneshot "$atom"
+KITTY_EVENT_FD=3 "$manager" "${options[@]}" --pretend --oneshot "$request"
 test ! -e "$marker"
 
 exec 3>"/scratch/$name-install.jsonl"
-KITTY_EVENT_FD=3 emerge "${options[@]}" --oneshot "$atom"
+KITTY_EVENT_FD=3 "$manager" "${options[@]}" --oneshot "$request"
 grep -Fx 'Kitty transaction fixture' "$marker"
 portageq has_version / "$atom"
 
+if [[ "${1:-}" == source || "${1:-}" == registry || "${1:-}" == restore || "${1:-}" == stock-restore ]]; then
+    export PATH="/scratch:$PATH"
+    workspace=$(mktemp -d /scratch/kitty-source-test.XXXXXX)
+    /scratch/kitty-source prepare "$name" --workspace "$workspace/prepared"
+    grep -Fx 'prepared fixture' "$workspace/prepared/fixture.txt"
+    cp -a "$workspace/prepared" "$workspace/target"
+    printf '%s\n' 'patched fixture' > "$workspace/prepared/fixture.txt"
+    /scratch/kitty-source export "$atom" --version 1 --repository "$repository" \
+        --workspace "$workspace/prepared" --output "$workspace/fixture.kat"
+    /scratch/kitty-source import "$workspace/fixture.kat" --workspace "$workspace/target"
+    grep -Fx 'patched fixture' "$workspace/target/fixture.txt"
+    /scratch/kitty-source build "$workspace/fixture.kat" --output-dir "$workspace/binpkgs"
+    grep -Fx 'prepared fixture' "/usr/share/$name/fixture.txt"
+    /scratch/kitty-source apply "$workspace/binpkgs" --backup-dir "$workspace/backup" --yes
+    grep -Fx 'patched fixture' "/usr/share/$name/fixture.txt"
+    test "$(kitty-source-check)" = "patched fixture"
+    if [[ "${1:-}" == restore || "${1:-}" == stock-restore ]]; then
+        /scratch/kitty-recover inspect "$workspace/backup"
+        if [[ "${1:-}" == stock-restore ]]; then
+            mkdir "$workspace/disabled-kat"
+            printf '#!/bin/sh\nexit 91\n' > "$workspace/disabled-kat/kat"
+            chmod +x "$workspace/disabled-kat/kat"
+            if PATH="$workspace/disabled-kat:$PATH" kat --version; then
+                exit 1
+            fi
+            PATH="$workspace/disabled-kat:$PATH" \
+                PYTHONPATH=/scratch/stock-prefix/lib/python3.14/site-packages \
+                /scratch/kitty-recover restore "$workspace/backup" --archive-dir "$workspace/recovery" \
+                --source "$workspace/target" --modification "$workspace/fixture.kat" --yes \
+                --engine /scratch/stock-prefix/bin/emerge --snapshot-tool /scratch/stock-prefix/bin/quickpkg
+        else
+            /scratch/kitty-recover restore "$workspace/backup" --archive-dir "$workspace/recovery" \
+                --source "$workspace/target" --modification "$workspace/fixture.kat" --yes
+        fi
+        archive=("$workspace/recovery/"*)
+        grep -F '"status": "restored"' "${archive[0]}/metadata.json"
+        test -f "${archive[0]}/source/fixture.txt"
+        test -f "${archive[0]}/modification.kat"
+        /scratch/kitty-recover inspect "${archive[0]}/binaries"
+    else
+        /scratch/kitty-source restore "$workspace/backup" --yes
+    fi
+    grep -Fx 'prepared fixture' "/usr/share/$name/fixture.txt"
+    test "$(kitty-source-check)" = "prepared fixture"
+    if [[ "${1:-}" == registry ]]; then
+        /scratch/kitty-source enable "$workspace/fixture.kat"
+        /scratch/kitty-source list
+        PKGDIR="$workspace/backup" kat "${options[@]}" --usepkg --oneshot "$atom"
+        test "$(kitty-source-check)" = "patched fixture"
+        cp "$repo/app-test/$name/$name-1.ebuild" "$repo/app-test/$name/$name-2.ebuild"
+        if kat "${options[@]}" --pretend "=$atom-2"; then
+            echo 'Incompatible version unexpectedly passed' >&2
+            exit 1
+        fi
+        test "$(kitty-source-check)" = "patched fixture"
+        cat >> "$repo/app-test/$name/$name-2.ebuild" <<'EBUILD'
+
+src_prepare() {
+    default
+    printf '%s\n' 'prepared fixture' > "$S/fixture.txt"
+    printf '%s\n' 'new version file' > "$S/version.txt"
+}
+EBUILD
+        /scratch/kitty-source prepare "=$atom-2::$repository" --available --workspace "$workspace/new-version"
+        /scratch/kitty-source rebase "$workspace/fixture.kat" --workspace "$workspace/new-version" --output "$workspace/rebased.kat"
+        /scratch/kitty-source import "$workspace/rebased.kat" --workspace "$workspace/new-version" --dry-run
+        test "$(kitty-source-check)" = "patched fixture"
+        /scratch/kitty-source disable "$atom"
+        mv "/etc/portage/kitty-modifications/$atom.kat.disabled" "$workspace/disabled.kat"
+        /scratch/kitty-source prepare "$name" --workspace "$workspace/override-source"
+        /scratch/kitty-source export "$atom" --version 1 --repository "$repository" \
+            --jobs 3 --compiler gcc --optimization 1 --linker bfd --workspace "$workspace/override-source" --output "$workspace/jobs.kat"
+        /scratch/kitty-source enable "$workspace/jobs.kat"
+        MAKEOPTS=-j8 kat "${options[@]}" --oneshot "=$atom-1"
+        grep -Fx -- -j3 "/usr/share/$name/jobs.txt"
+        grep -Fx gcc "/usr/share/$name/toolchain.txt"
+        grep -E -- "(^| )-O1( |$)" "/usr/share/$name/toolchain.txt"
+        grep -E -- "(^| )-fuse-ld=bfd( |$)" "/usr/share/$name/toolchain.txt"
+        test "$(kitty-source-check)" = "prepared fixture"
+        /scratch/kitty-source disable "$atom"
+        mv "/etc/portage/kitty-modifications/$atom.kat.disabled" "$workspace/disabled-jobs.kat"
+    fi
+fi
+
 exec 3>"/scratch/$name-unmerge.jsonl"
-KITTY_EVENT_FD=3 emerge "${options[@]}" --unmerge "$atom"
+KITTY_EVENT_FD=3 "$manager" "${options[@]}" --unmerge "$atom"
 test ! -e "$marker"
 if portageq has_version / "$atom"; then
     echo 'Fixture still present in staged package database' >&2

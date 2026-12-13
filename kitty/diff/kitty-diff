@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Compare Kitty system inventories, source trees, and modification files."""
+
+import argparse
+import difflib
+import hashlib
+import importlib.machinery
+import importlib.util
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+DEFAULT_PATHS = ("usr/lib/os-release", "etc/portage/make.conf",
+                 "etc/portage/repos.conf", "etc/portage/package.use",
+                 "etc/portage/kitty-modifications")
+
+
+def file_identity(path):
+    if path.is_symlink():
+        return {"link": path.readlink().as_posix()}
+    if path.is_file():
+        with path.open("rb") as stream:
+            return {"sha256": hashlib.file_digest(stream, "sha256").hexdigest()}
+    return None
+
+
+def system_manifest(root, identifier):
+    root = root.resolve(strict=True)
+    files = {}
+    for name in DEFAULT_PATHS:
+        base = root / name
+        if not base.parent.resolve().is_relative_to(root):
+            continue
+        paths = sorted(base.rglob("*")) if not base.is_symlink() and base.is_dir() else [base]
+        for path in paths:
+            identity = file_identity(path)
+            if identity:
+                files[str(path.relative_to(root))] = identity
+    db = root / "var/db/pkg"
+    packages = {}
+    if db.resolve().is_relative_to(root):
+        for entry in sorted(db.glob("*/*")):
+            repo = entry / "repository"
+            if entry.is_symlink() or not entry.resolve().is_relative_to(db.resolve()):
+                continue
+            if repo.is_file() and not repo.is_symlink():
+                cpv = str(entry.relative_to(db))
+                packages[cpv] = repo.read_text().strip()
+    return {"schema": 1, "baseline": identifier, "packages": packages, "files": files}
+
+
+def changes(before, after):
+    return {
+        "added": sorted(after.keys() - before.keys()),
+        "removed": sorted(before.keys() - after.keys()),
+        "changed": sorted(key for key in before.keys() & after.keys() if before[key] != after[key]),
+    }
+
+
+def modification(path):
+    command = Path(__file__).resolve()
+    source = command.with_name("kitty-source")
+    if not source.is_file():
+        source = command.parents[2] / "kitty/source/kitty-source"
+    loader = importlib.machinery.SourceFileLoader("kitty_source_format", str(source))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module.load(path)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    capture = commands.add_parser("snapshot")
+    capture.add_argument("--root", type=Path, required=True)
+    capture.add_argument("--id", required=True)
+    capture.add_argument("--output", type=Path, required=True)
+    system = commands.add_parser("system")
+    system.add_argument("--root", type=Path, required=True)
+    system.add_argument("--baseline", type=Path, required=True)
+    source = commands.add_parser("source")
+    source.add_argument("--workspace", type=Path, required=True)
+    source.add_argument("--baseline", required=True)
+    source.add_argument("--summary", action="store_true")
+    source.add_argument("--file")
+    tweaks = commands.add_parser("tweaks")
+    tweaks.add_argument("first", type=Path)
+    tweaks.add_argument("second", type=Path)
+    tweaks.add_argument("--summary", action="store_true")
+    args = parser.parse_args()
+    try:
+        if args.command == "snapshot":
+            if not re.fullmatch(r"[A-Za-z0-9+_.-]+", args.id):
+                raise ValueError("Use a versioned baseline identifier")
+            with args.output.open("x", encoding="utf-8") as stream:
+                json.dump(system_manifest(args.root, args.id), stream, indent=2)
+                stream.write("\n")
+        elif args.command == "system":
+            before = json.loads(args.baseline.read_text())
+            if before.get("schema") != 1 or not before.get("baseline"):
+                raise ValueError("Unsupported or unidentified system baseline")
+            after = system_manifest(args.root, before["baseline"])
+            print(json.dumps({"baseline": before["baseline"], **{
+                key: changes(before[key], after[key]) for key in ("packages", "files")
+            }}, indent=2))
+        elif args.command == "source":
+            revision = subprocess.check_output(
+                ["git", "-C", str(args.workspace), "rev-parse", "--verify",
+                 "--end-of-options", args.baseline + "^{tree}"], text=True,
+            ).strip()
+            options = ["--stat", "--summary"] if args.summary else []
+            subprocess.run(
+                ["git", "-C", str(args.workspace), "diff", "--no-ext-diff",
+                 "--no-textconv", *options, revision, "--", *([args.file] if args.file else [])],
+                check=True,
+            )
+        else:
+            before, after = modification(args.first), modification(args.second)
+            if args.summary:
+                print(json.dumps({
+                    "metadata_changed": before["kat"] != after["kat"] or before["package"] != after["package"] or before.get("build") != after.get("build"),
+                    "patch_changed": before.get("patch") != after.get("patch"),
+                }, indent=2))
+            else:
+                left, right = (json.dumps(doc, indent=2).splitlines(keepends=True) for doc in (before, after))
+                sys.stdout.writelines(difflib.unified_diff(left, right, str(args.first), str(args.second)))
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
+        print(f"kitty-diff: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

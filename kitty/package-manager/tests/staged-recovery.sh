@@ -49,6 +49,26 @@ src_install() {
     doins /scratch/kitty-recovery-job-attempts
 }
 EBUILD
+if [[ "${1:-}" == compiler ]]; then
+    python3 - "$repo/app-test/kitty-recovery-job/kitty-recovery-job-1.ebuild" <<'PYFIX'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+s = p.read_text().replace('''    if [[ "$MAKEOPTS" != "-j1" ]]; then
+        die 'fixture compiler: Cannot allocate memory'
+    fi''','''    printf '%s\n' "$CC" >> /scratch/kitty-recovery-compilers
+    if [[ "$CC" != "gcc" ]]; then
+        die 'unsupported compiler: fixture configured toolchain'
+    fi
+    printf 'int main(void) { return 0; }\n' > smoke.c
+    "$CC" smoke.c -o smoke || die
+    ./smoke || die''')
+p.write_text(s)
+PYFIX
+    export CC=kitty-invalid-cc CXX=kitty-invalid-cxx KITTY_RECOVERY_COMPILER=gcc
+    : > /scratch/kitty-recovery-compilers
+    set -- automatic
+fi
 export MAKEOPTS=-j8 KITTY_RECOVERY="${1:-automatic}" CLEAN_DELAY=0
 export FEATURES="-sandbox -usersandbox -userpriv -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs"
 export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
@@ -63,8 +83,14 @@ sha256sum /etc/portage/make.conf > /scratch/kitty-recovery-makeconf.sha256
 exec 3>/scratch/kitty-recovery.jsonl
 KITTY_EVENT_FD=3 emerge "${options[@]}" --oneshot app-test/kitty-recovery-job
 test "$(cat /scratch/kitty-recovery-base-attempts)" = "-j8"
-test "$(cat /scratch/kitty-recovery-job-attempts)" = $'-j8\n-j1'
-test "$(cat /scratch/kitty-recovery-prepares)" = prepared
+if [[ "${KITTY_RECOVERY_COMPILER:-}" == gcc ]]; then
+    test "$(cat /scratch/kitty-recovery-compilers)" = $'kitty-invalid-cc\ngcc'
+    test "$(cat /scratch/kitty-recovery-prepares)" = $'prepared\nprepared'
+    if grep -q '"event":"recovery_checkpoint"' /scratch/kitty-recovery.jsonl; then exit 1; fi
+else
+    test "$(cat /scratch/kitty-recovery-job-attempts)" = $'-j8\n-j1'
+    test "$(cat /scratch/kitty-recovery-prepares)" = prepared
+fi
 test "$(portageq envvar MAKEOPTS)" = "-j8"
 sha256sum -c /scratch/kitty-recovery-makeconf.sha256
 portageq has_version / app-test/kitty-recovery-job

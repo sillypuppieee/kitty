@@ -1,0 +1,139 @@
+++ mktemp -d /scratch/fixture.XXXXXX
++ repo=/scratch/fixture.lOJVSn
++ name=kitty-staged-test
++ repository=kitty-fixture
++ [[ source == approved ]]
++ mkdir -p /etc/portage/repos.conf
++ cat
++ mkdir -p /scratch/fixture.lOJVSn/profiles /scratch/fixture.lOJVSn/metadata /scratch/fixture.lOJVSn/app-test/kitty-staged-test
++ printf '%s\n' kitty-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ cat
++ export 'FEATURES=-sandbox -usersandbox -userpriv -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export CLEAN_DELAY=0
++ CLEAN_DELAY=0
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ options=(--kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n)
++ atom=app-test/kitty-staged-test
++ marker=/usr/share/kitty-staged-test/marker
++ manager=emerge
++ request=app-test/kitty-staged-test
++ [[ source == kat ]]
++ [[ source == cleanup ]]
++ test '!' -e /usr/share/kitty-staged-test/marker
++ [[ source == binary ]]
++ [[ source == binary-prompt ]]
++ exec
++ KITTY_EVENT_FD=3
++ emerge --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --pretend --oneshot app-test/kitty-staged-test
+Kitty Resolving dependencies
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 0.54 s (backtrack: 0/20).
+
+Kitty Dependency planning returned status 0
+[ebuild  N     ] app-test/kitty-staged-test-1  USE="kitty-demo" 
++ test '!' -e /usr/share/kitty-staged-test/marker
++ exec
++ KITTY_EVENT_FD=3
++ emerge --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --oneshot app-test/kitty-staged-test
+Kitty Resolving dependencies
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.32 s (backtrack: 0/20).
+
+Kitty Dependency planning returned status 0
+Kitty Processing 1 package jobs
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+Kitty app-test/kitty-staged-test-1 · clean
+Kitty app-test/kitty-staged-test-1 · setup
+Kitty app-test/kitty-staged-test-1 · unpack
+>>> Unpacking source...
+>>> Source unpacked in /var/tmp/portage/app-test/kitty-staged-test-1/work
+Kitty app-test/kitty-staged-test-1 · prepare
+>>> Preparing source in /var/tmp/portage/app-test/kitty-staged-test-1/work ...
+>>> Source prepared.
+Kitty app-test/kitty-staged-test-1 · configure
+>>> Configuring source in /var/tmp/portage/app-test/kitty-staged-test-1/work ...
+>>> Source configured.
+Kitty app-test/kitty-staged-test-1 · compile
+>>> Compiling source in /var/tmp/portage/app-test/kitty-staged-test-1/work ...
+>>> Source compiled.
+Kitty app-test/kitty-staged-test-1 · test
+>>> Test phase [not enabled]: app-test/kitty-staged-test-1
+Kitty app-test/kitty-staged-test-1 · install
+
+>>> Install app-test/kitty-staged-test-1 into /var/tmp/portage/app-test/kitty-staged-test-1/image
+>>> Completed installing app-test/kitty-staged-test-1 into /var/tmp/portage/app-test/kitty-staged-test-1/image
+
+ [32m*[0m Final size of build directory:  8 KiB
+ [32m*[0m Final size of installed tree:  20 KiB
+
+
+>>> Installing (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+
+>>> Completed (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+Kitty [1/1] app-test/kitty-staged-test-1
+
+ * GNU info directory index is up-to-date.
++ grep -Fx 'Kitty transaction fixture' /usr/share/kitty-staged-test/marker
+Kitty transaction fixture
++ portageq has_version / app-test/kitty-staged-test
++ [[ source == source ]]
+++ mktemp -d /scratch/kitty-source-test.XXXXXX
++ workspace=/scratch/kitty-source-test.Rrvikd
++ /scratch/kitty-source prepare kitty-staged-test --workspace /scratch/kitty-source-test.Rrvikd/prepared
+portage.util.futures.executor.fork._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/portage/util/futures/executor/fork.py", line 75, in _guarded_fn_call
+    result = fn(*args, **kwargs)
+  File "/usr/lib/python3.14/site-packages/portage/package/ebuild/doebuild.py", line 1658, in _fetch_subprocess
+    _drop_privs_userfetch(mysettings)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/usr/lib/python3.14/site-packages/portage/package/ebuild/fetch.py", line 104, in _drop_privs_userfetch
+    os.setgroups(spawn_kwargs["groups"])
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/bin/ebuild", line 445, in <module>
+    main()
+    ~~~~^^
+  File "/usr/bin/ebuild", line 406, in main
+    a = portage.doebuild(
+        ebuild,
+    ...<4 lines>...
+        vartree=portage.db[portage.root]["vartree"],
+    )
+  File "/usr/lib/python3.14/site-packages/portage/package/ebuild/doebuild.py", line 1387, in doebuild
+    success = loop.run_until_complete(
+        loop.run_in_executor(
+    ...<7 lines>...
+        )
+    )
+  File "/usr/lib/python3.14/site-packages/portage/util/_eventloop/asyncio_event_loop.py", line 168, in _run_until_complete
+    return self._loop.run_until_complete(future)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/usr/lib/python3.14/asyncio/base_events.py", line 720, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+PermissionError: [Errno 1] Operation not permitted
+kitty-source: Command '['ebuild', '/scratch/fixture.lOJVSn/app-test/kitty-staged-test/kitty-staged-test-1.ebuild', 'unpack', 'prepare']' returned non-zero exit status 1.

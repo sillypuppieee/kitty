@@ -1,0 +1,190 @@
+From bb78ffb48c14bc2570f1cb7a36af55dbb8b309be Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Sun, 13 Dec 2026 21:18:55 +0000
+Subject: [PATCH] Show live native KAT progress and measured job completion
+
+---
+ lib/_emerge/_observability.py |  3 +-
+ lib/_emerge/help.py           |  2 +-
+ lib/_emerge/kitty_events.py   | 71 +++++++++++++++++++++++++++++++----
+ lib/_emerge/main.py           |  2 +-
+ 4 files changed, 68 insertions(+), 10 deletions(-)
+
+diff --git a/lib/_emerge/_observability.py b/lib/_emerge/_observability.py
+index 445272b..9d5bd1d 100644
+--- a/lib/_emerge/_observability.py
++++ b/lib/_emerge/_observability.py
+@@ -561,7 +561,8 @@ class ObservabilityMonitor:
+         key = _pkg_key(pkg.cpv, pkg.root) if pkg is not None else None
+         if pkg is not None:
+             emit_progress(
+-                "job_queued", package=str(pkg.cpv),
++                "job_queued", package=str(pkg.cpv), repository=pkg.repo,
++                method="Binary" if pkg.built else "Source",
+                 job="merge" if isinstance(task, _PackageMerge) else "extract" if pkg.built else "build",
+             )
+         if self.enabled:
+diff --git a/lib/_emerge/help.py b/lib/_emerge/help.py
+index 584429c..a9d3fed 100644
+--- a/lib/_emerge/help.py
++++ b/lib/_emerge/help.py
+@@ -143,7 +143,7 @@ def emerge_help():
+         + " >         ]"
+     )
+     print("          [ " + green("--kitty-package-mode") + " <source|binary|auto|ask> ]")
+-    print("          [ " + green("--kitty-progress") + " <raw|minimal|verbose> ]")
++    print("          [ " + green("--kitty-progress") + " <raw|minimal|verbose|dashboard> ]")
+     print(
+         bold("Actions:")
+         + "  [ "
+diff --git a/lib/_emerge/kitty_events.py b/lib/_emerge/kitty_events.py
+index 7604db9..1aa6e93 100644
+--- a/lib/_emerge/kitty_events.py
++++ b/lib/_emerge/kitty_events.py
+@@ -3,12 +3,16 @@
+ 
+ import json
+ import os
++from pathlib import Path
++import shutil
+ import stat
+ import sys
+ import time
+ import uuid
+ from contextlib import contextmanager
+ 
++from _emerge.kat_identity import command_name
++
+ 
+ def _event_fd():
+     value = os.environ.pop("KITTY_EVENT_FD", None)
+@@ -25,11 +29,18 @@ _emit = None
+ _owner = None
+ _progress = "raw"
+ _color = False
++_total = 0
++_completed = 0
++_jobs = {}
+ 
+ 
+ def configure_progress(options):
+     global _progress, _color
+-    _progress = options.get("--kitty-progress", "raw")
++    default = "dashboard" if (
++        command_name() == "kat" and sys.stderr.isatty() and sys.stdout.isatty()
++        and "--quiet" not in options
++    ) else "raw"
++    _progress = options.get("--kitty-progress", default)
+     _color = (
+         sys.stderr.isatty()
+         and options.get("--color") != "n"
+@@ -42,7 +53,31 @@ def journal_enabled():
+     return _emit is not None
+ 
+ 
++def _bar(completed, total, finished=False):
++    width = max(8, min(24, shutil.get_terminal_size((80, 24)).columns - 30))
++    percent = min(100 if finished else 99, (100 * completed) // max(total, 1))
++    full = width * percent // 100
++    filled, empty = ("█", "░") if "UTF" in (sys.stderr.encoding or "").upper() else ("#", "-")
++    return f"[{filled * full}{empty * (width - full)}] {percent}% ({completed}/{total} jobs)"
++
++
++def _resources():
++    try:
++        available = total = 0
++        for line in Path("/proc/meminfo").read_text().splitlines():
++            if line.startswith("MemAvailable:"):
++                available = int(line.split()[1])
++            elif line.startswith("MemTotal:"):
++                total = int(line.split()[1])
++        load = os.getloadavg()[0]
++        memory = (100 * (total - available)) // total if total and available else None
++    except (OSError, ValueError):
++        return ""
++    return f" · RAM {memory}% · load {load:.1f}" if memory is not None else f" · load {load:.1f}"
++
++
+ def emit_progress(event, **fields):
++    global _total, _completed
+     if (_emit is None and _progress == "raw") or _owner != os.getpid():
+         return
+     if _emit is not None:
+@@ -59,17 +94,37 @@ def emit_progress(event, **fields):
+     elif event == "repository_catalog_unavailable" and _progress == "verbose":
+         message = "Approved repository catalog unavailable"
+     elif event == "merge_started":
+-        message = f"Processing {fields['total']} package jobs"
++        _total, _completed = fields["total"], 0
++        message = f"Processing {_total} package jobs"
++        if _progress == "dashboard" and _total:
++            message = "Overall " + _bar(0, _total)
+     elif event == "package_job_completed":
+-        message = f"[{fields['completed']}/{fields['total']}] {fields['package']}"
+-    elif event == "package_phase" and _progress == "verbose":
++        _completed, _total = fields["completed"], fields["total"]
++        message = f"[{_completed}/{_total}] {fields['package']}"
++        if _progress == "dashboard" and _total:
++            message = "Overall " + _bar(_completed, _total)
++    elif event == "job_queued" and _progress == "dashboard" and fields["job"] != "merge":
++        _jobs[fields["package"]] = time.monotonic()
++        message = f"{fields['method']} · {fields['package']}::{fields['repository']}"
++    elif event == "package_phase" and _progress in ("verbose", "dashboard"):
+         message = f"{fields['package']} · {fields['phase']}"
++        if _progress == "dashboard":
++            start = _jobs.get(fields["package"], time.monotonic())
++            message += f" · {int(time.monotonic() - start)}s" + _resources()
++    elif event == "transaction_finished" and _progress == "dashboard" and _total:
++        elapsed = int(fields["elapsed_seconds"])
++        if fields["exit_status"] == 0 and _completed == _total:
++            message = "Overall " + _bar(_completed, _total, finished=True) + f" · {elapsed}s"
++        else:
++            message = f"Stopped after {_completed}/{_total} jobs · {elapsed}s"
+     elif event == "job_finished" and fields["exit_status"] != 0:
+         message = f"{fields['package']} failed in {fields['job']} (exit {fields['exit_status']})"
+     else:
+         return
+ 
+-    label = "\033[38;5;211mKitty\033[0m" if _color else "Kitty"
++    label = "KAT" if command_name() == "kat" else "Kitty"
++    if _color:
++        label = f"\033[38;5;211m{label}\033[0m"
+     try:
+         print(f"{label} {message}", file=sys.stderr, flush=True)
+     except OSError:
+@@ -79,7 +134,7 @@ def emit_progress(event, **fields):
+ @contextmanager
+ def transaction_events():
+     """Observe one invocation without changing its output or exit behavior."""
+-    global _emit, _owner, _progress
++    global _emit, _owner, _progress, _total, _completed
+     fd = _event_fd()
+ 
+     transaction = uuid.uuid4().hex
+@@ -115,7 +170,9 @@ def transaction_events():
+         failure = type(exc).__name__
+         raise
+     finally:
+-        emit("transaction_finished", exit_status=status, error_type=failure,
++        emit_progress("transaction_finished", exit_status=status, error_type=failure,
+              elapsed_seconds=time.monotonic() - started)
+         _emit = _owner = None
+         _progress = "raw"
++        _total = _completed = 0
++        _jobs.clear()
+diff --git a/lib/_emerge/main.py b/lib/_emerge/main.py
+index 194833b..3a9db8b 100644
+--- a/lib/_emerge/main.py
++++ b/lib/_emerge/main.py
+@@ -539,7 +539,7 @@ def parse_opts(tmpcmdline, silent=False):
+         },
+         "--kitty-progress": {
+             "help": "Show Kitty progress alongside normal output",
+-            "choices": ("raw", "minimal", "verbose"),
++            "choices": ("raw", "minimal", "verbose", "dashboard"),
+         },
+         "--load-average": {
+             "shortopt": "-l",
+-- 
+2.56.1
+

@@ -1,0 +1,31 @@
++ [[ ehxBc != *i* ]]
++ return
+++ mktemp -d /scratch/kitty-config.XXXXXX
++ root=/scratch/kitty-config.NzRJ5K
++ mkdir -p /scratch/kitty-config.NzRJ5K/etc/portage
++ echo CFLAGS=-O2
++ printf '%s\n' verbose auto automatic 900
++ /scratch/kitty-config --wizard --apply --config-root /scratch/kitty-config.NzRJ5K
+KAT progress (raw/minimal/verbose) [raw]: Package selection (source/binary/auto/ask) [ask]: Failure recovery (disabled/manual/assisted/automatic/unattended) [assisted]: Binary prompt threshold in seconds [600]: /scratch/kitty-config.NzRJ5K/etc/portage/make.conf
++ grep -Fx CFLAGS=-O2 /scratch/kitty-config.NzRJ5K/etc/portage/make.conf
+CFLAGS=-O2
++ PORTAGE_CONFIGROOT=/scratch/kitty-config.NzRJ5K
++ portageq envvar KAT_DEFAULT_OPTS KITTY_RECOVERY KITTY_BINARY_ASK_MIN_SECONDS
+--kitty-progress=verbose --kitty-package-mode=auto
+automatic
+900
+++ PORTAGE_CONFIGROOT=/scratch/kitty-config.NzRJ5K
+++ portageq envvar KITTY_BINARY_ASK_MIN_SECONDS
++ test 900 = 900
+++ PORTAGE_CONFIGROOT=/scratch/kitty-config.NzRJ5K
+++ portageq envvar KITTY_RECOVERY
++ test automatic = automatic
+++ PORTAGE_CONFIGROOT=/scratch/kitty-config.NzRJ5K
+++ portageq envvar KAT_DEFAULT_OPTS
++ test '--kitty-progress=verbose --kitty-package-mode=auto' = '--kitty-progress=verbose --kitty-package-mode=auto'
++ /scratch/kitty-config --apply --config-root /scratch/kitty-config.NzRJ5K --progress=minimal
+/scratch/kitty-config.NzRJ5K/etc/portage/make.conf
+++ grep -c '^# BEGIN kitty-config$' /scratch/kitty-config.NzRJ5K/etc/portage/make.conf
++ test 1 = 1
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 75274088448 16793096192  82% /home/lillie/Projects/kitty

@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Round-trip a text modification against two disposable prepared worktrees.
+set -euxo pipefail
+cd "$(dirname "$0")/../.."
+tool="$PWD/kitty/source/kitty-source"
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+git init -q "$scratch/source"
+printf 'old value\n' > "$scratch/source/demo.txt"
+printf 'retired\n' > "$scratch/source/old.txt"
+git -C "$scratch/source" add .
+git -C "$scratch/source" -c user.name=Fixture -c user.email=fixture@kitty.invalid commit -qm Baseline
+git clone -q "$scratch/source" "$scratch/target"
+printf '[kat]\nnew value\n' > "$scratch/source/demo.txt"
+printf 'new file\n' > "$scratch/source/new.txt"
+git -C "$scratch/source" rm -q old.txt
+git -C "$scratch/source" add new.txt
+"$tool" export app-test/demo --version 1 --repository fixture --workspace "$scratch/source" --output "$scratch/demo.kat"
+"$tool" inspect "$scratch/demo.kat"
+"$tool" import "$scratch/demo.kat" --workspace "$scratch/target" --dry-run
+test -z "$(git -C "$scratch/target" status --porcelain)"
+"$tool" import "$scratch/demo.kat" --workspace "$scratch/target"
+cmp "$scratch/source/demo.txt" "$scratch/target/demo.txt"
+cmp "$scratch/source/new.txt" "$scratch/target/new.txt"
+test ! -e "$scratch/target/old.txt"
+sed 's@b/demo.txt@b/../escape.txt@g' "$scratch/demo.kat" > "$scratch/unsafe.kat"
+if "$tool" inspect "$scratch/unsafe.kat"; then
+    exit 1
+fi
+test ! -e "$scratch/escape.txt"
+git clone -q "$scratch/source" "$scratch/wrong-baseline"
+printf 'different version\n' > "$scratch/wrong-baseline/demo.txt"
+git -C "$scratch/wrong-baseline" add demo.txt
+git -C "$scratch/wrong-baseline" -c user.name=Fixture -c user.email=fixture@kitty.invalid commit -qm Different
+if "$tool" import "$scratch/demo.kat" --workspace "$scratch/wrong-baseline" --dry-run; then
+    exit 1
+fi
+test -z "$(git -C "$scratch/wrong-baseline" status --porcelain)"
+

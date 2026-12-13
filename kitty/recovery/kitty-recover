@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Archive a package and restore an explicitly selected native replacement."""
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import stat
+import subprocess
+import sys
+
+# Keep recovery independent of imports from the package manager being repaired.
+SELECTOR = re.compile(
+    r"=(?P<atom>[A-Za-z0-9_][A-Za-z0-9+_.-]*/[A-Za-z0-9_][A-Za-z0-9+_-]*?)"
+    r"-[0-9]+(?:\.[0-9]+)*[a-z]?(?:_(?:alpha|beta|pre|rc|p)[0-9]*)*(?:-r[0-9]+)?"
+    r"::[A-Za-z0-9_][A-Za-z0-9+_.-]*"
+)
+LIMIT = 64 * 1024
+
+
+def sha(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def bundle(directory):
+    directory = directory.resolve(strict=True)
+    with (directory / "kitty-source-bundle.json").open("rb") as stream:
+        contents = stream.read(LIMIT + 1)
+    if len(contents) > LIMIT:
+        raise ValueError("Replacement manifest exceeds the size limit")
+    data = json.loads(contents)
+    selector = SELECTOR.fullmatch(data["selector"])
+    relative = Path(data["file"])
+    if selector is None or relative.is_absolute() or ".." in relative.parts:
+        raise ValueError("Invalid replacement selector or path")
+    package = directory / relative
+    if (
+        not package.resolve().is_relative_to(directory) or package.is_symlink()
+        or not package.name.endswith(".gpkg.tar") or sha(package) != data["sha256"]
+        or set(directory.rglob("*.gpkg.tar")) != {package}
+        or any(directory.rglob("*.tbz2"))
+    ):
+        raise ValueError("Replacement does not match its native package manifest")
+    return directory, data, package
+
+
+def report(path, data):
+    tmp = path.with_suffix(".tmp")
+    with tmp.open("x", encoding="utf-8") as stream:
+        json.dump(data, stream, indent=2)
+        stream.write("\n")
+    tmp.replace(path)
+
+
+def run(argv, env, log):
+    with log.open("ab") as stream:
+        child = subprocess.Popen(argv, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        with child.stdout:
+            for chunk in iter(lambda: child.stdout.read1(65536), b""):
+                sys.stdout.buffer.write(chunk)
+                sys.stdout.buffer.flush()
+                stream.write(chunk)
+        if child.wait() != 0:
+            raise subprocess.CalledProcessError(child.returncode, argv)
+
+
+def recover(replacement, archive_parent, engine, snapshot, yes, source, modification):
+    directory, data, package = bundle(replacement)
+    atom = SELECTOR.fullmatch(data["selector"])["atom"]
+    config_root = Path(os.environ.get("PORTAGE_CONFIGROOT", "/") or "/")
+    active = config_root / "etc/portage/kitty-modifications" / (atom + ".kat")
+    if not yes:
+        if not sys.stdin.isatty() or input(f"Archive and reinstall {data['selector']}? [y/N] ").strip().lower() != "y":
+            return
+    package_tool = shutil.which(engine)
+    snapshot_tool = shutil.which(snapshot)
+    if not package_tool or not snapshot_tool:
+        raise ValueError("Recovery needs a working package engine and quickpkg")
+    archive_parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if shutil.disk_usage(archive_parent).free < package.stat().st_size * 2:
+        raise ValueError("Insufficient space for the recovery archive")
+    now = datetime.now(timezone.utc)
+    archive = archive_parent / f"{now:%Y%m%dT%H%M%SZ}-{secrets.token_hex(4)}"
+    archive.mkdir(mode=0o700)
+    print(f"Recovery archive: {archive}", flush=True)
+    binaries = archive / "binaries"
+    binaries.mkdir()
+    logger = archive / "transaction.log"
+    metadata = {"timestamp": now.isoformat(), "replacement": data, "engine": package_tool,
+                "status": "archiving", "preserved": []}
+    report(archive / "metadata.json", metadata)
+    try:
+        env = dict(os.environ, PKGDIR=str(binaries), BINPKG_FORMAT="gpkg", KITTY_STANDARD="1")
+        run([snapshot_tool, "--include-config=n", data["selector"]], env, logger)
+        saved = list(binaries.rglob("*.gpkg.tar"))
+        if len(saved) != 1:
+            raise ValueError("The installed package could not be archived as one GPKG")
+        report(binaries / "kitty-source-bundle.json", {
+            "selector": data["selector"], "file": str(saved[0].relative_to(binaries)),
+            "sha256": sha(saved[0]),
+        })
+        bundle(binaries)
+        metadata["preserved"].append("package payload")
+        if source:
+            shutil.copytree(source, archive / "source", symlinks=True)
+            metadata["preserved"].append("supplied source workspace")
+        if modification:
+            shutil.copyfile(modification, archive / "modification.kat")
+            metadata["preserved"].append("supplied modification")
+        try:
+            active_stat = active.lstat()
+        except FileNotFoundError:
+            active_stat = None
+        if active_stat is not None:
+            if not stat.S_ISREG(active_stat.st_mode):
+                raise ValueError(f"Active modification is not a regular file: {active}")
+            shutil.copyfile(active, archive / "active-modification.kat", follow_symlinks=False)
+            metadata["preserved"].append("active modification")
+        metadata["status"] = "replacement pending"
+        report(archive / "metadata.json", metadata)
+        env["PKGDIR"] = str(directory)
+        command = [package_tool, "--ignore-default-opts", "--getbinpkg=n",
+                   "--package-moves=n", "--usepkgonly", "--oneshot", data["selector"]]
+        run(command, env, logger)
+        metadata["status"] = "replacement installed"
+        if active_stat is not None:
+            saved_modification = archive / "active-modification.kat"
+            updated = active.lstat()
+            if (not os.path.samestat(active_stat, updated)
+                    or sha(active) != sha(saved_modification)):
+                raise ValueError("Active modification changed during replacement, so it remains registered")
+            disabled = active.with_suffix(f".kat.{archive.name}.disabled")
+            os.link(active, disabled, follow_symlinks=False)
+            active.unlink()
+            metadata["inactive_modification"] = str(disabled)
+        metadata["status"] = "restored"
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        if metadata["status"] != "replacement installed":
+            metadata["status"] = "failed"
+        raise
+    finally:
+        report(archive / "metadata.json", metadata)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    subcommands = parser.add_subparsers(dest="action", required=True)
+    inspect = subcommands.add_parser("inspect")
+    inspect.add_argument("bundle", type=Path)
+    restore = subcommands.add_parser("restore")
+    restore.add_argument("bundle", type=Path)
+    restore.add_argument("--archive-dir", type=Path, required=True)
+    restore.add_argument("--engine", default="emerge")
+    restore.add_argument("--snapshot-tool", default="quickpkg")
+    restore.add_argument("--source", type=Path)
+    restore.add_argument("--modification", type=Path)
+    restore.add_argument("--yes", action="store_true")
+    args = parser.parse_args()
+    try:
+        if args.action == "inspect":
+            _, data, _ = bundle(args.bundle)
+            print(json.dumps(data, indent=2))
+        else:
+            recover(args.bundle, args.archive_dir, args.engine, args.snapshot_tool, args.yes, args.source, args.modification)
+    except (KeyError, TypeError, ValueError, OSError, subprocess.CalledProcessError) as error:
+        print(f"kitty-recover: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

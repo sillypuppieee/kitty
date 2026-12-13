@@ -1,0 +1,240 @@
+From 1b9057188d4035f5c92be4b21a831b23b7c2e48b Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Sun, 13 Dec 2026 21:01:16 +0000
+Subject: [PATCH] Apply registered exact-baseline modifications in native KAT
+ builds
+
+---
+ lib/_emerge/EbuildExecuter.py    |   4 +-
+ lib/_emerge/EbuildPhase.py       |  13 ++++
+ lib/_emerge/actions.py           |  16 ++++-
+ lib/_emerge/depgraph.py          |   4 ++
+ lib/_emerge/kat_modifications.py | 108 +++++++++++++++++++++++++++++++
+ lib/_emerge/meson.build          |   1 +
+ 6 files changed, 143 insertions(+), 3 deletions(-)
+ create mode 100644 lib/_emerge/kat_modifications.py
+
+diff --git a/lib/_emerge/EbuildExecuter.py b/lib/_emerge/EbuildExecuter.py
+index f88d3ed..cedebb9 100644
+--- a/lib/_emerge/EbuildExecuter.py
++++ b/lib/_emerge/EbuildExecuter.py
+@@ -95,7 +95,9 @@ class EbuildExecuter(CompositeTask):
+             self.wait()
+             return
+ 
+-        if self._can_skip_source_phases():
++        from _emerge.kat_modifications import modification_path
++
++        if modification_path(self.settings, self.pkg.cp) is None and self._can_skip_source_phases():
+             # No source and no ebuild-defined src_* phases: unpack and
+             # src_prepare/configure/compile/test would only run no-op
+             # default bodies. Skip straight to src_install (which creates
+diff --git a/lib/_emerge/EbuildPhase.py b/lib/_emerge/EbuildPhase.py
+index 1d7f747..a4122c7 100644
+--- a/lib/_emerge/EbuildPhase.py
++++ b/lib/_emerge/EbuildPhase.py
+@@ -466,6 +466,19 @@ class EbuildPhase(CompositeTask):
+         elif self.phase == "postinst":
+             _postinst_bsdflags(settings)
+ 
++        if self.phase == "prepare" and self.settings.get("EMERGE_FROM") == "ebuild":
++            from _emerge.kat_modifications import apply_prepared
++            import subprocess
++
++            try:
++                apply_prepared(self.settings)
++            except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError) as error:
++                writemsg(f"!!! KAT source modification failed: {error}\n", noiselevel=-1)
++                self.returncode = 1
++                self._current_task = None
++                self.wait()
++                return
++
+         post_phase_cmds = _post_phase_cmds.get(self.phase)
+         if post_phase_cmds is not None:
+             if logfile is not None and self.phase in ("install",):
+diff --git a/lib/_emerge/actions.py b/lib/_emerge/actions.py
+index a3256bb..0fd9227 100644
+--- a/lib/_emerge/actions.py
++++ b/lib/_emerge/actions.py
+@@ -506,6 +506,10 @@ def _kitty_plan_jobs(mergelist):
+ 
+ 
+ def _kitty_plan(mergelist):
++    from _emerge.kat_modifications import check_plan
++
++    for message in check_plan(mergelist):
++        print(message)
+     if journal_enabled():
+         emit_progress("install_plan", jobs=_kitty_plan_jobs(mergelist))
+ 
+@@ -875,7 +879,11 @@ def action_build(
+             mergelist_shown = True
+             if retval != os.EX_OK:
+                 return retval
+-        _kitty_plan(mymergelist)
++        try:
++            _kitty_plan(mymergelist)
++        except ValueError as error:
++            writemsg(f"{error}\n", noiselevel=-1)
++            return 1
+         return os.EX_OK
+ 
+     gpg = None
+@@ -1008,7 +1016,11 @@ def action_build(
+             if graph_config is None:
+                 graph_config = mydepgraph.schedulerGraph()
+ 
+-            _kitty_plan(graph_config.mergelist)
++            try:
++                _kitty_plan(graph_config.mergelist)
++            except ValueError as error:
++                writemsg(f"{error}\n", noiselevel=-1)
++                return 1
+             mergetask = Scheduler(
+                 settings,
+                 trees,
+diff --git a/lib/_emerge/depgraph.py b/lib/_emerge/depgraph.py
+index 833040d..c6d519c 100644
+--- a/lib/_emerge/depgraph.py
++++ b/lib/_emerge/depgraph.py
+@@ -8301,6 +8301,10 @@ class depgraph:
+                         continue
+ 
+                     if built and not installed:
++                        from _emerge.kat_modifications import modification_path
++
++                        if modification_path(pkg.root_config.settings, pkg.cp) is not None:
++                            continue
+                         in_usepkg_exclude = (
+                             have_usepkg_exclude
+                             and usepkg_exclude.findAtomForPackage(
+diff --git a/lib/_emerge/kat_modifications.py b/lib/_emerge/kat_modifications.py
+new file mode 100644
+index 0000000..7081f49
+--- /dev/null
++++ b/lib/_emerge/kat_modifications.py
+@@ -0,0 +1,108 @@
++# SPDX-License-Identifier: GPL-2.0-only
++"""Apply explicitly enabled exact-baseline source modifications."""
++
++import hashlib
++import os
++from pathlib import Path
++import re
++import stat
++import subprocess
++import tempfile
++import tomllib
++
++from _emerge.kitty_events import emit_progress
++from portage.const import USER_CONFIG_PATH
++from portage.versions import cpv_getversion
++
++_LIMIT = 8 * 1024 * 1024
++
++
++def modification_path(settings, cp):
++    if os.environ.get("KITTY_STANDARD") == "1":
++        return None
++    if not re.fullmatch(r"[\w+.-]+/[\w+.-]+", cp) or any(
++        part in (".", "..") for part in cp.split("/")
++    ):
++        return None
++    base = Path(settings["PORTAGE_CONFIGROOT"]) / USER_CONFIG_PATH / "kitty-modifications"
++    path = base / (cp + ".kat")
++    return path if path.exists() or path.is_symlink() else None
++
++
++def _read(path):
++    for entry in (path.parent.parent, path.parent, path):
++        info = entry.lstat()
++        acceptable = (stat.S_ISREG(info.st_mode) if entry == path else stat.S_ISDIR(info.st_mode))
++        if not acceptable or info.st_uid != os.geteuid() or info.st_mode & 0o022:
++            raise ValueError(f"Unsafe active modification registry entry: {entry}")
++    with path.open("rb") as stream:
++        contents = stream.read(_LIMIT + 1)
++    if len(contents) > _LIMIT:
++        raise ValueError("Active modification exceeds 8 MiB")
++    document = tomllib.loads(contents.decode("utf-8"))
++    if document["kat"]["format"] != 1 or set(document) != {"kat", "package", "patch"}:
++        raise ValueError("Unsupported active modification format")
++    return document, hashlib.sha256(contents).hexdigest()
++
++
++def check_plan(mergelist):
++    for pkg in mergelist:
++        if getattr(pkg, "operation", None) != "merge":
++            continue
++        settings = pkg.root_config.settings
++        path = modification_path(settings, pkg.cp)
++        if path is None:
++            continue
++        try:
++            document, digest = _read(path)
++            target = document["package"]
++            if pkg.type_name != "ebuild" or target["atom"] != pkg.cp or (
++                target["version"] != cpv_getversion(pkg.cpv) or target["repository"] != pkg.repo
++            ):
++                raise ValueError("selected version or repository differs from the active modification")
++        except (KeyError, TypeError, ValueError, OSError) as error:
++            raise ValueError(f"KAT modification conflict for {pkg.cpv}: {error}") from error
++        emit_progress("local_modification", package=str(pkg.cpv), sha256=digest)
++        yield f"KAT local modification: {pkg.cpv} ({digest[:12]})"
++
++
++def apply_prepared(settings):
++    cp = f"{settings['CATEGORY']}/{settings['PN']}"
++    path = modification_path(settings, cp)
++    if path is None:
++        return
++    document, digest = _read(path)
++    target = document["package"]
++    if (target["atom"] != cp or target["version"] != settings["PF"][len(settings["PN"]) + 1:]
++            or target["repository"] != settings["PORTAGE_REPO_NAME"]):
++        raise ValueError(f"KAT modification does not match {settings['PF']}")
++    for name, expected in target.get("source_sha256", {}).items():
++        if not re.fullmatch(r"[a-zA-Z0-9+_.-]+", name) or name in (".", ".."):
++            raise ValueError("Invalid pinned distfile name")
++        with (Path(settings["DISTDIR"]) / name).open("rb") as stream:
++            if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
++                raise ValueError(f"KAT distfile checksum mismatch: {name}")
++    patch = document["patch"]["unified"]
++    if not isinstance(patch, str) or not patch.startswith("diff --git ") or re.search(
++        r"(?m)^(GIT binary patch|old mode |new mode |rename |copy |index [0-9a-f.]+ (120000|160000)$|"
++        r"(new file|deleted file) mode (?!100644$))", patch
++    ):
++        raise ValueError("Unsupported active patch")
++    work = Path(settings["WORKDIR"])
++    # Use a private index and ignore Git environment inherited from the caller.
++    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
++    env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null")
++    with tempfile.TemporaryDirectory(prefix="kat-index-", dir=settings["T"]) as temporary:
++        git = ["git", "-c", "core.hooksPath=/dev/null", "--git-dir", temporary, "--work-tree", str(work)]
++        def run(*args, data=None):
++            return subprocess.run(
++                [*git, *args], cwd=work, env=env, text=True, input=data,
++                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
++            ).stdout
++        run("init", "--quiet", "--template=")
++        run("add", "--force", "--", ".")
++        if run("write-tree").strip() != target["baseline"]:
++            raise ValueError(f"KAT prepared source differs from the registered baseline for {cp}")
++        run("apply", "--index", "--check", "-", data=patch)
++        run("apply", "--index", "-", data=patch)
++    emit_progress("local_modification_applied", package=cp, sha256=digest)
+diff --git a/lib/_emerge/meson.build b/lib/_emerge/meson.build
+index 716b7b9..86b23e8 100644
+--- a/lib/_emerge/meson.build
++++ b/lib/_emerge/meson.build
+@@ -88,6 +88,7 @@ py.install_sources(
+         'kitty_build_history.py',
+         'kitty_events.py',
+         'kat_identity.py',
++        'kat_modifications.py',
+         'kitty_repositories.py',
+         'kitty_recovery.py',
+         'main.py',
+-- 
+2.56.1
+

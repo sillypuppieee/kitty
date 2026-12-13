@@ -1,0 +1,191 @@
+++ mktemp -d /scratch/recovery.XXXXXX
++ repo=/scratch/recovery.ZmVoYM
++ mkdir -p /scratch/recovery.ZmVoYM/profiles /scratch/recovery.ZmVoYM/metadata /scratch/recovery.ZmVoYM/app-test/kitty-recovery-base /scratch/recovery.ZmVoYM/app-test/kitty-recovery-job
++ mkdir -p /etc/portage/repos.conf
++ config=/etc/portage/repos.conf/kitty-recovery-fixture.conf
++ test '!' -e /etc/portage/repos.conf/kitty-recovery-fixture.conf
++ trap 'rm -f -- "$config"' EXIT
++ printf '%s\n' kitty-recovery-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ printf '[kitty-recovery-fixture]\nlocation = %s\nauto-sync = no\n' /scratch/recovery.ZmVoYM
++ cat
++ cat
++ [[ compiler == compiler ]]
++ python3 - /scratch/recovery.ZmVoYM/app-test/kitty-recovery-job/kitty-recovery-job-1.ebuild
++ export CC=kitty-invalid-cc CXX=kitty-invalid-cxx KITTY_RECOVERY_COMPILER=gcc
++ CC=kitty-invalid-cc
++ CXX=kitty-invalid-cxx
++ KITTY_RECOVERY_COMPILER=gcc
++ :
++ set -- automatic
++ export MAKEOPTS=-j8 KITTY_RECOVERY=automatic CLEAN_DELAY=0
++ MAKEOPTS=-j8
++ KITTY_RECOVERY=automatic
++ CLEAN_DELAY=0
++ export 'FEATURES=-sandbox -usersandbox -userpriv -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ options=(--ignore-default-opts --package-moves=n --color=n --jobs=1)
++ portageq has_version / app-test/kitty-recovery-base
++ sha256sum /etc/portage/make.conf
++ :
++ :
++ :
++ exec
++ KITTY_EVENT_FD=3
++ emerge --ignore-default-opts --package-moves=n --color=n --jobs=1 --oneshot app-test/kitty-recovery-job
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.39 s (backtrack: 0/20).
+
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 2) app-test/kitty-recovery-base-1::kitty-recovery-fixture
+ * Fetching files in the background.
+ * To view fetch progress, run in another terminal:
+ * tail -f /var/log/emerge-fetch.log
+>>> Unpacking source...
+>>> Source unpacked in /var/tmp/portage/app-test/kitty-recovery-base-1/work
+>>> Preparing source in /var/tmp/portage/app-test/kitty-recovery-base-1/work ...
+>>> Source prepared.
+>>> Configuring source in /var/tmp/portage/app-test/kitty-recovery-base-1/work ...
+>>> Source configured.
+>>> Compiling source in /var/tmp/portage/app-test/kitty-recovery-base-1/work ...
+>>> Source compiled.
+>>> Test phase [not enabled]: app-test/kitty-recovery-base-1
+
+>>> Install app-test/kitty-recovery-base-1 into /var/tmp/portage/app-test/kitty-recovery-base-1/image
+>>> Completed installing app-test/kitty-recovery-base-1 into /var/tmp/portage/app-test/kitty-recovery-base-1/image
+
+ [32m*[0m Final size of build directory:  4 KiB
+ [32m*[0m Final size of installed tree:  20 KiB
+
+
+>>> Installing (1 of 2) app-test/kitty-recovery-base-1::kitty-recovery-fixture
+
+>>> Completed (1 of 2) app-test/kitty-recovery-base-1::kitty-recovery-fixture
+
+>>> Emerging (2 of 2) app-test/kitty-recovery-job-1::kitty-recovery-fixture
+>>> Unpacking source...
+>>> Source unpacked in /var/tmp/portage/app-test/kitty-recovery-job-1/work
+>>> Preparing source in /var/tmp/portage/app-test/kitty-recovery-job-1/work ...
+>>> Source prepared.
+>>> Configuring source in /var/tmp/portage/app-test/kitty-recovery-job-1/work ...
+>>> Source configured.
+>>> Compiling source in /var/tmp/portage/app-test/kitty-recovery-job-1/work ...
+ [31;01m*[0m ERROR: app-test/kitty-recovery-job-1::kitty-recovery-fixture failed (compile phase):
+ [31;01m*[0m   unsupported compiler: fixture configured toolchain
+ [31;01m*[0m 
+ [31;01m*[0m Call stack:
+ [31;01m*[0m     ebuild.sh, line 161:  Called src_compile
+ [31;01m*[0m   environment, line 168:  Called die
+ [31;01m*[0m The specific snippet of code:
+ [31;01m*[0m           die 'unsupported compiler: fixture configured toolchain';
+ [31;01m*[0m 
+ [31;01m*[0m If you need support, post the output of `emerge --info '=app-test/kitty-recovery-job-1::kitty-recovery-fixture'`,
+ [31;01m*[0m the complete build log and the output of `emerge -pqv '=app-test/kitty-recovery-job-1::kitty-recovery-fixture'`.
+ [31;01m*[0m The complete build log is located at '/var/tmp/portage/app-test/kitty-recovery-job-1/temp/build.log'.
+ [31;01m*[0m The ebuild environment file is located at '/var/tmp/portage/app-test/kitty-recovery-job-1/temp/environment'.
+ [31;01m*[0m Working directory: '/var/tmp/portage/app-test/kitty-recovery-job-1/work'
+ [31;01m*[0m S: '/var/tmp/portage/app-test/kitty-recovery-job-1/work'
+
+>>> Failed to emerge app-test/kitty-recovery-job-1, Log file:
+
+>>>  '/var/tmp/portage/app-test/kitty-recovery-job-1/temp/build.log'
+
+ * Messages for package app-test/kitty-recovery-job-1:
+
+ * ERROR: app-test/kitty-recovery-job-1::kitty-recovery-fixture failed (compile phase):
+ *   unsupported compiler: fixture configured toolchain
+ * Call stack:
+ *     ebuild.sh, line 161:  Called src_compile
+ *   environment, line 168:  Called die
+ * The specific snippet of code:
+ *           die 'unsupported compiler: fixture configured toolchain';
+ * If you need support, post the output of `emerge --info '=app-test/kitty-recovery-job-1::kitty-recovery-fixture'`,
+ * the complete build log and the output of `emerge -pqv '=app-test/kitty-recovery-job-1::kitty-recovery-fixture'`.
+ * The complete build log is located at '/var/tmp/portage/app-test/kitty-recovery-job-1/temp/build.log'.
+ * The ebuild environment file is located at '/var/tmp/portage/app-test/kitty-recovery-job-1/temp/environment'.
+ * Working directory: '/var/tmp/portage/app-test/kitty-recovery-job-1/work'
+ * S: '/var/tmp/portage/app-test/kitty-recovery-job-1/work'
+Kitty diagnosis for app-test/kitty-recovery-job-1: compiler_incompatible (confirmed).
+Build log: /var/tmp/portage/app-test/kitty-recovery-job-1/temp/build.log
+Calculating dependencies ... done!
+Dependency resolution took 0.18 s.
+
+*** Resuming merge...
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) app-test/kitty-recovery-job-1::kitty-recovery-fixture
+>>> Unpacking source...
+>>> Source unpacked in /var/tmp/portage/app-test/kitty-recovery-job-1/work
+>>> Preparing source in /var/tmp/portage/app-test/kitty-recovery-job-1/work ...
+>>> Source prepared.
+>>> Configuring source in /var/tmp/portage/app-test/kitty-recovery-job-1/work ...
+>>> Source configured.
+>>> Compiling source in /var/tmp/portage/app-test/kitty-recovery-job-1/work ...
+>>> Source compiled.
+>>> Test phase [not enabled]: app-test/kitty-recovery-job-1
+
+>>> Install app-test/kitty-recovery-job-1 into /var/tmp/portage/app-test/kitty-recovery-job-1/image
+>>> Completed installing app-test/kitty-recovery-job-1 into /var/tmp/portage/app-test/kitty-recovery-job-1/image
+
+ [32m*[0m Final size of build directory: 24 KiB
+ [32m*[0m Final size of installed tree:  20 KiB
+
+
+>>> Installing (1 of 1) app-test/kitty-recovery-job-1::kitty-recovery-fixture
+
+>>> Completed (1 of 1) app-test/kitty-recovery-job-1::kitty-recovery-fixture
+
+ * GNU info directory index is up-to-date.
+++ cat /scratch/kitty-recovery-base-attempts
++ test -j8 = -j8
++ [[ gcc == gcc ]]
+++ cat /scratch/kitty-recovery-compilers
++ test $'kitty-invalid-cc\ngcc' = $'kitty-invalid-cc\ngcc'
+++ cat /scratch/kitty-recovery-prepares
++ test $'prepared\nprepared' = $'prepared\nprepared'
++ grep -q '"event":"recovery_checkpoint"' /scratch/kitty-recovery.jsonl
+++ portageq envvar MAKEOPTS
++ test -j8 = -j8
++ sha256sum -c /scratch/kitty-recovery-makeconf.sha256
+/etc/portage/make.conf: OK
++ portageq has_version / app-test/kitty-recovery-job
++ emerge --ignore-default-opts --package-moves=n --color=n --jobs=1 --unmerge app-test/kitty-recovery-job app-test/kitty-recovery-base
+ * This action can remove important packages! In order to be safer, use
+ * `emerge -pv --depclean <atom>` to check for reverse dependencies before
+ * removing packages.
+
+ app-test/kitty-recovery-job
+    selected: 1 
+   protected: none 
+     omitted: none 
+
+ app-test/kitty-recovery-base
+    selected: 1 
+   protected: none 
+     omitted: none 
+
+All selected packages: =app-test/kitty-recovery-job-1 =app-test/kitty-recovery-base-1
+
+>>> 'Selected' packages are slated for removal.
+>>> 'Protected' and 'omitted' packages will not be removed.
+
+>>> Unmerging (1 of 2) app-test/kitty-recovery-job-1...
+>>> Unmerging (2 of 2) app-test/kitty-recovery-base-1...
+
+ * GNU info directory index is up-to-date.
++ rm -f -- /etc/portage/repos.conf/kitty-recovery-fixture.conf
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 76115066880 15952117760  83% /home/lillie/Projects/kitty

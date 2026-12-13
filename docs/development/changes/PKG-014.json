@@ -1,0 +1,35 @@
+{
+  "id": "PKG-014",
+  "recorded_at": "2026-12-13T21:24:24+00:00",
+  "title": "Pinned optional repositories",
+  "files": [
+    "kitty/package-manager/tests/staged-pinned-repository.sh",
+    "scripts/testing/portage-stage",
+    "kitty/package-manager/source/lib/_emerge/kitty_repositories.py",
+    "kitty/package-manager/patches/0016-pinned-optional-repositories.patch"
+  ],
+  "configuration_symbols": [
+    "git_url",
+    "revision",
+    "packages"
+  ],
+  "original": "Only already present repository paths were usable",
+  "replacement": "Fetch an approved exact commit for inventory matches",
+  "technical_explanation": "Fetch an approved exact commit for inventory matches",
+  "reason": "Pinned optional repositories",
+  "expected_benefit": "Fetch an approved exact commit for inventory matches",
+  "compatibility": "A local Git snapshot was fetched, built and resolved again from cache with the remote removed.",
+  "dependencies": [
+    "Staged Gentoo root",
+    "Native Portage payload"
+  ],
+  "validation": {
+    "commands": [
+      "scripts/testing/portage-stage pinned-repo"
+    ],
+    "result": "A local Git snapshot was fetched, built and resolved again from cache with the remote removed.",
+    "raw_evidence": "evidence/kat-pinned-repo/transaction.log"
+  },
+  "git_reference": "05b13f381f7b7a48d32117dc42dcf89b4e8ce302",
+  "rollback": "Revert the corresponding project history commit and reinstall the prior staged payload."
+}

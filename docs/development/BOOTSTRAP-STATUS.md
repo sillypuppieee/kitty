@@ -27,3 +27,7 @@ Bootstrap source acquisition and infrastructure preparation.
 
 Do not mark tasks complete without implementation
 and supporting test evidence.
+
+## Standalone development image
+
+The amd64 image now boots under QEMU UEFI using Kitty kernel 7.3.8, the signed OpenRC base and the staged native KAT command. The serial shell executed a smoke command and powered down. The development image runs in RAM and has no installer or physical-hardware certification. [ISO change and validation](changes/ISO-001.md)

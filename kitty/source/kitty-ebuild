@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Generate a reviewable native ebuild from a pinned source release description."""
+
+import argparse
+import hashlib
+from pathlib import Path
+import re
+import shutil
+import sys
+import tempfile
+import tomllib
+from urllib.parse import urlsplit
+
+_TOKEN = re.compile(r"[a-zA-Z0-9+_.-]+")
+_ATOM = re.compile(r"[a-zA-Z0-9+_.-]+/[a-zA-Z0-9+_.-]+")
+_SHA = re.compile(r"[0-9a-f]{64}")
+_TEMPLATES = {
+    "meson": "inherit meson\n",
+    "cmake": "inherit cmake\n",
+    "make": """src_compile() {
+    emake
+}
+src_install() {
+    emake DESTDIR="${D}" install
+}
+""",
+}
+
+
+def identifier(value):
+    return isinstance(value, str) and value not in (".", "..") and bool(_TOKEN.fullmatch(value))
+
+
+def generate(descriptor, archive, repository):
+    with descriptor.open("rb") as stream:
+        spec = tomllib.load(stream)
+    required = {"atom", "version", "url", "sha256", "license", "build_system", "source_directory"}
+    if not required <= spec.keys() <= required | {"dependencies"}:
+        raise ValueError("Invalid source descriptor fields")
+    atom, version, url = (spec[key] for key in ("atom", "version", "url"))
+    if not isinstance(atom, str) or not _ATOM.fullmatch(atom) or not all(
+        identifier(part) for part in atom.split("/")
+    ) or not identifier(version):
+        raise ValueError("Invalid package atom or version")
+    site = urlsplit(url)
+    if site.scheme != "https" or not site.hostname or site.username or site.password or not re.fullmatch(
+        r"https://[A-Za-z0-9/+:._%-]+", url
+    ):
+        raise ValueError("Use a plain HTTPS release URL")
+    if not identifier(archive.name) or not identifier(spec["source_directory"]):
+        raise ValueError("Invalid source archive or top-level directory")
+    if not identifier(spec["license"]) or spec["build_system"] not in _TEMPLATES:
+        raise ValueError("Unsupported licence token or build template")
+    dependencies = spec.get("dependencies", [])
+    if not isinstance(dependencies, list) or any(
+        not isinstance(dep, str) or not _ATOM.fullmatch(dep)
+        or not all(identifier(part) for part in dep.split("/")) for dep in dependencies
+    ):
+        raise ValueError("Dependencies must be fully qualified native package atoms")
+    expected = spec["sha256"]
+    if not isinstance(expected, str) or not _SHA.fullmatch(expected):
+        raise ValueError("A lowercase SHA-256 pin is required")
+    checksums = [hashlib.sha256(), hashlib.blake2b(), hashlib.sha512()]
+    size = 0
+    with archive.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            size += len(chunk)
+            for checksum in checksums:
+                checksum.update(chunk)
+    digest, blake, sha512 = [value.hexdigest() for value in checksums]
+    if digest != expected:
+        raise ValueError("Source archive SHA-256 does not match its reviewed pin")
+    category, package = atom.split("/")
+    base = repository.resolve(strict=True)
+    if not (base / "profiles/repo_name").is_file():
+        raise ValueError("Target must be a prepared local ebuild repository")
+    category_path = base / category
+    category_path.mkdir(exist_ok=True)
+    if category_path.is_symlink():
+        raise ValueError("Repository category must be an ordinary directory")
+    target = category_path / package
+    if target.exists() or target.is_symlink():
+        raise ValueError("Package directory already exists")
+    template = _TEMPLATES[spec["build_system"]]
+    recipe = f"""# Generated from a pinned source release for local review.
+EAPI=8
+DESCRIPTION="Locally generated source package"
+HOMEPAGE="{url}"
+SRC_URI="{url} -> {archive.name}"
+S="${{WORKDIR}}/{spec['source_directory']}"
+LICENSE="{spec['license']}"
+SLOT="0"
+KEYWORDS="~amd64"
+RDEPEND="{' '.join(dependencies)}"
+DEPEND="${{RDEPEND}}"
+
+{template}"""
+    with tempfile.TemporaryDirectory(prefix=".kitty-ebuild-", dir=category_path) as temporary:
+        pending = Path(temporary) / "package"
+        pending.mkdir()
+        (pending / f"{package}-{version}.ebuild").write_text(recipe)
+        (pending / "Manifest").write_text(
+            f"DIST {archive.name} {size} BLAKE2B {blake} SHA512 {sha512}\n"
+        )
+        shutil.copyfile(descriptor, pending / "kitty-source.toml")
+        target.mkdir()
+        try:
+            pending.rename(target)
+        except OSError:
+            target.rmdir()
+            raise
+    return target
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("descriptor", type=Path)
+    parser.add_argument("--distfile", type=Path, required=True)
+    parser.add_argument("--repository", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        print(generate(args.descriptor, args.distfile, args.repository))
+    except (OSError, TypeError, ValueError) as error:
+        print(f"kitty-ebuild: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

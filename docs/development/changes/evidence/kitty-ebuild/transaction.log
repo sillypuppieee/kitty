@@ -1,0 +1,105 @@
+++ mktemp -d /scratch/kitty-generator.XXXXXX
++ scratch=/scratch/kitty-generator.qQ19qS
++ repo=/scratch/kitty-generator.qQ19qS/repo
++ repo_config=/etc/portage/repos.conf/kitty-ebuild-fixture.conf
++ test '!' -e /etc/portage/repos.conf/kitty-ebuild-fixture.conf
++ trap 'rm -f -- "$repo_config"' EXIT
++ mkdir -p /scratch/kitty-generator.qQ19qS/repo/profiles /scratch/kitty-generator.qQ19qS/repo/metadata /scratch/kitty-generator.qQ19qS/distfiles /scratch/kitty-generator.qQ19qS/example-1
++ mkdir -p /etc/portage/repos.conf
++ printf '%s\n' kitty-ebuild-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ printf '[kitty-ebuild-fixture]\nlocation = %s\nauto-sync = no\n' /scratch/kitty-generator.qQ19qS/repo
++ cat
++ cat
++ archive=/scratch/kitty-generator.qQ19qS/distfiles/example-1.tar.gz
++ tar -czf /scratch/kitty-generator.qQ19qS/distfiles/example-1.tar.gz -C /scratch/kitty-generator.qQ19qS example-1
+++ sha256sum /scratch/kitty-generator.qQ19qS/distfiles/example-1.tar.gz
++ digest='e4c21dc58202e40951d36f69a07d8bf34dd74fae780eabaa031631e6cdf02cad  /scratch/kitty-generator.qQ19qS/distfiles/example-1.tar.gz'
++ cat
+++ printf %064d 0
++ sed s/e4c21dc58202e40951d36f69a07d8bf34dd74fae780eabaa031631e6cdf02cad/0000000000000000000000000000000000000000000000000000000000000000/ /scratch/kitty-generator.qQ19qS/spec.toml
++ /scratch/kitty-ebuild /scratch/kitty-generator.qQ19qS/bad.toml --distfile /scratch/kitty-generator.qQ19qS/distfiles/example-1.tar.gz --repository /scratch/kitty-generator.qQ19qS/repo
+kitty-ebuild: Source archive SHA-256 does not match its reviewed pin
++ test '!' -e /scratch/kitty-generator.qQ19qS/repo/app-test/kitty-generated-fixture
++ /scratch/kitty-ebuild /scratch/kitty-generator.qQ19qS/spec.toml --distfile /scratch/kitty-generator.qQ19qS/distfiles/example-1.tar.gz --repository /scratch/kitty-generator.qQ19qS/repo
+/scratch/kitty-generator.qQ19qS/repo/app-test/kitty-generated-fixture
++ cat /scratch/kitty-generator.qQ19qS/repo/app-test/kitty-generated-fixture/Manifest
+DIST example-1.tar.gz 366 BLAKE2B ed8c3205c87e46aaccbab7a76854b7c04c727071b5a5390e61309e05fb70b1bbedbee4877885b2c8b89d58f5c166e1c949b3a055a727d00bf2dab3ccb6331d69 SHA512 6bf956aa7a8d45c89bb04e92e80f1dba03378a6acb9c8e14e6197bb0fd82521fe627c4f53e609f1f8e0f58d51f9715d059de6554cadb9c379ffeea987ced4c73
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false CLEAN_DELAY=0
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ CLEAN_DELAY=0
++ export DISTDIR=/scratch/kitty-generator.qQ19qS/distfiles 'ACCEPT_KEYWORDS=~amd64'
++ DISTDIR=/scratch/kitty-generator.qQ19qS/distfiles
++ ACCEPT_KEYWORDS='~amd64'
++ opts=(--ignore-default-opts --package-moves=n --color=n)
++ kat --ignore-default-opts --package-moves=n --color=n --oneshot app-test/kitty-generated-fixture
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.35 s (backtrack: 0/20).
+
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) app-test/kitty-generated-fixture-1::kitty-ebuild-fixture
+ * example-1.tar.gz BLAKE2B SHA512 size ;-) ...                          [ ok ]
+>>> Unpacking source...
+>>> Unpacking 'example-1.tar.gz' to /var/tmp/portage/app-test/kitty-generated-fixture-1/work
+>>> Source unpacked in /var/tmp/portage/app-test/kitty-generated-fixture-1/work
+>>> Preparing source in /var/tmp/portage/app-test/kitty-generated-fixture-1/work/example-1 ...
+>>> Source prepared.
+>>> Configuring source in /var/tmp/portage/app-test/kitty-generated-fixture-1/work/example-1 ...
+>>> Source configured.
+>>> Compiling source in /var/tmp/portage/app-test/kitty-generated-fixture-1/work/example-1 ...
+make -j12 
+cc -O2 -pipe example.c -Wl,-O1 -Wl,--as-needed -Wl,-z,pack-relative-relocs -o kitty-generated-fixture
+>>> Source compiled.
+>>> Test phase [not enabled]: app-test/kitty-generated-fixture-1
+
+>>> Install app-test/kitty-generated-fixture-1 into /var/tmp/portage/app-test/kitty-generated-fixture-1/image
+make -j12 DESTDIR=/var/tmp/portage/app-test/kitty-generated-fixture-1/image install 
+install -Dm755 kitty-generated-fixture "/var/tmp/portage/app-test/kitty-generated-fixture-1/image/usr/bin/kitty-generated-fixture"
+>>> Completed installing app-test/kitty-generated-fixture-1 into /var/tmp/portage/app-test/kitty-generated-fixture-1/image
+
+ [32m*[0m Final size of build directory: 32 KiB
+ [32m*[0m Final size of installed tree:  28 KiB
+
+strip: x86_64-pc-linux-gnu-strip --strip-unneeded -N __gentoo_check_ldflags__ -R .comment -R .GCC.command.line -R .note.gnu.gold-version
+   /usr/bin/kitty-generated-fixture
+
+>>> Installing (1 of 1) app-test/kitty-generated-fixture-1::kitty-ebuild-fixture
+
+>>> Completed (1 of 1) app-test/kitty-generated-fixture-1::kitty-ebuild-fixture
+
+ * GNU info directory index is up-to-date.
+++ kitty-generated-fixture
++ test 'Generated native package' = 'Generated native package'
++ kat --ignore-default-opts --package-moves=n --color=n --unmerge app-test/kitty-generated-fixture
+ * This action can remove important packages! In order to be safer, use
+ * `emerge -pv --depclean <atom>` to check for reverse dependencies before
+ * removing packages.
+
+ app-test/kitty-generated-fixture
+    selected: 1 
+   protected: none 
+     omitted: none 
+
+All selected packages: =app-test/kitty-generated-fixture-1
+
+>>> 'Selected' packages are slated for removal.
+>>> 'Protected' and 'omitted' packages will not be removed.
+
+>>> Unmerging (1 of 1) app-test/kitty-generated-fixture-1...
+
+ * GNU info directory index is up-to-date.
++ rm -f -- /etc/portage/repos.conf/kitty-ebuild-fixture.conf
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 76114571264 15952613376  83% /home/lillie/Projects/kitty

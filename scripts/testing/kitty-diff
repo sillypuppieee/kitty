@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euxo pipefail
+cd "$(dirname "$0")/../.."
+tool="$PWD/kitty/diff/kitty-diff"
+source_tool="$PWD/kitty/source/kitty-source"
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+root="$scratch/root"
+mkdir -p "$root"/{etc/portage,var/db/pkg/app-test/one-1}
+printf 'SECRET_OLD_VALUE\n' > "$root/etc/portage/make.conf"
+printf 'fixture\n' > "$root/var/db/pkg/app-test/one-1/repository"
+"$tool" snapshot --root "$root" --id fixture-v1 --output "$scratch/baseline.json"
+printf 'SECRET_NEW_VALUE\n' > "$root/etc/portage/make.conf"
+mkdir -p "$root/var/db/pkg/app-test/two-2"
+printf 'fixture\n' > "$root/var/db/pkg/app-test/two-2/repository"
+"$tool" system --root "$root" --baseline "$scratch/baseline.json" > "$scratch/report.json"
+cat "$scratch/report.json"
+python3 - "$scratch/report.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+raw = Path(sys.argv[1]).read_text()
+assert "SECRET_" not in raw
+report = json.loads(raw)
+assert report["baseline"] == "fixture-v1"
+assert report["packages"]["added"] == ["app-test/two-2"]
+assert report["files"]["changed"] == ["etc/portage/make.conf"]
+PY
+git init -q "$scratch/source"
+printf 'base\n' > "$scratch/source/example.txt"
+git -C "$scratch/source" add .
+git -C "$scratch/source" -c user.name=Fixture -c user.email=fixture@kitty.invalid commit -qm Baseline
+printf 'first\n' > "$scratch/source/example.txt"
+"$tool" source --workspace "$scratch/source" --baseline HEAD --summary
+"$source_tool" export app-test/fixture --version 1 --repository fixture --workspace "$scratch/source" --output "$scratch/first.kat"
+printf 'second\n' > "$scratch/source/example.txt"
+"$source_tool" export app-test/fixture --version 1 --repository fixture --workspace "$scratch/source" --output "$scratch/second.kat"
+"$tool" tweaks "$scratch/first.kat" "$scratch/second.kat" --summary > "$scratch/tweaks.json"
+cat "$scratch/tweaks.json"
+python3 - "$scratch/tweaks.json" <<'PY'
+import json
+import sys
+assert json.load(open(sys.argv[1])) == {"metadata_changed": False, "patch_changed": True}
+PY

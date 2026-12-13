@@ -36,3 +36,7 @@ __pycache__/
 *.prompt.txt
 *.brief.md
 *.brief.txt
+
+# Local development instructions
+/AGENTS.md
+/.codex/

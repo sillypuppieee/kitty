@@ -1,0 +1,229 @@
+From 392255217f44dbbb14168b32665c56f417079a3e Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Sun, 13 Dec 2026 20:30:25 +0000
+Subject: [PATCH] Install native KAT and preserve the shared emerge engine
+
+---
+ bin/kat                     |  1 +
+ bin/meson.build             | 10 +++++++++-
+ lib/_emerge/help.py         | 15 +++++++++------
+ lib/_emerge/kat_build.py.in |  6 ++++++
+ lib/_emerge/kat_identity.py | 30 ++++++++++++++++++++++++++++++
+ lib/_emerge/main.py         | 10 +++++++++-
+ lib/_emerge/meson.build     | 14 ++++++++++++++
+ 7 files changed, 78 insertions(+), 8 deletions(-)
+ create mode 120000 bin/kat
+ create mode 100644 lib/_emerge/kat_build.py.in
+ create mode 100644 lib/_emerge/kat_identity.py
+
+diff --git a/bin/kat b/bin/kat
+new file mode 120000
+index 0000000..072ca74
+--- /dev/null
++++ b/bin/kat
+@@ -0,0 +1 @@
++emerge
+\ No newline at end of file
+diff --git a/bin/meson.build b/bin/meson.build
+index b076eaa..12f8f37 100644
+--- a/bin/meson.build
++++ b/bin/meson.build
+@@ -68,6 +68,14 @@ install_data(
+ 
+ install_subdir(
+     '.',
+-    exclude_files : py_bins + other_bins + py_sbins + ['etc-update', 'meson.build'],
++    exclude_files : py_bins + other_bins + py_sbins + ['etc-update', 'meson.build', 'kat'],
+     install_dir : portage_bindir
+ )
++
++# Install the same Python entry point under the native and compatibility names.
++install_data(
++    'emerge',
++    rename : 'kat',
++    install_dir : system_wide ? get_option('bindir') : portage_bindir,
++    install_mode : 'rwxr-xr-x',
++)
+diff --git a/lib/_emerge/help.py b/lib/_emerge/help.py
+index b7d02a3..584429c 100644
+--- a/lib/_emerge/help.py
++++ b/lib/_emerge/help.py
+@@ -1,15 +1,18 @@
+ # Copyright 1999-2020 Gentoo Authors
+ # Distributed under the terms of the GNU General Public License v2
+ 
++from _emerge.kat_identity import command_name
+ from portage.output import bold, green, turquoise
+ 
+ 
+ def emerge_help():
+-    print(bold("emerge:") + " command-line interface to the Portage system")
++    command = command_name()
++    heading = "KAT — Kitty Package Manager" if command == "kat" else "emerge: command-line interface to the Portage system"
++    print(bold(heading))
+     print(bold("Usage:"))
+     print(
+         "   "
+-        + turquoise("emerge")
++        + turquoise(command)
+         + " [ "
+         + green("options")
+         + " ] [ "
+@@ -28,7 +31,7 @@ def emerge_help():
+     )
+     print(
+         "   "
+-        + turquoise("emerge")
++        + turquoise(command)
+         + " [ "
+         + green("options")
+         + " ] [ "
+@@ -41,7 +44,7 @@ def emerge_help():
+     )
+     print(
+         "   "
+-        + turquoise("emerge")
++        + turquoise(command)
+         + " < "
+         + turquoise("--sync")
+         + " | "
+@@ -52,7 +55,7 @@ def emerge_help():
+     )
+     print(
+         "   "
+-        + turquoise("emerge")
++        + turquoise(command)
+         + " "
+         + turquoise("--resume")
+         + " [ "
+@@ -63,7 +66,7 @@ def emerge_help():
+         + green("--skipfirst")
+         + " ]"
+     )
+-    print("   " + turquoise("emerge") + " " + turquoise("--help"))
++    print("   " + turquoise(command) + " " + turquoise("--help"))
+     print(
+         bold("Options:")
+         + " "
+diff --git a/lib/_emerge/kat_build.py.in b/lib/_emerge/kat_build.py.in
+new file mode 100644
+index 0000000..70d8ea4
+--- /dev/null
++++ b/lib/_emerge/kat_build.py.in
+@@ -0,0 +1,6 @@
++# SPDX-License-Identifier: GPL-2.0-only
++version = "1.0.0-dev"
++upstream = "d7b29f0a71bf3f61e34e64adfbf8695662c1dc8f"
++revision = @KAT_REVISION@
++configuration = @KAT_CONFIGURATION@
++date = @KAT_DATE@
+diff --git a/lib/_emerge/kat_identity.py b/lib/_emerge/kat_identity.py
+new file mode 100644
+index 0000000..2ec5163
+--- /dev/null
++++ b/lib/_emerge/kat_identity.py
+@@ -0,0 +1,30 @@
++# SPDX-License-Identifier: GPL-2.0-only
++"""KAT's user-facing identity for the shared package-manager entry point."""
++
++import os
++import sys
++
++import portage
++
++
++def command_name():
++    return "kat" if os.path.basename(sys.argv[0]) == "kat" else "emerge"
++
++
++def kat_version():
++    try:
++        from _emerge import kat_build
++    except ImportError:
++        return "KAT — Kitty Package Manager\nVersion: 1.0.0-dev (source tree)\n" + (
++            f"Upstream base: Portage {portage.VERSION}\n"
++        )
++
++    return (
++        "KAT — Kitty Package Manager\n"
++        f"Version: {kat_build.version}\n"
++        f"Upstream base: Portage {portage.VERSION}\n"
++        f"Upstream revision: {kat_build.upstream}\n"
++        f"Downstream revision: {kat_build.revision}\n"
++        f"Build configuration: {kat_build.configuration}\n"
++        f"Build date: {kat_build.date}\n"
++    )
+diff --git a/lib/_emerge/main.py b/lib/_emerge/main.py
+index 5d98abd..47a9d93 100644
+--- a/lib/_emerge/main.py
++++ b/lib/_emerge/main.py
+@@ -12,6 +12,7 @@ import sys
+ from typing import Optional
+ 
+ import portage
++from _emerge.kat_identity import command_name, kat_version
+ from portage.repository.config import _find_bad_atoms
+ from portage.sync import _SUBMODULE_PATH_MAP
+ 
+@@ -793,7 +794,7 @@ def parse_opts(tmpcmdline, silent=False):
+         },
+     }
+ 
+-    parser = argparse.ArgumentParser(add_help=False)
++    parser = argparse.ArgumentParser(prog=command_name(), add_help=False)
+ 
+     for action_opt in actions:
+         parser.add_argument(
+@@ -1326,6 +1327,9 @@ def emerge_main(args: Optional[list[str]] = None):
+     if myaction == "help":
+         emerge_help()
+         return os.EX_OK
++    if myaction == "version" and command_name() == "kat":
++        sys.stdout.write(kat_version())
++        return os.EX_OK
+     if myaction == "moo":
+         print(COWSAY_MOO.format(platform.system()))
+         return os.EX_OK
+@@ -1430,6 +1434,10 @@ def emerge_main(args: Optional[list[str]] = None):
+                 emerge_config.target_config.settings.get("EMERGE_DEFAULT_OPTS", "")
+             )
+         )
++        if command_name() == "kat":
++            tmpcmdline.extend(shlex.split(
++                emerge_config.target_config.settings.get("KAT_DEFAULT_OPTS", "")
++            ))
+     tmpcmdline.extend(args)
+     emerge_config.action, emerge_config.opts, emerge_config.args = parse_opts(
+         tmpcmdline
+diff --git a/lib/_emerge/meson.build b/lib/_emerge/meson.build
+index dd12953..716b7b9 100644
+--- a/lib/_emerge/meson.build
++++ b/lib/_emerge/meson.build
+@@ -87,6 +87,7 @@ py.install_sources(
+         'is_valid_package_atom.py',
+         'kitty_build_history.py',
+         'kitty_events.py',
++        'kat_identity.py',
+         'kitty_repositories.py',
+         'kitty_recovery.py',
+         'main.py',
+@@ -108,3 +109,16 @@ py.install_sources(
+ )
+ 
+ subdir('resolver')
++
++kat_conf = configuration_data()
++kat_conf.set_quoted('KAT_REVISION', run_command(py, '-c', 'import os; print(os.getenv("KAT_REVISION", "unknown"))', check : true).stdout().strip())
++kat_conf.set_quoted('KAT_DATE', run_command(py, '-c', 'import os; print(os.getenv("KAT_BUILD_DATE", "unknown"))', check : true).stdout().strip())
++kat_conf.set_quoted('KAT_CONFIGURATION', 'native-extensions=@0@, system-wide=@1@, code-only=@2@'.format(
++    get_option('native-extensions'), get_option('system-wide'), get_option('code-only')
++))
++configure_file(
++    input : 'kat_build.py.in',
++    output : 'kat_build.py',
++    configuration : kat_conf,
++    install_dir : py.get_install_dir() / '_emerge',
++)
+-- 
+2.56.1
+

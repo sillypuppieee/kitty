@@ -1,0 +1,38 @@
+{
+  "id": "PKG-016",
+  "recorded_at": "2026-12-13T21:24:24+00:00",
+  "title": "Adaptive source-job scheduling",
+  "files": [
+    "kitty/package-manager/tests/staged-adaptive.sh",
+    "scripts/testing/portage-stage",
+    "kitty/package-manager/source/lib/_emerge/Scheduler.py",
+    "kitty/package-manager/source/lib/_emerge/kitty_events.py",
+    "kitty/package-manager/source/lib/_emerge/kitty_resources.py",
+    "kitty/package-manager/source/lib/_emerge/meson.build",
+    "kitty/package-manager/patches/0018-adaptive-source-jobs.patch"
+  ],
+  "configuration_symbols": [
+    "KITTY_ADAPTIVE_JOBS",
+    "KITTY_MEMORY_RESERVE_MIB",
+    "KITTY_CPU_LIMIT_C"
+  ],
+  "original": "Only configured job and load limits applied",
+  "replacement": "Opt-in memory, swap, PSI and temperature checks defer additional source jobs",
+  "technical_explanation": "Opt-in memory, swap, PSI and temperature checks defer additional source jobs",
+  "reason": "Adaptive source-job scheduling",
+  "expected_benefit": "Opt-in memory, swap, PSI and temperature checks defer additional source jobs",
+  "compatibility": "Two actual package builds ran serially under a deliberately constrained memory reserve. Configured compiler concurrency remains in effect.",
+  "dependencies": [
+    "Staged Gentoo root",
+    "Native Portage payload"
+  ],
+  "validation": {
+    "commands": [
+      "scripts/testing/portage-stage adaptive"
+    ],
+    "result": "Two actual package builds ran serially under a deliberately constrained memory reserve. Configured compiler concurrency remains in effect.",
+    "raw_evidence": "evidence/kat-adaptive/transaction.log"
+  },
+  "git_reference": "77b791c411d5b31b053e8011bc5f1b62c18d5d29",
+  "rollback": "Revert the corresponding project history commit and reinstall the prior staged payload."
+}

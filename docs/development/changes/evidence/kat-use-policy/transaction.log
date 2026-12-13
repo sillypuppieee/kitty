@@ -1,0 +1,127 @@
+++ mktemp -d /scratch/use-policy.XXXXXX
++ scratch=/scratch/use-policy.93yy2e
++ repo=/scratch/use-policy.93yy2e/repo
++ policy=/etc/portage/kitty-use.toml
++ repo_config=/etc/portage/repos.conf/kitty-use-fixture.conf
++ manual=/etc/portage/package.use/99-kitty-use-fixture-manual
++ test '!' -e /etc/portage/kitty-use.toml
++ test '!' -e /etc/portage/repos.conf/kitty-use-fixture.conf
++ test '!' -e /etc/portage/package.use/99-kitty-use-fixture-manual
++ trap 'rm -f -- "$policy" "$repo_config" "$manual"' EXIT
++ mkdir -p /scratch/use-policy.93yy2e/repo/profiles /scratch/use-policy.93yy2e/repo/metadata /scratch/use-policy.93yy2e/repo/app-test/kitty-flag /scratch/use-policy.93yy2e/repo/app-test/kitty-flag-consumer
++ mkdir -p /etc/portage/repos.conf /etc/portage/package.use
++ printf '%s\n' kitty-use-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ printf '[kitty-use-fixture]\nlocation = %s\nauto-sync = no\n' /scratch/use-policy.93yy2e/repo
++ cat
++ cat
++ cat
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false CLEAN_DELAY=0
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ CLEAN_DELAY=0
++ opts=(--ignore-default-opts --package-moves=n --color=n)
++ atom=app-test/kitty-flag-consumer
++ sha256sum /etc/portage/make.conf
++ printf '%s\n' 'app-test/kitty-flag -kitty-required'
++ kat --ignore-default-opts --package-moves=n --color=n --oneshot app-test/kitty-flag-consumer
+Calculating dependencies ... done!
+Dependency resolution took 0.44 s (backtrack: 0/20).
+
+[ebuild  N     ] app-test/kitty-flag-1  USE="kitty-required" 
+[ebuild  N     ] app-test/kitty-flag-consumer-1 
+
+The following USE changes are necessary to proceed:
+ (see "package.use" in the portage(5) man page for more details)
+# required by app-test/kitty-flag-consumer-1::kitty-use-fixture
+# required by app-test/kitty-flag-consumer (argument)
+>=app-test/kitty-flag-1 kitty-required
+
+Use --autounmask-write to write changes to config files (honoring
+CONFIG_PROTECT). Carefully examine the list of proposed changes,
+paying special attention to mask or keyword changes that may expose
+experimental or unstable packages.
++ mv /etc/portage/package.use/99-kitty-use-fixture-manual /scratch/use-policy.93yy2e/manual
++ exec
++ KITTY_EVENT_FD=3
++ kat --ignore-default-opts --package-moves=n --color=n --oneshot app-test/kitty-flag-consumer
+Calculating dependencies ... done!
+Dependency resolution took 0.36 s (backtrack: 0/20).
+
+Calculating dependencies ... done!
+Dependency resolution took 0.24 s (backtrack: 0/20).
+
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 2) app-test/kitty-flag-1::kitty-use-fixture
+ * Fetching files in the background.
+ * To view fetch progress, run in another terminal:
+ * tail -f /var/log/emerge-fetch.log
+
+>>> Install app-test/kitty-flag-1 into /var/tmp/portage/app-test/kitty-flag-1/image
+>>> Completed installing app-test/kitty-flag-1 into /var/tmp/portage/app-test/kitty-flag-1/image
+
+ [32m*[0m Final size of build directory: 4 KiB
+ [32m*[0m Final size of installed tree:  4 KiB
+
+
+>>> Installing (1 of 2) app-test/kitty-flag-1::kitty-use-fixture
+
+>>> Completed (1 of 2) app-test/kitty-flag-1::kitty-use-fixture
+
+>>> Emerging (2 of 2) app-test/kitty-flag-consumer-1::kitty-use-fixture
+
+>>> Install app-test/kitty-flag-consumer-1 into /var/tmp/portage/app-test/kitty-flag-consumer-1/image
+>>> Completed installing app-test/kitty-flag-consumer-1 into /var/tmp/portage/app-test/kitty-flag-consumer-1/image
+
+ [32m*[0m Final size of build directory: 4 KiB
+ [32m*[0m Final size of installed tree:  4 KiB
+
+
+>>> Installing (2 of 2) app-test/kitty-flag-consumer-1::kitty-use-fixture
+
+>>> Completed (2 of 2) app-test/kitty-flag-consumer-1::kitty-use-fixture
+
+ * GNU info directory index is up-to-date.
++ portageq has_version / app-test/kitty-flag-consumer
++ grep -w kitty-required /var/db/pkg/app-test/kitty-flag-1/USE
+abi_x86_64 amd64 elibc_glibc kernel_linux kitty-required
++ mapfile -t generated
+++ grep -l '^=app-test/kitty-flag-1::kitty-use-fixture kitty-required$' /etc/portage/package.use/00-kitty-d1wprvxn
++ test 1 -eq 1
++ mv /etc/portage/package.use/00-kitty-d1wprvxn /scratch/use-policy.93yy2e/approved-dropin
++ grep -F '"event":"use_repair_staged"' /scratch/use-policy.93yy2e/events.jsonl
+{"schema":1,"event":"use_repair_staged","transaction":"d2ca8223408840c99096597f1f0303e0","timestamp":1797196404.7994516,"path":"/etc/portage/package.use/00-kitty-d1wprvxn","changes":["=app-test/kitty-flag-1::kitty-use-fixture kitty-required"]}
++ sha256sum -c /scratch/use-policy.93yy2e/make-conf.sha256
+/etc/portage/make.conf: OK
++ kat --ignore-default-opts --package-moves=n --color=n --unmerge app-test/kitty-flag-consumer app-test/kitty-flag
+ * This action can remove important packages! In order to be safer, use
+ * `emerge -pv --depclean <atom>` to check for reverse dependencies before
+ * removing packages.
+
+ app-test/kitty-flag-consumer
+    selected: 1 
+   protected: none 
+     omitted: none 
+
+ app-test/kitty-flag
+    selected: 1 
+   protected: none 
+     omitted: none 
+
+All selected packages: =app-test/kitty-flag-consumer-1 =app-test/kitty-flag-1
+
+>>> 'Selected' packages are slated for removal.
+>>> 'Protected' and 'omitted' packages will not be removed.
+
+>>> Unmerging (1 of 2) app-test/kitty-flag-consumer-1...
+>>> Unmerging (2 of 2) app-test/kitty-flag-1...
+
+ * GNU info directory index is up-to-date.
++ rm -f -- /etc/portage/kitty-use.toml /etc/portage/repos.conf/kitty-use-fixture.conf /etc/portage/package.use/99-kitty-use-fixture-manual
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 76107612160 15959572480  83% /home/lillie/Projects/kitty

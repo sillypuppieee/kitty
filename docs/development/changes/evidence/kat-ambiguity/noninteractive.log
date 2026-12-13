@@ -1,0 +1,63 @@
+++ mktemp -d /scratch/fixture.XXXXXX
++ repo=/scratch/fixture.fnC2xG
++ name=kitty-staged-test
++ repository=kitty-fixture
++ [[ ambiguity == approved ]]
++ mkdir -p /etc/portage/repos.conf
++ cat
++ mkdir -p /scratch/fixture.fnC2xG/profiles /scratch/fixture.fnC2xG/metadata /scratch/fixture.fnC2xG/app-test/kitty-staged-test
++ printf '%s\n' kitty-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ cat
++ [[ ambiguity == source ]]
++ [[ ambiguity == registry ]]
++ [[ ambiguity == restore ]]
++ [[ ambiguity == stock-restore ]]
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export CLEAN_DELAY=0
++ CLEAN_DELAY=0
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ options=(--kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n)
++ atom=app-test/kitty-staged-test
++ marker=/usr/share/kitty-staged-test/marker
++ manager=emerge
++ request=app-test/kitty-staged-test
++ [[ ambiguity == kat ]]
++ [[ ambiguity == ambiguity ]]
++ printf '%s\n' app-misc
++ mkdir -p /scratch/fixture.fnC2xG/app-misc/kitty-staged-test
++ cp /scratch/fixture.fnC2xG/app-test/kitty-staged-test/kitty-staged-test-1.ebuild /scratch/fixture.fnC2xG/app-misc/kitty-staged-test/kitty-staged-test-1.ebuild
++ kat --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --pretend --oneshot kitty-staged-test
+Kitty Resolving dependencies
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ...
+  
+[ Results for search key : kitty-staged-test ]
+*  app-misc/kitty-staged-test
+      Latest version available: 1
+      Latest version installed: [ Not Installed ]
+      Size of files: 0 KiB
+      Homepage:      
+      Description:   Offline Kitty Portage installation fixture
+      License:       
+
+*  app-test/kitty-staged-test
+      Latest version available: 1
+      Latest version installed: [ Not Installed ]
+      Size of files: 0 KiB
+      Homepage:      
+      Description:   Offline Kitty Portage installation fixture
+      License:       
+
+[ Applications found : 2 ]
+
+!!! The short ebuild name "kitty-staged-test" is ambiguous. Please specify
+!!! one of the above fully-qualified ebuild names instead.
+
+Kitty Dependency planning returned status 1

@@ -1,0 +1,130 @@
+From bf7ce9c25e17f13bbf8c735606c4ed94beebabf0 Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Sun, 13 Dec 2026 21:11:45 +0000
+Subject: [PATCH] Validate scoped compiler optimization and linker selections
+
+---
+ lib/_emerge/Scheduler.py         | 11 ++++---
+ lib/_emerge/kat_modifications.py | 54 ++++++++++++++++++++++++++------
+ 2 files changed, 51 insertions(+), 14 deletions(-)
+
+diff --git a/lib/_emerge/Scheduler.py b/lib/_emerge/Scheduler.py
+index c51b142..7dccc6e 100644
+--- a/lib/_emerge/Scheduler.py
++++ b/lib/_emerge/Scheduler.py
+@@ -2692,13 +2692,14 @@ class Scheduler(PollScheduler):
+         settings = self._allocate_config(pkg.root)
+         checkpoint = None
+         if pkg.type_name == "ebuild":
+-            from _emerge.kat_modifications import build_jobs
++            from _emerge.kat_modifications import registered_build_environment
+ 
+-            jobs = build_jobs(pkg.root_config.settings, pkg.cp)
+-            if jobs:
++            overrides = registered_build_environment(settings, pkg.cp)
++            if overrides:
+                 self._kitty_scoped_settings.add(id(settings))
+-                settings["MAKEOPTS"] = f"-j{jobs}"
+-                settings.backup_changes("MAKEOPTS")
++                for key, value in overrides.items():
++                    settings[key] = value
++                    settings.backup_changes(key)
+         if pkg.type_name == "ebuild" and self.kitty_retry is not None:
+             target, retry, saved_checkpoint = self.kitty_retry
+             if (pkg.root, str(pkg.cpv), pkg.repo) == target:
+diff --git a/lib/_emerge/kat_modifications.py b/lib/_emerge/kat_modifications.py
+index 0e21eec..59ca7b0 100644
+--- a/lib/_emerge/kat_modifications.py
++++ b/lib/_emerge/kat_modifications.py
+@@ -5,6 +5,7 @@ import hashlib
+ import os
+ from pathlib import Path
+ import re
++import shutil
+ import stat
+ import subprocess
+ import tempfile
+@@ -44,15 +45,49 @@ def _read(path):
+     if (
+         document["kat"]["format"] != 1
+         or not {"kat", "package"} <= document.keys() <= {"kat", "package", "patch", "build"}
+-        or not isinstance(build, dict)
+-        or (build and (set(build) != {"make_jobs"} or type(build["make_jobs"]) is not int
+-                       or not 1 <= build["make_jobs"] <= 256))
++        or not valid_build(build)
+         or (not build and "patch" not in document)
+     ):
+         raise ValueError("Unsupported active modification format")
+     return document, hashlib.sha256(contents).hexdigest()
+ 
+ 
++def valid_build(build):
++    if not isinstance(build, dict) or build.keys() - {"make_jobs", "compiler", "optimization", "linker"}:
++        return False
++    jobs = build.get("make_jobs", 1)
++    return (
++        type(jobs) is int and 1 <= jobs <= 256
++        and build.get("compiler", "gcc") in ("gcc", "clang")
++        and build.get("optimization", "2") in ("0", "1", "2", "3", "s", "g")
++        and build.get("linker", "bfd") in ("bfd", "lld")
++    )
++
++
++def build_environment(build, settings):
++    if not valid_build(build):
++        raise ValueError("Unsupported package build override")
++    result = {}
++    if "make_jobs" in build:
++        result["MAKEOPTS"] = f"-j{build['make_jobs']}"
++    if "compiler" in build:
++        tools = {"gcc": ("gcc", "g++"), "clang": ("clang", "clang++")}
++        result["CC"], result["CXX"] = tools[build["compiler"]]
++        for compiler in (result["CC"], result["CXX"]):
++            if not shutil.which(compiler):
++                raise ValueError(f"Requested KAT compiler is unavailable: {compiler}")
++    if "optimization" in build:
++        for variable in ("CFLAGS", "CXXFLAGS"):
++            flags = re.sub(r"(?<!\S)-O(?:[0-9]|g|s|z|fast)?(?!\S)", "", settings.get(variable, ""))
++            result[variable] = (flags.strip() + " -O" + build["optimization"]).strip()
++    if "linker" in build:
++        if not shutil.which("ld." + build["linker"]):
++            raise ValueError(f"Requested KAT linker is unavailable: {build['linker']}")
++        flags = re.sub(r"(?<!\S)-fuse-ld=\S+", "", settings.get("LDFLAGS", ""))
++        result["LDFLAGS"] = (flags.strip() + " -fuse-ld=" + build["linker"]).strip()
++    return result
++
++
+ def check_plan(mergelist):
+     for pkg in mergelist:
+         if getattr(pkg, "operation", None) != "merge":
+@@ -68,20 +103,21 @@ def check_plan(mergelist):
+                 target["version"] != cpv_getversion(pkg.cpv) or target["repository"] != pkg.repo
+             ):
+                 raise ValueError("selected version or repository differs from the active modification")
++            build = document.get("build", {})
++            build_environment(build, settings)
+         except (KeyError, TypeError, ValueError, OSError) as error:
+             raise ValueError(f"KAT modification conflict for {pkg.cpv}: {error}") from error
+-        jobs = document.get("build", {}).get("make_jobs")
+-        emit_progress("local_modification", package=str(pkg.cpv), sha256=digest, make_jobs=jobs)
+-        override = f", MAKEOPTS=-j{jobs}" if jobs else ""
++        emit_progress("local_modification", package=str(pkg.cpv), sha256=digest, build=build)
++        override = "".join(f", {key}={value}" for key, value in sorted(build.items()))
+         yield f"KAT local modification: {pkg.cpv} ({digest[:12]}{override})"
+ 
+ 
+-def build_jobs(settings, cp):
++def registered_build_environment(settings, cp):
+     path = modification_path(settings, cp)
+     if path is None:
+-        return None
++        return {}
+     document, _digest = _read(path)
+-    return document.get("build", {}).get("make_jobs")
++    return build_environment(document.get("build", {}), settings)
+ 
+ 
+ def apply_prepared(settings):
+-- 
+2.56.1
+

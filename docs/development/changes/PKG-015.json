@@ -1,0 +1,36 @@
+{
+  "id": "PKG-015",
+  "recorded_at": "2026-12-13T21:24:24+00:00",
+  "title": "Native terminal dashboard",
+  "files": [
+    "kitty/package-manager/tests/staged-transaction.sh",
+    "scripts/testing/portage-stage",
+    "kitty/package-manager/source/lib/_emerge/_observability.py",
+    "kitty/package-manager/source/lib/_emerge/help.py",
+    "kitty/package-manager/source/lib/_emerge/kitty_events.py",
+    "kitty/package-manager/source/lib/_emerge/main.py",
+    "kitty/package-manager/patches/0017-native-dashboard.patch"
+  ],
+  "configuration_symbols": [
+    "--kitty-progress"
+  ],
+  "original": "Progress was opt-in",
+  "replacement": "Interactive terminals show job progress, phases and resource data",
+  "technical_explanation": "Interactive terminals show job progress, phases and resource data",
+  "reason": "Native terminal dashboard",
+  "expected_benefit": "Interactive terminals show job progress, phases and resource data",
+  "compatibility": "The PTY transcript reached 99% while work remained and 100% after successful completion. Progress counts package jobs and does not predict individual compile steps.",
+  "dependencies": [
+    "Staged Gentoo root",
+    "Native Portage payload"
+  ],
+  "validation": {
+    "commands": [
+      "scripts/testing/portage-stage transaction dashboard"
+    ],
+    "result": "The PTY transcript reached 99% while work remained and 100% after successful completion. Progress counts package jobs and does not predict individual compile steps.",
+    "raw_evidence": "evidence/kat-dashboard/terminal.log"
+  },
+  "git_reference": "bb78ffb48c14bc2570f1cb7a36af55dbb8b309be",
+  "rollback": "Revert the corresponding project history commit and reinstall the prior staged payload."
+}

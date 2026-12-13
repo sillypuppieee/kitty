@@ -1,0 +1,433 @@
+#!/usr/bin/env python3
+"""Inspect, export and import Kitty Application Tweaks from prepared Git trees."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import sys
+import tempfile
+import tomllib
+
+ATOM = re.compile(r"[A-Za-z0-9+_.-]+/[A-Za-z0-9+_.-]+")
+IDENTIFIER = re.compile(r"[A-Za-z0-9+_.-]+")
+TREE = re.compile(r"[a-f0-9]{40}|[a-f0-9]{64}")
+DIGEST = re.compile(r"[a-f0-9]{64}")
+LIMIT = 8 * 1024 * 1024
+
+
+def git(workspace, *args, patch=None):
+    return subprocess.run(
+        ["git", "-C", str(workspace), *args], input=patch, text=True,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
+    ).stdout
+
+
+def valid_build(build):
+    if not isinstance(build, dict) or build.keys() - {"make_jobs", "compiler", "optimization", "linker"}:
+        return False
+    jobs = build.get("make_jobs", 1)
+    return (
+        type(jobs) is int and 1 <= jobs <= 256
+        and build.get("compiler", "gcc") in ("gcc", "clang")
+        and build.get("optimization", "2") in ("0", "1", "2", "3", "s", "g")
+        and build.get("linker", "bfd") in ("bfd", "lld")
+    )
+
+
+def validate(document):
+    expected = {
+        "kat": ({"format", "name"}, {"description", "author"}),
+        "package": ({"atom", "version", "repository", "baseline"}, {"source_sha256"}),
+        "patch": ({"unified"}, set()),
+    }
+    if not {"kat", "package"} <= document.keys() <= {*expected, "build"}:
+        raise ValueError("Expected kat and package tables plus a patch or build overrides")
+    build = document.get("build", {})
+    if not valid_build(build):
+        raise ValueError("Unsupported package build override")
+    if not build and "patch" not in document:
+        raise ValueError("A patch or build overrides are required")
+    for section, (required, optional) in expected.items():
+        if section == "patch" and section not in document:
+            continue
+        table = document[section]
+        if not isinstance(table, dict) or not required <= table.keys() <= required | optional:
+            raise ValueError(f"Missing or unsupported fields in [{section}]")
+        for key, value in table.items():
+            if key not in ("format", "source_sha256") and (not isinstance(value, str) or not value):
+                raise ValueError(f"{section}.{key} must be a nonempty string")
+    cat = document["kat"]
+    package = document["package"]
+    if "patch" not in document:
+        return document
+    patch = document["patch"]["unified"]
+    if type(cat["format"]) is not int or cat["format"] != 1:
+        raise ValueError("Unsupported .kat format version")
+    if (not ATOM.fullmatch(package["atom"]) or
+        not all(IDENTIFIER.fullmatch(package[key]) and package[key] not in (".", "..")
+                for key in ("version", "repository")) or
+        not all(part not in (".", "..") for part in package["atom"].split("/")) or
+        not TREE.fullmatch(package["baseline"])):
+        raise ValueError("Invalid package identity or baseline")
+    hashes = package.get("source_sha256", {})
+    if (not isinstance(hashes, dict) or any(
+        not IDENTIFIER.fullmatch(name) or name in (".", "..")
+        or not isinstance(value, str) or not DIGEST.fullmatch(value)
+        for name, value in hashes.items()
+    )):
+        raise ValueError("Invalid upstream distfile SHA-256 mapping")
+    if not patch.startswith("diff --git ") or not patch.endswith("\n") or "\0" in patch:
+        raise ValueError("Expected a Git unified text patch")
+    if re.search(r"(?m)^(?:GIT binary patch|Binary files |old mode |new mode |rename |copy |index [0-9a-f.]+ (?:120000|160000)$|(?:new file|deleted file) mode (?!100644$))", patch):
+        raise ValueError("Unsupported binary patch, file mode, rename or copy")
+    in_hunk = False
+    for line in patch.splitlines():
+        if line.startswith("diff --git "):
+            in_hunk = False
+        elif line.startswith("@@ "):
+            in_hunk = True
+        elif not in_hunk and line.startswith(("--- ", "+++ ")):
+            path = line[4:].split("\t", 1)[0]
+            if path == "/dev/null":
+                continue
+            if not path.startswith(("a/", "b/")) or any(
+                part.lower() in ("", ".", "..", ".git") for part in path.split("/")
+            ) or "\\" in path:
+                raise ValueError(f"Unsafe or unsupported patch path: {path}")
+    return document
+
+
+def load(path):
+    with path.open("rb") as stream:
+        encoded = stream.read(LIMIT + 1)
+    if len(encoded) > LIMIT:
+        raise ValueError(".kat document exceeds 8 MiB")
+    return validate(tomllib.loads(encoded.decode("utf-8")))
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def record_bundle(directory, selector):
+    packages = list(directory.rglob("*.gpkg.tar"))
+    if len(packages) != 1 or packages[0].is_symlink():
+        raise ValueError("Expected one native GPKG")
+    package = packages[0]
+    receipt = {"selector": selector, "file": str(package.relative_to(directory)),
+               "sha256": digest(package)}
+    (directory / "kitty-source-bundle.json").write_text(json.dumps(receipt, indent=2) + "\n")
+
+
+def activate(directory, backup, yes):
+    directory = directory.resolve(strict=True)
+    receipt = json.loads((directory / "kitty-source-bundle.json").read_text())
+    selector = receipt.get("selector", "")
+    if not isinstance(selector, str) or not re.fullmatch(
+        r"=[A-Za-z0-9+_.-]+/[A-Za-z0-9+_.-]+::[A-Za-z0-9+_.-]+", selector
+    ):
+        raise ValueError("Invalid exact package selector in bundle")
+    package = (directory / receipt["file"]).resolve(strict=True)
+    if not package.is_relative_to(directory) or digest(package) != receipt.get("sha256"):
+        raise ValueError("GPKG checksum or path does not match the bundle")
+    if set(directory.rglob("*.gpkg.tar")) != {package} or any(directory.rglob("*.tbz2")):
+        raise ValueError("Bundle must contain exactly its recorded native package")
+    if not yes and not sys.stdin.isatty():
+        raise ValueError("Use a terminal for confirmation or explicitly pass --yes")
+    if backup is not None:
+        backup = backup.absolute()
+        backup.mkdir(parents=True)
+        env = dict(os.environ, PKGDIR=str(backup), BINPKG_FORMAT="gpkg")
+        subprocess.run(["quickpkg", "--include-config=n", selector], env=env, check=True)
+        record_bundle(backup, selector)
+
+    command = ["kat", "--ignore-default-opts", "--package-moves=n", "--getbinpkg=n",
+               "--usepkgonly", "--oneshot"]
+    if not yes:
+        command.append("--ask")
+    subprocess.run([*command, selector], env=dict(os.environ, PKGDIR=str(directory)), check=True)
+
+
+def prepare(atom, workspace, modification=None, available=False):
+    """Re-run the current repository ebuild's preparation phases for an installed package."""
+    import portage
+    from portage.dbapi.dep_expand import dep_expand
+
+    workspace = workspace.absolute()
+    if workspace.exists() or workspace.is_symlink():
+        raise ValueError("Choose a new workspace directory")
+    if available:
+        try:
+            requested = portage.dep.Atom(atom, allow_repo=True)
+        except portage.exception.InvalidAtom as error:
+            raise ValueError("Available preparation needs an exact versioned atom") from error
+        if requested.operator != "=" or requested.blocker or requested.use:
+            raise ValueError("Available preparation needs an exact versioned atom")
+    elif not re.fullmatch(r"(?:[A-Za-z0-9+_.-]+/)?[A-Za-z0-9+_.-]+", atom):
+        raise ValueError("Supply a package name or category/package")
+    trees = portage.db[portage.settings["EROOT"]]
+    installed = trees["vartree"].dbapi
+    source = trees["porttree"].dbapi
+    if available:
+        matches = source.xmatch("match-visible", requested)
+        if len(matches) != 1:
+            raise ValueError("Expected exactly one visible source version from a configured repository")
+        cpv = matches[0]
+        repository = cpv.repo
+        installed_use = ""
+    else:
+        try:
+            matches = installed.match(dep_expand(atom, mydb=installed))
+        except portage.exception.AmbiguousPackageName as error:
+            raise ValueError(f"Ambiguous package name {atom!r}. Use category/package.") from error
+        if len(matches) != 1:
+            raise ValueError(f"Expected one installed version for {atom!r}. Found {len(matches)}.")
+        cpv = matches[0]
+        repository, installed_use = installed.aux_get(cpv, ["repository", "USE"])
+    ebuild = source.findname(cpv, myrepo=repository) if repository else None
+    if not ebuild:
+        raise ValueError(f"The installed ebuild {cpv}::{repository} is unavailable")
+
+    if modification and (
+        modification["package"]["version"] != portage.versions.cpv_getversion(cpv)
+        or modification["package"]["repository"] != repository
+    ):
+        raise ValueError("The installed version or repository differs from the modification")
+
+    workspace.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".kitty-prepare-", dir=workspace.parent) as directory:
+        env = dict(os.environ, PORTAGE_TMPDIR=directory, KITTY_STANDARD="1")
+        subprocess.run(["ebuild", ebuild, "unpack", "prepare"], env=env, check=True)
+        package_dir = Path(directory) / "portage" / str(cpv)
+        work = package_dir / "work"
+        if not work.is_dir() or not (package_dir / ".prepared").is_file():
+            raise ValueError("Portage did not produce a prepared work directory")
+        if any(path.name.casefold() == ".git" for path in work.rglob("*")):
+            raise ValueError("Prepared tree contains embedded Git metadata")
+        git(work, "init", "--quiet", "--template=")
+        git(work, "add", "--force", "--", ".")
+        git(work, "-c", "user.name=Kitty Source", "-c", "user.email=source@kitty.invalid",
+            "-c", "core.hooksPath=/dev/null", "commit", "--quiet", "--allow-empty",
+            "-m", f"Prepared {cpv} from {repository}")
+        metadata = {
+            "cpv": str(cpv), "repository": repository, "installed_use": installed_use.split(),
+            "baseline": git(work, "rev-parse", "HEAD^{tree}").strip(),
+            "provenance": "Visible source ebuild, not installed" if available else
+                          "Current repository ebuild and build configuration",
+        }
+        if modification:
+            for name, expected in modification["package"].get("source_sha256", {}).items():
+                if digest(Path(portage.settings["DISTDIR"]) / name) != expected:
+                    raise ValueError(f"Distfile SHA-256 mismatch: {name}")
+            if metadata["baseline"] != modification["package"]["baseline"]:
+                raise ValueError("Prepared source does not match the modification's baseline")
+            if "patch" in modification:
+                patch = modification["patch"]["unified"]
+                git(work, "apply", "--check", "--index", "-", patch=patch)
+                git(work, "apply", "--index", "-", patch=patch)
+            from _emerge.kat_modifications import build_environment
+            env.update(build_environment(modification.get("build", {}), portage.settings))
+            # Keep Git metadata outside the ebuild work tree during packaging.
+            (work / ".git").rename(Path(directory) / "source-git")
+            workspace.mkdir()
+            env.update(PKGDIR=str(workspace), BINPKG_FORMAT="gpkg")
+            subprocess.run(["ebuild", ebuild, "compile", "test", "install", "package"],
+                           env=env, check=True)
+            record_bundle(workspace, f"={cpv}::{repository}")
+            print(workspace)
+            return
+        (work / ".git/kitty-source.json").write_text(json.dumps(metadata, indent=2) + "\n")
+        # Reserve the destination atomically. rename replaces only this empty directory.
+        workspace.mkdir()
+        try:
+            work.rename(workspace)
+        except OSError:
+            workspace.rmdir()
+            raise
+    print(workspace)
+
+
+def write_document(document, path):
+    if path.suffix != ".kat":
+        raise ValueError("Use a .kat output filename")
+    validate(document)
+    text = "\n".join(
+        f"[{section}]\n" + "".join(f"{key} = {json.dumps(value, ensure_ascii=False)}\n"
+                                    for key, value in fields.items())
+        for section, fields in document.items()
+    )
+    if len(text.encode("utf-8")) > LIMIT:
+        raise ValueError(".kat document exceeds 8 MiB")
+    with path.open("x", encoding="utf-8") as stream:
+        stream.write(text)
+    print(path)
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    subcommands = parser.add_subparsers(dest="action", required=True)
+    for name in ("open", "edit", "diff"):
+        workspace_command = subcommands.add_parser(name)
+        workspace_command.add_argument("--workspace", required=True, type=Path)
+    preparation = subcommands.add_parser("prepare")
+    preparation.add_argument("package")
+    preparation.add_argument("--workspace", required=True, type=Path)
+    preparation.add_argument("--available", action="store_true")
+    rebase = subcommands.add_parser("rebase")
+    rebase.add_argument("file", type=Path)
+    rebase.add_argument("--workspace", required=True, type=Path)
+    rebase.add_argument("--output", required=True, type=Path)
+    build = subcommands.add_parser("build")
+    build.add_argument("file", type=Path)
+    build.add_argument("--output-dir", required=True, type=Path)
+    for name in ("apply", "restore"):
+        activation = subcommands.add_parser(name)
+        activation.add_argument("bundle", type=Path)
+        activation.add_argument("--yes", action="store_true")
+        if name == "apply":
+            activation.add_argument("--backup-dir", type=Path, required=True)
+    enable = subcommands.add_parser("enable")
+    enable.add_argument("file", type=Path)
+    for name in ("enable", "disable", "list"):
+        command = enable if name == "enable" else subcommands.add_parser(name)
+        command.add_argument("--registry", type=Path, default=Path("/etc/portage/kitty-modifications"))
+        if name == "disable":
+            command.add_argument("atom")
+    inspect = subcommands.add_parser("inspect")
+    inspect.add_argument("file", type=Path)
+    export = subcommands.add_parser("export")
+    export.add_argument("atom")
+    export.add_argument("--version", required=True)
+    export.add_argument("--repository", required=True)
+    export.add_argument("--workspace", required=True, type=Path)
+    export.add_argument("--jobs", type=int)
+    export.add_argument("--compiler", choices=("gcc", "clang"))
+    export.add_argument("--optimization", choices=("0", "1", "2", "3", "s", "g"))
+    export.add_argument("--linker", choices=("bfd", "lld"))
+    export.add_argument("--output", required=True, type=Path)
+    apply = subcommands.add_parser("import")
+    apply.add_argument("file", type=Path)
+    apply.add_argument("--workspace", required=True, type=Path)
+    apply.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    try:
+        if args.action in ("enable", "disable", "list"):
+            if args.action == "list":
+                for path in sorted(args.registry.glob("*/*.kat")):
+                    print(path.relative_to(args.registry).with_suffix(""))
+                return 0
+            if args.action == "enable":
+                document = load(args.file)
+                destination = args.registry / (document["package"]["atom"] + ".kat")
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                with destination.open("xb") as stream:
+                    stream.write(args.file.read_bytes())
+                print(destination)
+            else:
+                if not ATOM.fullmatch(args.atom) or any(
+                    part in (".", "..") for part in args.atom.split("/")
+                ):
+                    raise ValueError("Invalid package atom")
+                path = args.registry / (args.atom + ".kat")
+                disabled = path.with_suffix(".kat.disabled")
+                os.link(path, disabled, follow_symlinks=False)
+                path.unlink()
+                print(disabled)
+            return 0
+        if args.action in ("apply", "restore"):
+            activate(args.bundle, getattr(args, "backup_dir", None), args.yes)
+            return 0
+        if args.action == "build":
+            modification = load(args.file)
+            prepare(modification["package"]["atom"], args.output_dir, modification)
+            return 0
+        if args.action == "prepare":
+            prepare(args.package, args.workspace, available=args.available)
+            return 0
+        if args.action in ("open", "edit", "diff"):
+            workspace = Path(git(args.workspace, "rev-parse", "--show-toplevel").strip())
+            if args.action == "open":
+                print(workspace)
+            elif args.action == "edit":
+                editor = shlex.split(os.environ.get("VISUAL") or os.environ.get("EDITOR") or "vi")
+                if not editor:
+                    raise ValueError("Empty editor command")
+                return subprocess.run([*editor, str(workspace)], cwd=workspace).returncode
+            else:
+                print(git(workspace, "diff", "--no-ext-diff", "--no-textconv", "HEAD", "--"), end="")
+            return 0
+        if args.action == "export":
+            if args.output.suffix != ".kat":
+                raise ValueError("Use a .kat output filename")
+            patch = git(args.workspace, "diff", "--no-ext-diff", "--no-textconv", "--no-renames", "HEAD", "--")
+            baseline = git(args.workspace, "rev-parse", "HEAD^{tree}").strip()
+            document = {
+                "kat": {"format": 1, "name": args.atom},
+                "package": {"atom": args.atom, "version": args.version,
+                            "repository": args.repository, "baseline": baseline},
+            }
+            if patch:
+                document["patch"] = {"unified": patch}
+            build = {key: value for key, value in (
+                ("make_jobs", args.jobs), ("compiler", args.compiler),
+                ("optimization", args.optimization), ("linker", args.linker),
+            ) if value is not None}
+            if build:
+                document["build"] = build
+            validate(document)
+            write_document(document, args.output)
+        elif args.action == "rebase":
+            document = load(args.file)
+            if git(args.workspace, "status", "--porcelain"):
+                raise ValueError("Rebase requires a clean prepared workspace")
+            provenance = json.loads(Path(git(
+                args.workspace, "rev-parse", "--path-format=absolute", "--git-path", "kitty-source.json"
+            ).strip()).read_text())
+            import portage
+            cpv = provenance["cpv"]
+            package = document["package"]
+            baseline = git(args.workspace, "rev-parse", "HEAD^{tree}").strip()
+            if portage.versions.cpv_getkey(cpv) != package["atom"] or provenance["baseline"] != baseline:
+                raise ValueError("Prepared workspace has unrelated or inconsistent provenance")
+            patch = document.get("patch", {}).get("unified")
+            if patch:
+                git(args.workspace, "apply", "--index", "--check", "-", patch=patch)
+            package.update(version=portage.versions.cpv_getversion(cpv),
+                           repository=provenance["repository"], baseline=baseline)
+            # The fresh preparation used the new ebuild's manifest. A previous
+            # version's optional pins cannot describe its new distfiles.
+            package.pop("source_sha256", None)
+            write_document(document, args.output)
+        else:
+            document = load(args.file)
+            patch = document.get("patch", {}).get("unified")
+            if args.action == "inspect":
+                print(json.dumps({k: v for k, v in document.items() if k != "patch"}, indent=2))
+                if patch:
+                    print(git(Path("/"), "apply", "--stat", "--summary", "-", patch=patch), end="")
+                return 0
+            revision = git(args.workspace, "rev-parse", "HEAD^{tree}").strip()
+            if revision != document["package"]["baseline"]:
+                raise ValueError("Workspace tree does not match the modification baseline")
+            if git(args.workspace, "status", "--porcelain"):
+                raise ValueError("Import requires a clean workspace")
+            if not patch:
+                print("Baseline matches. Register this bundle to apply its build settings.")
+                return 0
+            git(args.workspace, "apply", "--check", "--index", "-", patch=patch)
+            if not args.dry_run:
+                git(args.workspace, "apply", "--index", "-", patch=patch)
+            print("Patch applies to the exact baseline" if args.dry_run else "Applied to the development workspace")
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError) as error:
+        print(f"kitty-source: {getattr(error, 'stderr', None) or error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

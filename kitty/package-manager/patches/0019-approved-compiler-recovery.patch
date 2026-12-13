@@ -1,0 +1,105 @@
+From a17e1ed68dce8326575180a500fd8ede727fb106 Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Sun, 13 Dec 2026 21:21:54 +0000
+Subject: [PATCH] Retry a confirmed compiler failure with an approved alternate
+ toolchain
+
+---
+ lib/_emerge/Scheduler.py      |  5 +++--
+ lib/_emerge/actions.py        |  2 +-
+ lib/_emerge/kitty_recovery.py | 24 +++++++++++++++++++-----
+ 3 files changed, 23 insertions(+), 8 deletions(-)
+
+diff --git a/lib/_emerge/Scheduler.py b/lib/_emerge/Scheduler.py
+index d906f81..7d76a4e 100644
+--- a/lib/_emerge/Scheduler.py
++++ b/lib/_emerge/Scheduler.py
+@@ -2718,8 +2718,9 @@ class Scheduler(PollScheduler):
+             if (pkg.root, str(pkg.cpv), pkg.repo) == target:
+                 self._kitty_scoped_settings.add(id(settings))
+                 checkpoint = saved_checkpoint
+-                settings["MAKEOPTS"] = retry
+-                settings.backup_changes("MAKEOPTS")
++                for key, value in retry.items():
++                    settings[key] = value
++                    settings.backup_changes(key)
+ 
+         task = MergeListItem(
+             args_set=self._args_set,
+diff --git a/lib/_emerge/actions.py b/lib/_emerge/actions.py
+index fc6fce2..bf16c9e 100644
+--- a/lib/_emerge/actions.py
++++ b/lib/_emerge/actions.py
+@@ -4822,7 +4822,7 @@ def run_action(emerge_config):
+                 recovery_event(
+                     emerge_config.target_config.settings, "recovery_started",
+                     package=target[1], category=category, confidence=confidence,
+-                    makeopts=override, log=log, checkpoint="package",
++                    makeopts=override.get("MAKEOPTS"), overrides=override, log=log, checkpoint="package",
+                 )
+                 try:
+                     retval = action_build(emerge_config, spinner=spinner)
+diff --git a/lib/_emerge/kitty_recovery.py b/lib/_emerge/kitty_recovery.py
+index ddf2e98..3c6f538 100644
+--- a/lib/_emerge/kitty_recovery.py
++++ b/lib/_emerge/kitty_recovery.py
+@@ -7,6 +7,7 @@ from pathlib import Path
+ import time
+ import re
+ import shlex
++import shutil
+ import sys
+ 
+ from _emerge.UserQuery import UserQuery
+@@ -19,7 +20,7 @@ _PATTERNS = (
+     ("memory_pressure", "suspected", r"Killed signal terminated program (?:cc1|cc1plus|lto1)"),
+     ("compiler_internal", "confirmed", r"internal compiler error"),
+     ("unsupported_flag", "confirmed", r"(unrecognized|unknown|unsupported) (?:command.line )?(?:argument|option|flag)"),
+-    ("compiler_incompatible", "suspected", r"unsupported compiler|compiler version .* required"),
++    ("compiler_incompatible", "confirmed", r"unsupported compiler|compiler version .* required"),
+     ("patch_failure", "confirmed", r"patch failed|Hunk #.*FAILED"),
+     ("download_failure", "confirmed", r"failed to fetch|download failed"),
+     ("network_failure", "confirmed", r"Temporary failure in name resolution|Connection timed out|Connection refused"),
+@@ -54,8 +55,21 @@ def diagnose(build, phase):
+         confidence=confidence, log=log, exit_status=build.returncode,
+     )
+     target = (build.pkg.root, str(build.pkg.cpv), build.pkg.repo)
+-    override = serial_makeopts(settings.get("MAKEOPTS", "")) if phase == "compile" else None
+-    checkpoint = checkpoint_signature(settings) if phase == "compile" else None
++    override = {}
++    if category == "memory_pressure" and phase == "compile":
++        makeopts = serial_makeopts(settings.get("MAKEOPTS", ""))
++        if makeopts is not None:
++            override = {"MAKEOPTS": makeopts}
++    elif category in ("compiler_incompatible", "compiler_internal") and phase in ("compile", "configure"):
++        allowed = settings.get("KITTY_RECOVERY_COMPILER")
++        candidates = {"gcc": ("gcc", "g++"), "clang": ("clang", "clang++")}
++        if allowed in candidates:
++            cc, cxx = candidates[allowed]
++            current = settings.get("CC", "cc")
++            if current != cc and shutil.which(cc) and shutil.which(cxx):
++                override = {"CC": cc, "CXX": cxx}
++
++    checkpoint = checkpoint_signature(settings) if "MAKEOPTS" in override else None
+     return target, category, confidence, log, override, checkpoint
+ 
+ 
+@@ -130,13 +144,13 @@ def confirm_recovery(candidate, settings, options):
+     print(f"Kitty diagnosis for {target[1]}: {category} ({confidence}).", file=sys.stderr)
+     if log:
+         print(f"Build log: {log}", file=sys.stderr)
+-    if category != "memory_pressure" or override is None:
++    if not override:
+         return False
+     if mode in ("automatic", "unattended"):
+         return confidence == "confirmed"
+     if mode in ("manual", "assisted") and sys.stdin.isatty() and sys.stdout.isatty():
+         return UserQuery(options).query(
+-            f"Resume once with temporary MAKEOPTS={override} for {target[1]}?",
++            "Resume once with temporary " + ", ".join(f"{key}={value}" for key, value in override.items()) + f" for {target[1]}?",
+             False, responses=["No", "Yes"],
+         ) == "Yes"
+     return False
+-- 
+2.56.1
+

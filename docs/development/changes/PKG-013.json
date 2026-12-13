@@ -1,0 +1,36 @@
+{
+  "id": "PKG-013",
+  "recorded_at": "2026-12-13T21:24:24+00:00",
+  "title": "Approved licence and testing keyword policy",
+  "files": [
+    "kitty/package-manager/tests/staged-license-policy.sh",
+    "scripts/testing/portage-stage",
+    "kitty/package-manager/source/lib/_emerge/actions.py",
+    "kitty/package-manager/source/lib/_emerge/kitty_use_policy.py",
+    "kitty/package-manager/patches/0015-approved-license-keywords.patch"
+  ],
+  "configuration_symbols": [
+    "kitty-policy.toml",
+    "ACCEPT_LICENSE",
+    "ACCEPT_KEYWORDS"
+  ],
+  "original": "Resolver required manual configuration edits",
+  "replacement": "Exact approved licence and architecture keyword drop-ins",
+  "technical_explanation": "Exact approved licence and architecture keyword drop-ins",
+  "reason": "Approved licence and testing keyword policy",
+  "expected_benefit": "Exact approved licence and architecture keyword drop-ins",
+  "compatibility": "Both approved proposals resolved and the package installed. Explicit denial and security masks retain priority.",
+  "dependencies": [
+    "Staged Gentoo root",
+    "Native Portage payload"
+  ],
+  "validation": {
+    "commands": [
+      "scripts/testing/portage-stage license-policy"
+    ],
+    "result": "Both approved proposals resolved and the package installed. Explicit denial and security masks retain priority.",
+    "raw_evidence": "evidence/kat-license-policy/transaction.log"
+  },
+  "git_reference": "1d8e3eb24369faf9d6dba7e304ac9c98f99c579d",
+  "rollback": "Revert the corresponding project history commit and reinstall the prior staged payload."
+}

@@ -1,0 +1,111 @@
++ export PATH=/scratch:/usr/bin:/bin
++ PATH=/scratch:/usr/bin:/bin
+++ mktemp -d /scratch/kitty-pinned-repo.XXXXXX
++ scratch=/scratch/kitty-pinned-repo.75mhUS
++ source=/scratch/kitty-pinned-repo.75mhUS/repo
++ catalog=/etc/portage/kitty-repositories.toml
++ test '!' -e /etc/portage/kitty-repositories.toml
++ trap 'rm -f -- "$catalog"' EXIT
++ mkdir -p /scratch/kitty-pinned-repo.75mhUS/repo/profiles /scratch/kitty-pinned-repo.75mhUS/repo/metadata /scratch/kitty-pinned-repo.75mhUS/repo/app-test/kitty-pinned-fixture
++ printf '%s\n' kitty-pinned-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ cat
++ git init --template= /scratch/kitty-pinned-repo.75mhUS/repo
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: will change to "main" in Git 3.0. To configure the initial branch name
+hint: to use in all of your new repositories, which will suppress this warning,
+hint: call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+hint:
+hint: Disable this message with "git config set advice.defaultBranchName false"
+Initialized empty Git repository in /scratch/kitty-pinned-repo.75mhUS/repo/.git/
++ git -C /scratch/kitty-pinned-repo.75mhUS/repo add .
++ git -C /scratch/kitty-pinned-repo.75mhUS/repo -c user.name=Fixture -c user.email=fixture@kitty.invalid commit -m Fixture
+[master (root-commit) f607b21] Fixture
+ 4 files changed, 9 insertions(+)
+ create mode 100644 app-test/kitty-pinned-fixture/kitty-pinned-fixture-1.ebuild
+ create mode 100644 metadata/layout.conf
+ create mode 100644 profiles/categories
+ create mode 100644 profiles/repo_name
+++ git -C /scratch/kitty-pinned-repo.75mhUS/repo rev-parse HEAD
++ revision=f607b21c33a63a2df3e48e4e8d13088dc052f9e9
++ cat
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false CLEAN_DELAY=0
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ CLEAN_DELAY=0
++ opts=(--ignore-default-opts --package-moves=n --color=n)
++ exec
++ KITTY_EVENT_FD=3
++ kat --ignore-default-opts --package-moves=n --color=n --oneshot app-test/kitty-pinned-fixture
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.40 s (backtrack: 0/20).
+
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) app-test/kitty-pinned-fixture-1::kitty-pinned-fixture
+
+>>> Install app-test/kitty-pinned-fixture-1 into /var/tmp/portage/app-test/kitty-pinned-fixture-1/image
+>>> Completed installing app-test/kitty-pinned-fixture-1 into /var/tmp/portage/app-test/kitty-pinned-fixture-1/image
+
+ [32m*[0m Final size of build directory: 4 KiB
+ [32m*[0m Final size of installed tree:  4 KiB
+
+
+>>> Installing (1 of 1) app-test/kitty-pinned-fixture-1::kitty-pinned-fixture
+
+>>> Completed (1 of 1) app-test/kitty-pinned-fixture-1::kitty-pinned-fixture
+
+ * GNU info directory index is up-to-date.
++ grep -F '"event":"repository_synced"' /scratch/kitty-pinned-repo.75mhUS/install.jsonl
+{"schema":1,"event":"repository_synced","transaction":"ad072952dcb34a02a72431e5071a926c","timestamp":1797196684.8743446,"repository":"kitty-pinned-fixture","revision":"f607b21c33a63a2df3e48e4e8d13088dc052f9e9"}
++ mv /scratch/kitty-pinned-repo.75mhUS/repo /scratch/kitty-pinned-repo.75mhUS/unavailable
++ exec
++ KITTY_EVENT_FD=3
++ kat --ignore-default-opts --package-moves=n --color=n --pretend app-test/kitty-pinned-fixture
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 0.33 s (backtrack: 0/20).
+
+[ebuild   R    ] app-test/kitty-pinned-fixture-1 
++ grep -F '"event":"repository_cache_hit"' /scratch/kitty-pinned-repo.75mhUS/cache.jsonl
+{"schema":1,"event":"repository_cache_hit","transaction":"64afd3248f884920bd858ddf2d906603","timestamp":1797196686.8980608,"repository":"kitty-pinned-fixture","revision":"f607b21c33a63a2df3e48e4e8d13088dc052f9e9"}
++ kat --ignore-default-opts --package-moves=n --color=n --unmerge app-test/kitty-pinned-fixture
+ * This action can remove important packages! In order to be safer, use
+ * `emerge -pv --depclean <atom>` to check for reverse dependencies before
+ * removing packages.
+
+ app-test/kitty-pinned-fixture
+    selected: 1 
+   protected: none 
+     omitted: none 
+
+All selected packages: =app-test/kitty-pinned-fixture-1
+
+>>> 'Selected' packages are slated for removal.
+>>> 'Protected' and 'omitted' packages will not be removed.
+
+>>> Unmerging (1 of 1) app-test/kitty-pinned-fixture-1...
+
+ * GNU info directory index is up-to-date.
++ rm -f -- /etc/portage/kitty-repositories.toml
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 76111982592 15955202048  83% /home/lillie/Projects/kitty

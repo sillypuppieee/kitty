@@ -1,0 +1,117 @@
+++ mktemp -d /scratch/kitty-adaptive.XXXXXX
++ scratch=/scratch/kitty-adaptive.kFOp4N
++ repo=/scratch/kitty-adaptive.kFOp4N/repo
++ config=/etc/portage/repos.conf/kitty-adaptive-fixture.conf
++ test '!' -e /etc/portage/repos.conf/kitty-adaptive-fixture.conf
++ trap 'rm -f -- "$config"' EXIT
++ mkdir -p /scratch/kitty-adaptive.kFOp4N/repo/profiles /scratch/kitty-adaptive.kFOp4N/repo/metadata /scratch/kitty-adaptive.kFOp4N/repo/app-test/kitty-adaptive-one /scratch/kitty-adaptive.kFOp4N/repo/app-test/kitty-adaptive-two
++ mkdir -p /etc/portage/repos.conf
++ printf '%s\n' kitty-adaptive-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ printf '[kitty-adaptive-fixture]\nlocation = %s\nauto-sync = no\n' /scratch/kitty-adaptive.kFOp4N/repo
++ for name in kitty-adaptive-one kitty-adaptive-two
++ cat
++ for name in kitty-adaptive-one kitty-adaptive-two
++ cat
++ export KITTY_ADAPTIVE_JOBS=yes KITTY_MEMORY_RESERVE_MIB=1000000
++ KITTY_ADAPTIVE_JOBS=yes
++ KITTY_MEMORY_RESERVE_MIB=1000000
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false CLEAN_DELAY=0
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ CLEAN_DELAY=0
++ opts=(--ignore-default-opts --package-moves=n --color=n)
++ atoms=(app-test/kitty-adaptive-one app-test/kitty-adaptive-two)
++ exec
++ KITTY_EVENT_FD=3
++ kat --ignore-default-opts --package-moves=n --color=n --jobs=2 --kitty-progress=dashboard --oneshot app-test/kitty-adaptive-one app-test/kitty-adaptive-two
+KAT Resolving dependencies
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.39 s (backtrack: 0/20).
+
+KAT Dependency planning returned status 0
+KAT Overall [░░░░░░░░░░░░░░░░░░░░░░░░] 0% (0/2 jobs)
+>>> Verifying ebuild manifests
+>>> Jobs: 0 of 2 complete, 1 running                                    Load avg: 2.66, 2.35, 1.95
+KAT Source · app-test/kitty-adaptive-one-1::kitty-adaptive-fixture
+>>> Emerging (1 of 2) app-test/kitty-adaptive-one-1::kitty-adaptive-fixture
+>>> Jobs: 0 of 2 complete, 1 running                                    Load avg: 2.66, 2.35, 1.95
+KAT Waiting to start another source job · memory reserve
+KAT app-test/kitty-adaptive-one-1 · clean · 0s · RAM 63% · load 2.7
+KAT app-test/kitty-adaptive-one-1 · setup · 0s · RAM 63% · load 2.7
+KAT app-test/kitty-adaptive-one-1 · unpack · 0s · RAM 63% · load 2.7
+KAT app-test/kitty-adaptive-one-1 · prepare · 0s · RAM 63% · load 2.7
+KAT app-test/kitty-adaptive-one-1 · configure · 0s · RAM 63% · load 2.7
+KAT app-test/kitty-adaptive-one-1 · compile · 0s · RAM 63% · load 2.7
+KAT app-test/kitty-adaptive-one-1 · test · 1s · RAM 63% · load 2.5
+KAT app-test/kitty-adaptive-one-1 · install · 1s · RAM 63% · load 2.5
+>>> Jobs: 0 of 2 complete                                               Load avg: 2.53, 2.33, 1.94
+>>> Installing (1 of 2) app-test/kitty-adaptive-one-1::kitty-adaptive-fixture
+>>> Jobs: 0 of 2 complete, 1 merge wait                                 Load avg: 2.53, 2.33, 1.94
+>>> Completed (1 of 2) app-test/kitty-adaptive-one-1::kitty-adaptive-fixture
+>>> Jobs: 0 of 2 complete                                               Load avg: 2.53, 2.33, 1.94
+>>> Jobs: 1 of 2 complete                                               Load avg: 2.53, 2.33, 1.94
+KAT Overall [████████████░░░░░░░░░░░░] 50% (1/2 jobs)
+>>> Jobs: 1 of 2 complete, 1 running                                    Load avg: 2.53, 2.33, 1.94
+KAT Source · app-test/kitty-adaptive-two-1::kitty-adaptive-fixture
+>>> Emerging (2 of 2) app-test/kitty-adaptive-two-1::kitty-adaptive-fixture
+>>> Jobs: 1 of 2 complete, 1 running                                    Load avg: 2.53, 2.33, 1.94
+KAT app-test/kitty-adaptive-two-1 · clean · 0s · RAM 63% · load 2.5
+KAT app-test/kitty-adaptive-two-1 · setup · 0s · RAM 63% · load 2.5
+KAT app-test/kitty-adaptive-two-1 · unpack · 0s · RAM 63% · load 2.5
+KAT app-test/kitty-adaptive-two-1 · prepare · 0s · RAM 63% · load 2.5
+KAT app-test/kitty-adaptive-two-1 · configure · 0s · RAM 63% · load 2.5
+KAT app-test/kitty-adaptive-two-1 · compile · 0s · RAM 63% · load 2.5
+KAT app-test/kitty-adaptive-two-1 · test · 1s · RAM 63% · load 2.5
+KAT app-test/kitty-adaptive-two-1 · install · 1s · RAM 63% · load 2.5
+>>> Jobs: 1 of 2 complete                                               Load avg: 2.53, 2.33, 1.94
+>>> Installing (2 of 2) app-test/kitty-adaptive-two-1::kitty-adaptive-fixture
+>>> Jobs: 1 of 2 complete, 1 merge wait                                 Load avg: 2.53, 2.33, 1.94
+>>> Completed (2 of 2) app-test/kitty-adaptive-two-1::kitty-adaptive-fixture
+>>> Jobs: 1 of 2 complete                                               Load avg: 2.53, 2.33, 1.94
+>>> Jobs: 2 of 2 complete                                               Load avg: 2.53, 2.33, 1.94
+KAT Overall [███████████████████████░] 99% (2/2 jobs)
+
+
+ * GNU info directory index is up-to-date.
+KAT Overall [████████████████████████] 100% (2/2 jobs) · 5s
++ grep -F '"event":"source_job_throttled"' /scratch/kitty-adaptive.kFOp4N/install.jsonl
+{"schema":1,"event":"source_job_throttled","transaction":"26a402ba40e045c495e5ba66bae52296","timestamp":1797196813.303252,"reason":"memory reserve","available_mib":2458,"memory_psi_avg10":0.0,"load":2.66357421875,"swap_used_mib":898,"cpu_temperature":null}
++ python3 - /scratch/kitty-adaptive.kFOp4N/install.jsonl
+Two jobs completed with serial admission under the configured memory reserve.
++ kat --ignore-default-opts --package-moves=n --color=n --unmerge app-test/kitty-adaptive-one app-test/kitty-adaptive-two
+ * This action can remove important packages! In order to be safer, use
+ * `emerge -pv --depclean <atom>` to check for reverse dependencies before
+ * removing packages.
+
+ app-test/kitty-adaptive-one
+    selected: 1 
+   protected: none 
+     omitted: none 
+
+ app-test/kitty-adaptive-two
+    selected: 1 
+   protected: none 
+     omitted: none 
+
+All selected packages: =app-test/kitty-adaptive-one-1 =app-test/kitty-adaptive-two-1
+
+>>> 'Selected' packages are slated for removal.
+>>> 'Protected' and 'omitted' packages will not be removed.
+
+>>> Unmerging (1 of 2) app-test/kitty-adaptive-one-1...
+>>> Unmerging (2 of 2) app-test/kitty-adaptive-two-1...
+
+ * GNU info directory index is up-to-date.
++ rm -f -- /etc/portage/repos.conf/kitty-adaptive-fixture.conf
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 76114309120 15952875520  83% /home/lillie/Projects/kitty

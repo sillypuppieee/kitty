@@ -1,0 +1,8 @@
+{
+  "id": "ISO-001",
+  "timestamp": "2026-12-13T20:37:35.285939+00:00",
+  "commit_subject": "Build and boot standalone Kitty UEFI development ISO",
+  "original": "Separate verified kernel and base artifacts",
+  "replacement": "UEFI standalone RAM-based image",
+  "validation_evidence": "evidence/kitty-iso/"
+}

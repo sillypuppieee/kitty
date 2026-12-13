@@ -1,0 +1,8 @@
+{
+  "id": "SOURCE-001",
+  "timestamp": "2026-12-13T20:37:35.286141+00:00",
+  "commit_subject": "Add Kitty Source text modification round trip",
+  "original": "No format tooling",
+  "replacement": "UTF-8 .kat text round trip with Git validation",
+  "validation_evidence": "evidence/kitty-source-format/"
+}

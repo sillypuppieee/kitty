@@ -1,0 +1,37 @@
+{
+  "id": "PKG-017",
+  "recorded_at": "2026-12-13T21:24:24+00:00",
+  "title": "Approved compiler recovery",
+  "files": [
+    "kitty/package-manager/tests/staged-recovery.sh",
+    "scripts/testing/portage-stage",
+    "kitty/package-manager/source/lib/_emerge/Scheduler.py",
+    "kitty/package-manager/source/lib/_emerge/actions.py",
+    "kitty/package-manager/source/lib/_emerge/kitty_recovery.py",
+    "kitty/package-manager/patches/0019-approved-compiler-recovery.patch"
+  ],
+  "configuration_symbols": [
+    "KITTY_RECOVERY_COMPILER",
+    "CC",
+    "CXX"
+  ],
+  "original": "Recovery supported serial memory retry",
+  "replacement": "An approved compiler can replace a confirmed failing compiler for one clean retry",
+  "technical_explanation": "An approved compiler can replace a confirmed failing compiler for one clean retry",
+  "reason": "Approved compiler recovery",
+  "expected_benefit": "An approved compiler can replace a confirmed failing compiler for one clean retry",
+  "compatibility": "The compiled binary ran after GCC retry, the completed package stayed installed, and permanent configuration was byte-identical. Objects are cleared when the compiler changes.",
+  "dependencies": [
+    "Staged Gentoo root",
+    "Native Portage payload"
+  ],
+  "validation": {
+    "commands": [
+      "scripts/testing/portage-stage recovery compiler"
+    ],
+    "result": "The compiled binary ran after GCC retry, the completed package stayed installed, and permanent configuration was byte-identical. Objects are cleared when the compiler changes.",
+    "raw_evidence": "evidence/kat-compiler-recovery/transaction.log"
+  },
+  "git_reference": "a17e1ed68dce8326575180a500fd8ede727fb106",
+  "rollback": "Revert the corresponding project history commit and reinstall the prior staged payload."
+}

@@ -1,0 +1,142 @@
+Script started on 2026-12-13 21:19:05+00:00 [COMMAND="scripts/testing/portage-stage transaction dashboard" <not executed on terminal>]
+++ mktemp -d /scratch/fixture.XXXXXX
++ repo=/scratch/fixture.A08Q7t
++ name=kitty-staged-test
++ repository=kitty-fixture
++ [[ dashboard == approved ]]
++ mkdir -p /etc/portage/repos.conf
++ cat
++ mkdir -p /scratch/fixture.A08Q7t/profiles /scratch/fixture.A08Q7t/metadata /scratch/fixture.A08Q7t/app-test/kitty-staged-test
++ printf '%s\n' kitty-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ cat
++ [[ dashboard == source ]]
++ [[ dashboard == registry ]]
++ [[ dashboard == restore ]]
++ [[ dashboard == stock-restore ]]
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export CLEAN_DELAY=0
++ CLEAN_DELAY=0
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ options=(--kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n)
++ atom=app-test/kitty-staged-test
++ marker=/usr/share/kitty-staged-test/marker
++ manager=emerge
++ request=app-test/kitty-staged-test
++ [[ dashboard == kat ]]
++ [[ dashboard == dashboard ]]
++ manager=kat
++ request=kitty-staged-test
++ [[ dashboard == dashboard ]]
++ options=(--ignore-default-opts --package-moves=n)
++ [[ dashboard == ambiguity ]]
++ [[ dashboard == cleanup ]]
++ [[ dashboard == source ]]
++ [[ dashboard == registry ]]
++ [[ dashboard == restore ]]
++ [[ dashboard == stock-restore ]]
++ test '!' -e /usr/share/kitty-staged-test/marker
++ [[ dashboard == binary ]]
++ [[ dashboard == binary-prompt ]]
++ exec
++ KITTY_EVENT_FD=3
++ kat --ignore-default-opts --package-moves=n --pretend --oneshot kitty-staged-test
+[38;5;211mKAT[0m Resolving dependencies
+
+[32mThese are the packages that would be merged, in order:[39;49;00m
+
+Calculating dependencies [?25l-\|/-\|Calculating dependencies ... done![K
+[?25hDependency resolution took [32m0.60[39;49;00m s (backtrack: 0/20).
+
+[38;5;211mKAT[0m Dependency planning returned status 0
+[[32mebuild[39;49;00m  [32;01mN[39;49;00m     ] [32mapp-test/kitty-staged-test-1[39;49;00m  USE="[31;01mkitty-demo[39;49;00m" 
+[?25h+ test '!' -e /usr/share/kitty-staged-test/marker
++ exec
++ KITTY_EVENT_FD=3
++ kat --ignore-default-opts --package-moves=n --oneshot kitty-staged-test
+[38;5;211mKAT[0m Resolving dependencies
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies [?25l-\|/-Calculating dependencies ... done![K
+[?25hDependency resolution took [32m0.47[39;49;00m s (backtrack: 0/20).
+
+[38;5;211mKAT[0m Dependency planning returned status 0
+[38;5;211mKAT[0m Overall [░░░░░░░░░░░░░░░░░░░░░░░░] 0% (0/1 jobs)
+
+>>> Verifying ebuild manifests
+[38;5;211mKAT[0m Source · app-test/kitty-staged-test-1::kitty-fixture
+
+>>> Emerging ([33;01m1[39;49;00m of [33;01m1[39;49;00m) [32mapp-test/kitty-staged-test-1::kitty-fixture[39;49;00m
+[38;5;211mKAT[0m app-test/kitty-staged-test-1 · clean · 0s · RAM 66% · load 2.5
+[38;5;211mKAT[0m app-test/kitty-staged-test-1 · setup · 0s · RAM 66% · load 2.5
+[38;5;211mKAT[0m app-test/kitty-staged-test-1 · unpack · 0s · RAM 66% · load 2.5
+>>> Unpacking source...
+>>> Source unpacked in /var/tmp/portage/app-test/kitty-staged-test-1/work
+[38;5;211mKAT[0m app-test/kitty-staged-test-1 · prepare · 0s · RAM 66% · load 2.5
+>>> Preparing source in /var/tmp/portage/app-test/kitty-staged-test-1/work ...
+>>> Source prepared.
+[38;5;211mKAT[0m app-test/kitty-staged-test-1 · configure · 0s · RAM 66% · load 2.5
+>>> Configuring source in /var/tmp/portage/app-test/kitty-staged-test-1/work ...
+>>> Source configured.
+[38;5;211mKAT[0m app-test/kitty-staged-test-1 · compile · 0s · RAM 66% · load 2.5
+>>> Compiling source in /var/tmp/portage/app-test/kitty-staged-test-1/work ...
+>>> Source compiled.
+[38;5;211mKAT[0m app-test/kitty-staged-test-1 · test · 0s · RAM 66% · load 2.5
+>>> Test phase [not enabled]: app-test/kitty-staged-test-1
+[38;5;211mKAT[0m app-test/kitty-staged-test-1 · install · 0s · RAM 66% · load 2.5
+
+>>> Install app-test/kitty-staged-test-1 into /var/tmp/portage/app-test/kitty-staged-test-1/image
+>>> Completed installing app-test/kitty-staged-test-1 into /var/tmp/portage/app-test/kitty-staged-test-1/image
+
+ [32m*[0m Final size of build directory:  8 KiB
+ [32m*[0m Final size of installed tree:  24 KiB
+
+
+>>> Installing ([33;01m1[39;49;00m of [33;01m1[39;49;00m) [32mapp-test/kitty-staged-test-1::kitty-fixture[39;49;00m
+
+>>> Completed ([33;01m1[39;49;00m of [33;01m1[39;49;00m) [32mapp-test/kitty-staged-test-1::kitty-fixture[39;49;00m
+[38;5;211mKAT[0m Overall [███████████████████████░] 99% (1/1 jobs)
+
+[32m * [39;49;00mGNU info directory index is up-to-date.
+[38;5;211mKAT[0m Overall [████████████████████████] 100% (1/1 jobs) · 3s
+[?25h+ grep -Fx 'Kitty transaction fixture' /usr/share/kitty-staged-test/marker
+Kitty transaction fixture
++ portageq has_version / app-test/kitty-staged-test
++ [[ dashboard == source ]]
++ [[ dashboard == registry ]]
++ [[ dashboard == restore ]]
++ [[ dashboard == stock-restore ]]
++ exec
++ KITTY_EVENT_FD=3
++ kat --ignore-default-opts --package-moves=n --unmerge app-test/kitty-staged-test
+[33;01m * [39;49;00mThis action can remove important packages! In order to be safer, use
+[33;01m * [39;49;00m`emerge -pv --depclean <atom>` to check for reverse dependencies before
+[33;01m * [39;49;00mremoving packages.
+
+ [01mapp-test/kitty-staged-test[39;49;00m
+    selected: [31;01m1 [39;49;00m
+   protected: none 
+     omitted: none 
+
+All selected packages: =app-test/kitty-staged-test-1
+
+>>> [31;01m'Selected'[39;49;00m packages are slated for removal.
+>>> [32;01m'Protected'[39;49;00m and [32;01m'omitted'[39;49;00m packages will not be removed.
+
+>>> Unmerging ([33;01m1[39;49;00m of [33;01m1[39;49;00m) app-test/kitty-staged-test-1...
+
+[32m * [39;49;00mGNU info directory index is up-to-date.
++ test '!' -e /usr/share/kitty-staged-test/marker
++ portageq has_version / app-test/kitty-staged-test
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 76113620992 15953563648  83% /home/lillie/Projects/kitty
+
+Script done on 2026-12-13 21:19:11+00:00 [COMMAND_EXIT_CODE="0"]

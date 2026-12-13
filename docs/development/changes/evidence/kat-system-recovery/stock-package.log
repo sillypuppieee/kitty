@@ -1,0 +1,15 @@
++ stage_archive=/home/lillie/Projects/kitty/releases/stage3/stage3-amd64-openrc-20261206T170153Z.tar.xz
++ checks=/home/lillie/Projects/kitty/releases/checksums
++ stage=/home/lillie/Projects/kitty/build/portage/staging-001
++ stock=/home/lillie/Projects/kitty/build/portage/stock-stage-recovery
++ df -B1 .
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 76280791040 15786393600  83% /home/lillie/Projects/kitty
++ printf '%s\n' 'Estimated peak for the signed stage root and package extraction: 2 GiB.'
+Estimated peak for the signed stage root and package extraction: 2 GiB.
+++ df -B1 --output=avail .
+++ tail -1
++ available=15786393600
++ ((  available >= 4 * 1024 ** 3  ))
++ tools/kitty-clean --claim build/portage/stock-stage-recovery --subsystem portage --kind intermediate
+kitty-clean: [Errno 11] Resource temporarily unavailable

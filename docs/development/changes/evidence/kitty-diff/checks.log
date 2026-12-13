@@ -1,0 +1,56 @@
+++ dirname scripts/testing/kitty-diff
++ cd scripts/testing/../..
++ tool=/home/lillie/Projects/kitty/kitty/diff/kitty-diff
++ source_tool=/home/lillie/Projects/kitty/kitty/source/kitty-source
+++ mktemp -d
++ scratch=/tmp/tmp.EnpTZZdDEz
++ trap 'rm -rf -- "$scratch"' EXIT
++ root=/tmp/tmp.EnpTZZdDEz/root
++ mkdir -p /tmp/tmp.EnpTZZdDEz/root/etc/portage /tmp/tmp.EnpTZZdDEz/root/var/db/pkg/app-test/one-1
++ printf 'SECRET_OLD_VALUE\n'
++ printf 'fixture\n'
++ /home/lillie/Projects/kitty/kitty/diff/kitty-diff snapshot --root /tmp/tmp.EnpTZZdDEz/root --id fixture-v1 --output /tmp/tmp.EnpTZZdDEz/baseline.json
++ printf 'SECRET_NEW_VALUE\n'
++ mkdir -p /tmp/tmp.EnpTZZdDEz/root/var/db/pkg/app-test/two-2
++ printf 'fixture\n'
++ /home/lillie/Projects/kitty/kitty/diff/kitty-diff system --root /tmp/tmp.EnpTZZdDEz/root --baseline /tmp/tmp.EnpTZZdDEz/baseline.json
++ cat /tmp/tmp.EnpTZZdDEz/report.json
+{
+  "baseline": "fixture-v1",
+  "packages": {
+    "added": [
+      "app-test/two-2"
+    ],
+    "removed": [],
+    "changed": []
+  },
+  "files": {
+    "added": [],
+    "removed": [],
+    "changed": [
+      "etc/portage/make.conf"
+    ]
+  }
+}
++ python3 - /tmp/tmp.EnpTZZdDEz/report.json
++ git init -q /tmp/tmp.EnpTZZdDEz/source
++ printf 'base\n'
++ git -C /tmp/tmp.EnpTZZdDEz/source add .
++ git -C /tmp/tmp.EnpTZZdDEz/source -c user.name=Fixture -c user.email=fixture@kitty.invalid commit -qm Baseline
++ printf 'first\n'
++ /home/lillie/Projects/kitty/kitty/diff/kitty-diff source --workspace /tmp/tmp.EnpTZZdDEz/source --baseline HEAD --summary
+ example.txt | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
++ /home/lillie/Projects/kitty/kitty/source/kitty-source export app-test/fixture --version 1 --repository fixture --workspace /tmp/tmp.EnpTZZdDEz/source --output /tmp/tmp.EnpTZZdDEz/first.kat
+/tmp/tmp.EnpTZZdDEz/first.kat
++ printf 'second\n'
++ /home/lillie/Projects/kitty/kitty/source/kitty-source export app-test/fixture --version 1 --repository fixture --workspace /tmp/tmp.EnpTZZdDEz/source --output /tmp/tmp.EnpTZZdDEz/second.kat
+/tmp/tmp.EnpTZZdDEz/second.kat
++ /home/lillie/Projects/kitty/kitty/diff/kitty-diff tweaks /tmp/tmp.EnpTZZdDEz/first.kat /tmp/tmp.EnpTZZdDEz/second.kat --summary
++ cat /tmp/tmp.EnpTZZdDEz/tweaks.json
+{
+  "metadata_changed": false,
+  "patch_changed": true
+}
++ python3 - /tmp/tmp.EnpTZZdDEz/tweaks.json
++ rm -rf -- /tmp/tmp.EnpTZZdDEz

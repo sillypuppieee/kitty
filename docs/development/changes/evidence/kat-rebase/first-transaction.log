@@ -1,0 +1,365 @@
+++ mktemp -d /scratch/fixture.XXXXXX
++ repo=/scratch/fixture.NhNtDx
++ name=kitty-staged-test
++ repository=kitty-fixture
++ [[ registry == approved ]]
++ mkdir -p /etc/portage/repos.conf
++ cat
++ mkdir -p /scratch/fixture.NhNtDx/profiles /scratch/fixture.NhNtDx/metadata /scratch/fixture.NhNtDx/app-test/kitty-staged-test
++ printf '%s\n' kitty-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ cat
++ [[ registry == source ]]
++ [[ registry == registry ]]
++ cat
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export CLEAN_DELAY=0
++ CLEAN_DELAY=0
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ options=(--kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n)
++ atom=app-test/kitty-staged-test
++ marker=/usr/share/kitty-staged-test/marker
++ manager=emerge
++ request=app-test/kitty-staged-test
++ [[ registry == kat ]]
++ [[ registry == cleanup ]]
++ [[ registry == source ]]
++ [[ registry == registry ]]
++ [[ -e /usr/share/kitty-staged-test/marker ]]
++ test '!' -e /usr/share/kitty-staged-test/marker
++ [[ registry == binary ]]
++ [[ registry == binary-prompt ]]
++ exec
++ KITTY_EVENT_FD=3
++ emerge --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --pretend --oneshot app-test/kitty-staged-test
+Kitty Resolving dependencies
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 0.42 s (backtrack: 0/20).
+
+Kitty Dependency planning returned status 0
+[ebuild  N     ] app-test/kitty-staged-test-1  USE="kitty-demo" 
++ test '!' -e /usr/share/kitty-staged-test/marker
++ exec
++ KITTY_EVENT_FD=3
++ emerge --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --oneshot app-test/kitty-staged-test
+Kitty Resolving dependencies
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.35 s (backtrack: 0/20).
+
+Kitty Dependency planning returned status 0
+Kitty Processing 1 package jobs
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+Kitty app-test/kitty-staged-test-1 · clean
+Kitty app-test/kitty-staged-test-1 · setup
+Kitty app-test/kitty-staged-test-1 · unpack
+>>> Unpacking source...
+>>> Source unpacked in /var/tmp/portage/app-test/kitty-staged-test-1/work
+Kitty app-test/kitty-staged-test-1 · prepare
+>>> Preparing source in /var/tmp/portage/app-test/kitty-staged-test-1/work ...
+>>> Source prepared.
+Kitty app-test/kitty-staged-test-1 · configure
+>>> Configuring source in /var/tmp/portage/app-test/kitty-staged-test-1/work ...
+>>> Source configured.
+Kitty app-test/kitty-staged-test-1 · compile
+>>> Compiling source in /var/tmp/portage/app-test/kitty-staged-test-1/work ...
+>>> Source compiled.
+Kitty app-test/kitty-staged-test-1 · test
+>>> Test phase [not enabled]: app-test/kitty-staged-test-1
+Kitty app-test/kitty-staged-test-1 · install
+
+>>> Install app-test/kitty-staged-test-1 into /var/tmp/portage/app-test/kitty-staged-test-1/image
+>>> Completed installing app-test/kitty-staged-test-1 into /var/tmp/portage/app-test/kitty-staged-test-1/image
+
+ [32m*[0m Final size of build directory: 28 KiB
+ [32m*[0m Final size of installed tree:  48 KiB
+
+strip: x86_64-pc-linux-gnu-strip --strip-unneeded -N __gentoo_check_ldflags__ -R .comment -R .GCC.command.line -R .note.gnu.gold-version
+   /usr/bin/kitty-source-check
+
+>>> Installing (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+
+>>> Completed (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+Kitty [1/1] app-test/kitty-staged-test-1
+
+ * GNU info directory index is up-to-date.
++ grep -Fx 'Kitty transaction fixture' /usr/share/kitty-staged-test/marker
+Kitty transaction fixture
++ portageq has_version / app-test/kitty-staged-test
++ [[ registry == source ]]
++ [[ registry == registry ]]
++ export PATH=/scratch:/usr/bin:/bin
++ PATH=/scratch:/usr/bin:/bin
+++ mktemp -d /scratch/kitty-source-test.XXXXXX
++ workspace=/scratch/kitty-source-test.6BDOOh
++ /scratch/kitty-source prepare kitty-staged-test --workspace /scratch/kitty-source-test.6BDOOh/prepared
+>>> Unpacking source...
+>>> Source unpacked in /scratch/kitty-source-test.6BDOOh/.kitty-prepare-kumttsps/portage/app-test/kitty-staged-test-1/work
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-kumttsps/portage/app-test/kitty-staged-test-1/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-kumttsps/portage/app-test/kitty-staged-test-1/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-kumttsps/portage/app-test/kitty-staged-test-1/.unpacked' to force unpack.
+>>> Preparing source in /scratch/kitty-source-test.6BDOOh/.kitty-prepare-kumttsps/portage/app-test/kitty-staged-test-1/work ...
+>>> Source prepared.
+/scratch/kitty-source-test.6BDOOh/prepared
++ grep -Fx 'prepared fixture' /scratch/kitty-source-test.6BDOOh/prepared/fixture.txt
+prepared fixture
++ cp -a /scratch/kitty-source-test.6BDOOh/prepared /scratch/kitty-source-test.6BDOOh/target
++ printf '%s\n' 'patched fixture'
++ /scratch/kitty-source export app-test/kitty-staged-test --version 1 --repository kitty-fixture --workspace /scratch/kitty-source-test.6BDOOh/prepared --output /scratch/kitty-source-test.6BDOOh/fixture.kat
+/scratch/kitty-source-test.6BDOOh/fixture.kat
++ /scratch/kitty-source import /scratch/kitty-source-test.6BDOOh/fixture.kat --workspace /scratch/kitty-source-test.6BDOOh/target
+Applied to the development workspace
++ grep -Fx 'patched fixture' /scratch/kitty-source-test.6BDOOh/target/fixture.txt
+patched fixture
++ /scratch/kitty-source build /scratch/kitty-source-test.6BDOOh/fixture.kat --output-dir /scratch/kitty-source-test.6BDOOh/binpkgs
+>>> Unpacking source...
+>>> Source unpacked in /scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/work
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.unpacked' to force unpack.
+>>> Preparing source in /scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/work ...
+>>> Source prepared.
+Forcing test.
+>>> Existing ${T}/environment for 'kitty-staged-test-1' will be sourced.
+>>> Run 'clean' to start with a fresh environment.
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.unpacked' to force unpack.
+>>> It appears that 'prepare' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.prepared' to force prepare.
+>>> Configuring source in /scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/work ...
+>>> Source configured.
+>>> Compiling source in /scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/work ...
+>>> Source compiled.
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.unpacked' to force unpack.
+>>> It appears that 'prepare' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.prepared' to force prepare.
+>>> It appears that 'configure' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.configured' to force configure.
+>>> It appears that 'compile' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.compiled' to force compile.
+>>> Test phase: app-test/kitty-staged-test-1
+>>> Completed testing app-test/kitty-staged-test-1
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.unpacked' to force unpack.
+>>> It appears that 'prepare' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.prepared' to force prepare.
+>>> It appears that 'configure' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.configured' to force configure.
+>>> It appears that 'compile' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.compiled' to force compile.
+>>> It appears that 'test' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.tested' to force test.
+
+>>> Install app-test/kitty-staged-test-1 into /scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/image
+>>> Completed installing app-test/kitty-staged-test-1 into /scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/image
+
+ [32m*[0m Final size of build directory: 28 KiB
+ [32m*[0m Final size of installed tree:  48 KiB
+
+strip: x86_64-pc-linux-gnu-strip --strip-unneeded -N __gentoo_check_ldflags__ -R .comment -R .GCC.command.line -R .note.gnu.gold-version
+   /usr/bin/kitty-source-check
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.unpacked' to force unpack.
+>>> It appears that 'prepare' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.prepared' to force prepare.
+>>> It appears that 'configure' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.configured' to force configure.
+>>> It appears that 'compile' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.compiled' to force compile.
+>>> It appears that 'test' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.tested' to force test.
+>>> It appears that 'install' has already executed for 'kitty-staged-test-1'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-6t6ypa1g/portage/app-test/kitty-staged-test-1/.installed' to force install.
+>>> Creating binpkg
+>>> Done.
+/scratch/kitty-source-test.6BDOOh/binpkgs
++ grep -Fx 'prepared fixture' /usr/share/kitty-staged-test/fixture.txt
+prepared fixture
++ /scratch/kitty-source apply /scratch/kitty-source-test.6BDOOh/binpkgs --backup-dir /scratch/kitty-source-test.6BDOOh/backup --yes
+[32m * [39;49;00mBuilding package for app-test/kitty-staged-test-1 ...                 [34;01m[ [39;49;00m[32;01mok[39;49;00m[34;01m ][39;49;00m
+
+[32m * [39;49;00mPackages now in '/scratch/kitty-source-test.6BDOOh/backup':
+[32m * [39;49;00mapp-test/kitty-staged-test-1: 20.0K
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.48 s (backtrack: 0/20).
+
+
+>>> Emerging binary (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+ * kitty-staged-test-1-1.gpkg.tar BLAKE2B MD5 SHA1 SHA512 size ;-) ...   [ ok ]
+>>> Extracting info
+>>> Extracting app-test/kitty-staged-test-1
+
+>>> Installing (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+
+>>> Completed (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+
+ * GNU info directory index is up-to-date.
++ grep -Fx 'patched fixture' /usr/share/kitty-staged-test/fixture.txt
+patched fixture
+++ kitty-source-check
++ test 'patched fixture' = 'patched fixture'
++ [[ registry == restore ]]
++ [[ registry == stock-restore ]]
++ /scratch/kitty-source restore /scratch/kitty-source-test.6BDOOh/backup --yes
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.46 s (backtrack: 0/20).
+
+
+>>> Emerging binary (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+ * kitty-staged-test-1-1.gpkg.tar BLAKE2B MD5 SHA1 SHA512 size ;-) ...   [ ok ]
+>>> Extracting info
+>>> Extracting app-test/kitty-staged-test-1
+
+>>> Installing (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+
+>>> Completed (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+
+ * GNU info directory index is up-to-date.
++ grep -Fx 'prepared fixture' /usr/share/kitty-staged-test/fixture.txt
+prepared fixture
+++ kitty-source-check
++ test 'prepared fixture' = 'prepared fixture'
++ [[ registry == registry ]]
++ /scratch/kitty-source enable /scratch/kitty-source-test.6BDOOh/fixture.kat
+/etc/portage/kitty-modifications/app-test/kitty-staged-test.kat
++ /scratch/kitty-source list
+app-test/kitty-staged-test
++ PKGDIR=/scratch/kitty-source-test.6BDOOh/backup
++ kat --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --usepkg --oneshot app-test/kitty-staged-test
+Kitty Resolving dependencies
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.31 s (backtrack: 0/20).
+
+Kitty Dependency planning returned status 0
+Kitty Processing 1 package jobs
+KAT local modification: app-test/kitty-staged-test-1 (315d6a963bec)
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+Kitty app-test/kitty-staged-test-1 · clean
+Kitty app-test/kitty-staged-test-1 · setup
+Kitty app-test/kitty-staged-test-1 · unpack
+>>> Unpacking source...
+>>> Source unpacked in /var/tmp/portage/app-test/kitty-staged-test-1/work
+Kitty app-test/kitty-staged-test-1 · prepare
+>>> Preparing source in /var/tmp/portage/app-test/kitty-staged-test-1/work ...
+>>> Source prepared.
+Kitty app-test/kitty-staged-test-1 · configure
+>>> Configuring source in /var/tmp/portage/app-test/kitty-staged-test-1/work ...
+>>> Source configured.
+Kitty app-test/kitty-staged-test-1 · compile
+>>> Compiling source in /var/tmp/portage/app-test/kitty-staged-test-1/work ...
+>>> Source compiled.
+Kitty app-test/kitty-staged-test-1 · test
+>>> Test phase [not enabled]: app-test/kitty-staged-test-1
+Kitty app-test/kitty-staged-test-1 · install
+
+>>> Install app-test/kitty-staged-test-1 into /var/tmp/portage/app-test/kitty-staged-test-1/image
+>>> Completed installing app-test/kitty-staged-test-1 into /var/tmp/portage/app-test/kitty-staged-test-1/image
+
+ [32m*[0m Final size of build directory: 28 KiB
+ [32m*[0m Final size of installed tree:  48 KiB
+
+strip: x86_64-pc-linux-gnu-strip --strip-unneeded -N __gentoo_check_ldflags__ -R .comment -R .GCC.command.line -R .note.gnu.gold-version
+   /usr/bin/kitty-source-check
+
+>>> Installing (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+
+>>> Completed (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+Kitty [1/1] app-test/kitty-staged-test-1
+
+ * GNU info directory index is up-to-date.
+++ kitty-source-check
++ test 'patched fixture' = 'patched fixture'
++ cp /scratch/fixture.NhNtDx/app-test/kitty-staged-test/kitty-staged-test-1.ebuild /scratch/fixture.NhNtDx/app-test/kitty-staged-test/kitty-staged-test-2.ebuild
++ kat --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --pretend =app-test/kitty-staged-test-2
+Kitty Resolving dependencies
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 0.96 s (backtrack: 0/20).
+
+Kitty Dependency planning returned status 0
+[ebuild     U  ] app-test/kitty-staged-test-2 [1]
+KAT modification conflict for app-test/kitty-staged-test-2: selected version or repository differs from the active modification
+++ kitty-source-check
++ test 'patched fixture' = 'patched fixture'
++ cat
++ /scratch/kitty-source prepare =app-test/kitty-staged-test-2::kitty-fixture --available --workspace /scratch/kitty-source-test.6BDOOh/new-version
+>>> Unpacking source...
+>>> Source unpacked in /scratch/kitty-source-test.6BDOOh/.kitty-prepare-8t335xm7/portage/app-test/kitty-staged-test-2/work
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'kitty-staged-test-2'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-8t335xm7/portage/app-test/kitty-staged-test-2/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'kitty-staged-test-2'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-8t335xm7/portage/app-test/kitty-staged-test-2/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'kitty-staged-test-2'; skipping.
+>>> Remove '/scratch/kitty-source-test.6BDOOh/.kitty-prepare-8t335xm7/portage/app-test/kitty-staged-test-2/.unpacked' to force unpack.
+>>> Preparing source in /scratch/kitty-source-test.6BDOOh/.kitty-prepare-8t335xm7/portage/app-test/kitty-staged-test-2/work ...
+>>> Source prepared.
+!!! KAT source modification failed: KAT modification does not match kitty-staged-test-2
+kitty-source: Command '['ebuild', '/scratch/fixture.NhNtDx/app-test/kitty-staged-test/kitty-staged-test-2.ebuild', 'unpack', 'prepare']' returned non-zero exit status 1.

@@ -1,0 +1,129 @@
+From 05b13f381f7b7a48d32117dc42dcf89b4e8ce302 Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Sun, 13 Dec 2026 21:17:25 +0000
+Subject: [PATCH] Fetch pinned optional overlays only for approved missing
+ packages
+
+---
+ lib/_emerge/kitty_repositories.py | 81 +++++++++++++++++++++++++++++--
+ 1 file changed, 76 insertions(+), 5 deletions(-)
+
+diff --git a/lib/_emerge/kitty_repositories.py b/lib/_emerge/kitty_repositories.py
+index 73c6061..d3c100d 100644
+--- a/lib/_emerge/kitty_repositories.py
++++ b/lib/_emerge/kitty_repositories.py
+@@ -5,10 +5,14 @@ from contextlib import contextmanager
+ import os
+ from pathlib import Path
+ import re
++import shutil
++import subprocess
++import tempfile
+ import tomllib
++from urllib.parse import urlsplit
+ 
+ from _emerge.kitty_events import emit_progress
+-from portage.const import USER_CONFIG_PATH
++from portage.const import CACHE_PATH, USER_CONFIG_PATH
+ from portage.dep import Atom
+ from portage.exception import InvalidAtom
+ from portage.versions import catpkgsplit
+@@ -31,16 +35,81 @@ def _missing_atoms(arguments, portdb):
+             yield atom
+ 
+ 
+-def _approved_repositories(catalog, active):
++
++def _pinned_checkout(settings, name, config, missing, allow_fetch):
++    url = config.get("git_url")
++    revision = config.get("revision")
++    inventory = config.get("packages")
++    if not isinstance(url, str) or not isinstance(revision, str) or not isinstance(inventory, list):
++        return None
++    if not re.fullmatch(r"[0-9a-f]{40}", revision) or not any(atom.cp in inventory for atom in missing):
++        return None
++    remote = urlsplit(url)
++    if not (
++        (remote.scheme == "https" and remote.hostname and not remote.username)
++        or (not remote.scheme and Path(url).is_absolute())
++    ):
++        return None
++    cache = Path(settings["EROOT"]) / CACHE_PATH / "kitty-repos"
++    destination = cache / (name + "-" + revision)
++    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
++    env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null", GIT_TERMINAL_PROMPT="0")
++
++    def git(directory, *args):
++        return subprocess.run(
++            ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never",
++             "-C", str(directory), *args],
++            env=env, capture_output=True, text=True, check=True, timeout=20,
++        ).stdout.strip()
++
++    try:
++        if destination.exists():
++            if destination.is_symlink() or git(destination, "rev-parse", "HEAD") != revision:
++                raise ValueError("cached repository revision changed")
++            if git(destination, "status", "--porcelain", "--untracked-files=all"):
++                raise ValueError("cached repository contains changes")
++            emit_progress("repository_cache_hit", repository=name, revision=revision)
++            return destination
++        if not allow_fetch:
++            return None
++        cache.mkdir(exist_ok=True, parents=True)
++        if shutil.disk_usage(cache).free < 1024 ** 3:
++            raise ValueError("less than 1 GiB available for optional repository sync")
++        emit_progress("repository_sync_started", repository=name, revision=revision)
++        with tempfile.TemporaryDirectory(prefix="kitty-repo-", dir=cache) as directory:
++            work = Path(directory) / "tree"
++            work.mkdir()
++            git(work, "init", "--quiet", "--template=")
++            git(work, "fetch", "--quiet", "--depth=1", "--no-tags", url, revision)
++            git(work, "checkout", "--quiet", "--detach", "FETCH_HEAD")
++            if git(work, "rev-parse", "HEAD") != revision:
++                raise ValueError("fetched repository revision does not match")
++            try:
++                work.rename(destination)
++            except FileExistsError:
++                if git(destination, "rev-parse", "HEAD") != revision:
++                    raise
++        emit_progress("repository_synced", repository=name, revision=revision)
++        return destination
++    except (OSError, ValueError, subprocess.SubprocessError) as error:
++        emit_progress("repository_unavailable", repository=name, reason=str(error))
++        return None
++
++def _approved_repositories(catalog, active, settings, missing, pretend):
+     for name, config in catalog.items():
+         if (
+             name in active
+             or not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_-]*", name)
+             or not isinstance(config, dict)
+-            or not isinstance(config.get("location"), str)
+         ):
+             continue
+-        location = Path(config["location"])
++        value = config.get("location")
++        if isinstance(value, str):
++            location = Path(value)
++        else:
++            location = _pinned_checkout(settings, name, config, missing, not pretend)
++            if location is None:
++                continue
+         masters = config.get("masters", [])
+         if (
+             not location.is_absolute()
+@@ -105,7 +174,9 @@ def approved_repositories(config, reload_config):
+         return
+     active = set(portdb.getRepositories())
+     selected = {}
+-    for name, location, masters in _approved_repositories(catalog, active):
++    for name, location, masters in _approved_repositories(
++        catalog, active, settings, missing, "--pretend" in config.opts
++    ):
+         for atom in missing[:]:
+             if atom.repo in (None, name) and _contains_package(location, atom):
+                 selected[name] = (location, masters)
+-- 
+2.56.1
+

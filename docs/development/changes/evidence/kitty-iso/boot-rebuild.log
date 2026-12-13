@@ -1,0 +1,42 @@
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 74893303808 17173880832  82% /home/lillie/Projects/kitty
+xorriso 1.5.8.pl02 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:/home/lillie/Projects/kitty/build/iso/standalone-001/kitty.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data, 16.0g free
+Added to ISO image: directory '/'='/home/lillie/Projects/kitty/build/iso/standalone-001/iso'
+xorriso : UPDATE :       4 files added in 1 seconds
+xorriso : UPDATE :       4 files added in 1 seconds
+xorriso : WARNING : EFI boot equipment is provided but no directory /EFI/BOOT
+xorriso : WARNING : will emerge in the ISO filesystem. A popular method to
+xorriso : WARNING : prepare a USB stick on MS-Windows relies on having in the
+xorriso : WARNING : ISO filesystem a copy of the EFI System Partition tree.
+xorriso : UPDATE :  21.89% done
+xorriso : UPDATE :  34.68% done
+xorriso : UPDATE :  51.59% done, estimate finish Sun Dec 13 20:35:07 2026
+xorriso : UPDATE :  74.43% done, estimate finish Sun Dec 13 20:35:07 2026
+xorriso : UPDATE :  92.18% done
+ISO image produced: 194216 sectors
+Written to medium : 194216 sectors at LBA 0
+Writing to 'stdio:/home/lillie/Projects/kitty/build/iso/standalone-001/kitty.iso' completed successfully.
+
+xorriso 1.5.8.pl02 : RockRidge filesystem manipulator, libburnia project.
+
+xorriso : NOTE : Loading ISO image tree from LBA 0
+xorriso : UPDATE :       5 nodes read in 1 seconds
+xorriso : NOTE : Detected El-Torito boot information which currently is set to be discarded
+Drive current: -indev '/home/lillie/Projects/kitty/build/iso/standalone-001/kitty.iso'
+Media current: stdio file, overwriteable
+Media status : is written , is appendable
+Boot record  : El Torito
+Media summary: 1 session, 194216 data blocks,  379m data, 15.6g free
+Volume id    : 'KITTY_DEV'
+El Torito catalog  : 33  1
+El Torito cat path : /boot.catalog
+El Torito images   :   N  Pltf  B   Emul  Ld_seg  Hdpt  Ldsiz         LBA
+El Torito boot img :   1  UEFI  y   none  0x0000  0x00   5760          34
+El Torito img path :   1  /boot/efi.img
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 75291095040 16776089600  82% /home/lillie/Projects/kitty

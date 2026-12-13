@@ -1,0 +1,238 @@
+From 534401c64d343c4f1b5a706d92ceab439db99de9 Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Sun, 13 Dec 2026 21:13:16 +0000
+Subject: [PATCH] Re-resolve administrator-approved package USE corrections
+
+---
+ lib/_emerge/actions.py          |  23 +++++-
+ lib/_emerge/kitty_use_policy.py | 128 ++++++++++++++++++++++++++++++++
+ lib/_emerge/main.py             |   3 +-
+ lib/_emerge/meson.build         |   1 +
+ 4 files changed, 152 insertions(+), 3 deletions(-)
+ create mode 100644 lib/_emerge/kitty_use_policy.py
+
+diff --git a/lib/_emerge/actions.py b/lib/_emerge/actions.py
+index 6759342..ad8aad7 100644
+--- a/lib/_emerge/actions.py
++++ b/lib/_emerge/actions.py
+@@ -179,7 +179,10 @@ def _resolve(emerge_config, spinner, myparams, quickpkg_direct):
+ 
+     See _depgraph_fork and bug 549906.
+     """
+-    if not getattr(emerge_config, "kitty_binary_prompt", ()) and _depgraph_fork.enabled(emerge_config.opts):
++    if (not getattr(emerge_config, "kitty_binary_prompt", ())
++        and getattr(emerge_config, "kitty_use_repair", None) is None
++        and _depgraph_fork.enabled(emerge_config.opts)
++    ):
+         try:
+             payload = run_in_child(
+                 lambda: _resolve_payload(
+@@ -327,6 +330,19 @@ def _resolve_in_process(emerge_config, spinner, myparams, quickpkg_direct):
+         resolution.exit_code = 1
+         return resolution
+ 
++    repair = getattr(emerge_config, "kitty_use_repair", None)
++    if not success and repair is not None:
++        try:
++            staged = repair.stage(mydepgraph)
++        except OSError as error:
++            writemsg(f"KAT could not stage USE repair: {error}\n", noiselevel=-1)
++            staged = False
++        if staged:
++            if not _reload_config(emerge_config, quickpkg_direct):
++                resolution.exit_code = 1
++                return resolution
++            return _resolve_in_process(emerge_config, spinner, myparams, quickpkg_direct)
++
+     if large_packages:
+         emerge_config.kitty_binary_prompt = ()
+         planned = [
+@@ -1035,6 +1051,9 @@ def action_build(
+             del mydepgraph, graph_config
+             clear_caches(trees)
+ 
++            repair = getattr(emerge_config, "kitty_use_repair", None)
++            if repair is not None:
++                repair.committed = True
+             retval = mergetask.merge()
+             emerge_config.kitty_failures = mergetask.kitty_failures
+             emit_progress("merge_finished", exit_status=retval)
+@@ -3470,7 +3489,7 @@ def getportageversion(
+ 
+ 
+ class _emerge_config(SlotObject):
+-    __slots__ = ("action", "args", "opts", "running_config", "target_config", "trees", "kitty_binary_prompt", "kitty_binary_policy", "kitty_retry", "kitty_failures")
++    __slots__ = ("action", "args", "opts", "running_config", "target_config", "trees", "kitty_binary_prompt", "kitty_binary_policy", "kitty_retry", "kitty_failures", "kitty_use_repair")
+ 
+     # Support unpack as tuple, for load_emerge_config backward compatibility.
+     def __iter__(self):
+diff --git a/lib/_emerge/kitty_use_policy.py b/lib/_emerge/kitty_use_policy.py
+new file mode 100644
+index 0000000..96ce979
+--- /dev/null
++++ b/lib/_emerge/kitty_use_policy.py
+@@ -0,0 +1,128 @@
++# SPDX-License-Identifier: GPL-2.0-only
++"""Opt-in, exact-direction USE repairs from Portage resolver proposals."""
++
++from contextlib import contextmanager
++import os
++from pathlib import Path
++import re
++import stat
++import tempfile
++import tomllib
++
++from _emerge.kitty_events import emit_progress
++from portage.const import USER_CONFIG_PATH
++
++_FLAG = re.compile(r"-?[a-zA-Z0-9][a-zA-Z0-9+_@-]*")
++
++
++class UseRepair:
++    def __init__(self, settings, directory, allowed):
++        self.root = settings["EROOT"]
++        self.directory = directory
++        self.allowed = allowed
++        self.path = None
++        self.contents = None
++        self.committed = False
++
++    def stage(self, graph):
++        config = graph._dynamic_config
++        if self.path is not None or not config._success_without_autounmask:
++            return False
++        if (config._needed_unstable_keywords or config._needed_p_mask_changes
++                or config._needed_license_changes):
++            return False
++
++        lines = []
++        for pkg, (_, changes) in config._needed_use_config_changes.items():
++            if pkg not in config.digraph:
++                continue
++            if pkg.root != self.root or pkg.installed or pkg.built:
++                return False
++            settings = pkg.root_config.settings
++            configured = settings._use_manager.getPUSE(pkg).split()
++            configured.extend(settings.configdict["conf"].get("USE", "").split())
++            configured.extend(os.environ.get("USE", "").split())
++            explicit = {flag.lstrip("-") for flag in configured}
++            proposals = sorted(flag if state else "-" + flag for flag, state in changes.items())
++            allowed = self.allowed.get(pkg.cp, [])
++            if "*" in explicit or any(
++                not _FLAG.fullmatch(flag) or flag not in allowed or flag.lstrip("-") in explicit
++                for flag in proposals
++            ):
++                return False
++            if proposals:
++                lines.append(f"={pkg.cpv}::{pkg.repo} {' '.join(proposals)}")
++        if not lines:
++            return False
++
++        self.contents = ("# KAT resolver-approved USE changes\n" + "\n".join(sorted(lines)) + "\n").encode()
++        # Hidden temporary files are ignored by Portage's package.use loader.
++        with tempfile.NamedTemporaryFile(dir=self.directory, prefix=".kitty-use-", delete=False) as stream:
++            temporary = Path(stream.name)
++            self.path = self.directory / ("00-kitty-" + temporary.name[11:])
++            try:
++                stream.write(self.contents)
++                stream.flush()
++                os.fchmod(stream.fileno(), 0o644)
++                os.fsync(stream.fileno())
++                os.link(temporary, self.path)
++            except OSError:
++                self.path = None
++                raise
++            finally:
++                temporary.unlink(missing_ok=True)
++        emit_progress("use_repair_staged", path=str(self.path), changes=lines)
++        return True
++
++    def rollback(self):
++        if self.path and not self.committed:
++            if self.path.read_bytes() == self.contents:
++                self.path.unlink()
++                emit_progress("use_repair_rolled_back", path=str(self.path))
++
++
++@contextmanager
++def use_policy(config):
++    settings = config.target_config.settings
++    base = Path(settings["PORTAGE_CONFIGROOT"]) / USER_CONFIG_PATH
++    policy = base / "kitty-use.toml"
++    directory = base / "package.use"
++    options = config.opts
++    config.kitty_use_repair = None
++    if (config.action is not None
++        or any(key in options for key in ("--pretend", "--resume", "--fetchonly", "--fetch-all-uri",
++                                          "--autounmask-only", "--autounmask-continue",
++                                          "--autounmask-write"))
++        or options.get("--autounmask") == "n" or options.get("--autounmask-use") == "n"
++        or not policy.is_file()):
++        yield
++        return
++
++    try:
++        for path, expected in ((policy, stat.S_ISREG), (directory, stat.S_ISDIR)):
++            info = path.lstat()
++            if not expected(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o022:
++                raise ValueError(f"Unsafe KAT USE policy path: {path}")
++        with policy.open("rb") as stream:
++            allowed = tomllib.load(stream).get("allow", {})
++        if not isinstance(allowed, dict) or any(
++            not isinstance(flags, list) or any(not isinstance(flag, str) or not _FLAG.fullmatch(flag) for flag in flags)
++            for flags in allowed.values()
++        ):
++            raise ValueError("KAT USE approval entries must be lists of signed flag names")
++    except (OSError, ValueError) as error:
++        emit_progress("use_policy_unavailable", reason=str(error))
++        yield
++        return
++
++    repair = UseRepair(settings, directory, allowed)
++    config.kitty_use_repair = repair
++    options.update({"--autounmask-keep-keywords": True, "--autounmask-keep-masks": True,
++                    "--autounmask-license": "n", "--autounmask-write": False})
++    try:
++        yield
++    finally:
++        try:
++            repair.rollback()
++        except OSError as error:
++            emit_progress("use_repair_rollback_failed", reason=str(error))
+diff --git a/lib/_emerge/main.py b/lib/_emerge/main.py
+index 47a9d93..194833b 100644
+--- a/lib/_emerge/main.py
++++ b/lib/_emerge/main.py
+@@ -1444,6 +1444,7 @@ def emerge_main(args: Optional[list[str]] = None):
+     )
+     from _emerge.kitty_events import configure_progress
+     from _emerge.kitty_repositories import approved_repositories
++    from _emerge.kitty_use_policy import use_policy
+ 
+     configure_progress(emerge_config.opts)
+     if "--verbose" in emerge_config.opts:
+@@ -1452,7 +1453,7 @@ def emerge_main(args: Optional[list[str]] = None):
+         )
+ 
+     try:
+-        with approved_repositories(emerge_config, load_emerge_config):
++        with approved_repositories(emerge_config, load_emerge_config), use_policy(emerge_config):
+             return run_action(emerge_config)
+     finally:
+         # Call destructors for our portdbapi instances.
+diff --git a/lib/_emerge/meson.build b/lib/_emerge/meson.build
+index 86b23e8..1c115aa 100644
+--- a/lib/_emerge/meson.build
++++ b/lib/_emerge/meson.build
+@@ -91,6 +91,7 @@ py.install_sources(
+         'kat_modifications.py',
+         'kitty_repositories.py',
+         'kitty_recovery.py',
++        'kitty_use_policy.py',
+         'main.py',
+         'post_emerge.py',
+         'search.py',
+-- 
+2.56.1
+

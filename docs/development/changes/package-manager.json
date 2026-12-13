@@ -414,5 +414,40 @@
       }
     ],
     "rollback": "Revert source commit and omit patch 0007. Use KITTY_RECOVERY=disabled to suppress retry."
+  },
+  {
+    "id": "PKG-009",
+    "timestamp": "2026-12-13T20:32:23.289853+00:00",
+    "source_commit": "392255217f44dbbb14168b32665c56f417079a3e",
+    "changes": [
+      {
+        "files": [
+          "bin/kat",
+          "bin/meson.build",
+          "lib/_emerge/kat_identity.py",
+          "lib/_emerge/kat_build.py.in",
+          "lib/_emerge/meson.build",
+          "lib/_emerge/main.py",
+          "lib/_emerge/help.py"
+        ],
+        "original": "emerge only",
+        "replacement": "Installed kat with shared engine and KAT build provenance"
+      }
+    ],
+    "reason": "Establish native KAT command identity",
+    "benefit": "Native package workflow and compatibility entry point",
+    "compatibility": "Shares Portage database and argument parser",
+    "dependencies": [
+      "Python",
+      "Meson",
+      "Portage"
+    ],
+    "validation": [
+      {
+        "command": "scripts/testing/portage-stage verify; scripts/testing/portage-stage transaction kat",
+        "result": "passed"
+      }
+    ],
+    "rollback": "Revert native commit and omit patch 0008."
   }
 ]

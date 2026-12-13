@@ -1,0 +1,18 @@
+{
+  "id": "SOURCE-002",
+  "timestamp": "2026-12-13T20:59:01.298171+00:00",
+  "commit_subject": "Build and restore native packages from Kitty Source modifications",
+  "files": [
+    "kitty/source/kitty-source",
+    "scripts/testing/portage-stage",
+    "kitty/package-manager/tests/staged-transaction.sh"
+  ],
+  "original": "Manual prepared Git tree and patch operations only",
+  "replacement": "Portage preparation, native GPKG generation, KAT activation and package payload rollback",
+  "validation": [
+    "scripts/testing/portage-stage transaction source",
+    "scripts/testing/kitty-source-format"
+  ],
+  "rollback": "Revert this commit. Existing workspaces and GPKGs remain usable.",
+  "evidence": "evidence/kitty-source-prepare/"
+}

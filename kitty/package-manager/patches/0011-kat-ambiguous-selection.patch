@@ -1,0 +1,67 @@
+From 37b027937f3d9cf42956220a5b0456cc24165b8f Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Sun, 13 Dec 2026 21:10:03 +0000
+Subject: [PATCH] Offer explicit selection for ambiguous KAT package names
+
+---
+ lib/_emerge/depgraph.py | 24 +++++++++++++++++++++---
+ 1 file changed, 21 insertions(+), 3 deletions(-)
+
+diff --git a/lib/_emerge/depgraph.py b/lib/_emerge/depgraph.py
+index c6d519c..9c9eab1 100644
+--- a/lib/_emerge/depgraph.py
++++ b/lib/_emerge/depgraph.py
+@@ -8,6 +8,7 @@ import json
+ import logging
+ import os
+ import stat
++import sys
+ import textwrap
+ import time
+ import warnings
+@@ -5691,15 +5692,17 @@ class depgraph:
+                         expanded_atoms = [candidate]
+ 
+                 if len(expanded_atoms) > 1:
+-                    ambiguous_package_name(
++                    choice = ambiguous_package_name(
+                         x,
+                         expanded_atoms,
+                         root_config,
+                         self._frozen_config.spinner,
+                         self._frozen_config.myopts,
+                     )
+-                    self._dynamic_config._skip_restart = True
+-                    return False, myfavorites
++                    if choice is None:
++                        self._dynamic_config._skip_restart = True
++                        return False, myfavorites
++                    expanded_atoms = [choice]
+                 if expanded_atoms:
+                     atom = expanded_atoms[0]
+                 else:
+@@ -13248,6 +13251,21 @@ def ambiguous_package_name(arg, atoms, root_config, spinner, myopts):
+     for cp in sorted({portage.dep_getkey(atom) for atom in atoms}):
+         s.addCP(cp)
+     s.output()
++    from _emerge.kat_identity import command_name
++    from _emerge.UserQuery import UserQuery
++
++    if command_name() == "kat" and sys.stdin.isatty() and sys.stdout.isatty():
++        choices = sorted(atoms, key=str)
++        for number, atom in enumerate(choices, start=1):
++            print(f"  {number}. {atom}")
++        responses = [str(number) for number in range(1, len(choices) + 1)]
++        selected = UserQuery(myopts).query(
++            f"Select the package for {arg!r}, or Cancel", True,
++            responses=[*responses, "Cancel"],
++        )
++        if selected == "Cancel":
++            return None
++        return choices[int(selected) - 1]
+     writemsg(
+         f'!!! The short ebuild name "{arg}" is ambiguous. Please specify\n',
+         noiselevel=-1,
+-- 
+2.56.1
+

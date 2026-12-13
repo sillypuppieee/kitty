@@ -1,0 +1,30 @@
+{
+  "id": "SOURCE-007",
+  "recorded_at": "2026-12-13T21:24:24+00:00",
+  "title": "Generate a reviewed native ebuild",
+  "files": [
+    "kitty/package-manager/tests/staged-ebuild-generator.sh",
+    "scripts/testing/portage-stage",
+    "kitty/source/kitty-ebuild"
+  ],
+  "configuration_symbols": [],
+  "original": "No reviewed native ebuild generator",
+  "replacement": "Generate Make, Meson or CMake ebuild from a pinned source descriptor",
+  "technical_explanation": "Generate Make, Meson or CMake ebuild from a pinned source descriptor",
+  "reason": "Generate a reviewed native ebuild",
+  "expected_benefit": "Generate Make, Meson or CMake ebuild from a pinned source descriptor",
+  "compatibility": "The Make fixture compiled and installed a C program. A rejected digest left no package directory. Meson and CMake output were not exercised by this installation.",
+  "dependencies": [
+    "Staged Gentoo root",
+    "Native Portage payload"
+  ],
+  "validation": {
+    "commands": [
+      "scripts/testing/portage-stage generate-ebuild"
+    ],
+    "result": "The Make fixture compiled and installed a C program. A rejected digest left no package directory. Meson and CMake output were not exercised by this installation.",
+    "raw_evidence": "evidence/kitty-ebuild/transaction.log"
+  },
+  "git_reference": "See the atomic changes-branch commit that introduced this record",
+  "rollback": "Revert the corresponding project history commit and remove any generated test ebuild from the local overlay."
+}

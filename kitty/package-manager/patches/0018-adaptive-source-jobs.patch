@@ -1,0 +1,176 @@
+From 77b791c411d5b31b053e8011bc5f1b62c18d5d29 Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Sun, 13 Dec 2026 21:19:48 +0000
+Subject: [PATCH] Guard parallel source scheduling with live host resource
+ pressure
+
+---
+ lib/_emerge/Scheduler.py       | 13 +++++
+ lib/_emerge/kitty_events.py    |  2 +
+ lib/_emerge/kitty_resources.py | 90 ++++++++++++++++++++++++++++++++++
+ lib/_emerge/meson.build        |  1 +
+ 4 files changed, 106 insertions(+)
+ create mode 100644 lib/_emerge/kitty_resources.py
+
+diff --git a/lib/_emerge/Scheduler.py b/lib/_emerge/Scheduler.py
+index 7dccc6e..d906f81 100644
+--- a/lib/_emerge/Scheduler.py
++++ b/lib/_emerge/Scheduler.py
+@@ -67,6 +67,7 @@ from _emerge.JobStatusDisplay import JobStatusDisplay
+ from _emerge.kitty_build_history import record_source_job
+ from _emerge.kitty_events import emit_progress
+ from _emerge.kitty_recovery import diagnose
++from _emerge.kitty_resources import ResourceGate
+ from _emerge.MergeListItem import MergeListItem
+ from _emerge.Package import Package
+ from _emerge.PackageMerge import PackageMerge
+@@ -184,6 +185,8 @@ class Scheduler(PollScheduler):
+     ):
+         PollScheduler.__init__(self, main=True)
+ 
++        self._kitty_resource_gate = ResourceGate(settings)
++        self._kitty_resource_pause = None
+         self.kitty_retry = kitty_retry
+         self._kitty_scoped_settings = set()
+         self.kitty_failures = []
+@@ -2595,6 +2598,16 @@ class Scheduler(PollScheduler):
+             if pkg is None:
+                 return state_change
+ 
++            if self._kitty_resource_gate.enabled and not pkg.built and self._jobs:
++                reason, metrics = self._kitty_resource_gate.check()
++                if reason:
++                    if reason != self._kitty_resource_pause:
++                        emit_progress("source_job_throttled", reason=reason, **metrics)
++                    self._kitty_resource_pause = reason
++                    self._pkg_queue.insert(0, pkg)
++                    return state_change
++            self._kitty_resource_pause = None
++
+             # Source builds wait for merges released from merge-wait.
+             if self._merge_wait_scheduled and not pkg.built:
+                 self._pkg_queue.insert(0, pkg)
+diff --git a/lib/_emerge/kitty_events.py b/lib/_emerge/kitty_events.py
+index 1aa6e93..6dead49 100644
+--- a/lib/_emerge/kitty_events.py
++++ b/lib/_emerge/kitty_events.py
+@@ -89,6 +89,8 @@ def emit_progress(event, **fields):
+         message = "Resolving dependencies"
+     elif event == "resolution_finished":
+         message = f"Dependency planning returned status {fields['exit_status']}"
++    elif event == "source_job_throttled":
++        message = f"Waiting to start another source job · {fields['reason']}"
+     elif event == "repository_activated":
+         message = f"Using approved repository {fields['repository']} for {fields['package']}"
+     elif event == "repository_catalog_unavailable" and _progress == "verbose":
+diff --git a/lib/_emerge/kitty_resources.py b/lib/_emerge/kitty_resources.py
+new file mode 100644
+index 0000000..d8628be
+--- /dev/null
++++ b/lib/_emerge/kitty_resources.py
+@@ -0,0 +1,90 @@
++# SPDX-License-Identifier: GPL-2.0-only
++"""Decide whether another source job can start under current host pressure."""
++
++import os
++from pathlib import Path
++import time
++
++
++def _integer(settings, name, default, minimum=1):
++    try:
++        return max(minimum, int(settings.get(name, str(default))))
++    except ValueError:
++        return default
++
++
++def _memory():
++    result = {}
++    try:
++        for line in Path("/proc/meminfo").read_text().splitlines():
++            key, _, value = line.partition(":")
++            if key in ("MemAvailable", "SwapTotal", "SwapFree"):
++                result[key] = int(value.split()[0]) // 1024
++    except (OSError, ValueError):
++        pass
++    return result
++
++
++def _memory_pressure():
++    try:
++        for line in Path("/proc/pressure/memory").read_text().splitlines():
++            if line.startswith("some "):
++                return float(line.split()[1].split("=", 1)[1])
++    except (OSError, ValueError, IndexError):
++        pass
++    return 0.0
++
++
++def _cpu_temperature():
++    readings = []
++    for sensor in Path("/sys/class/hwmon").glob("hwmon*"):
++        try:
++            if (sensor / "name").read_text().strip() in ("k10temp", "coretemp", "zenpower"):
++                readings.append(int((sensor / "temp1_input").read_text()) / 1000)
++        except (OSError, ValueError):
++            pass
++    return max(readings, default=None)
++
++
++class ResourceGate:
++    def __init__(self, settings):
++        self.enabled = settings.get("KITTY_ADAPTIVE_JOBS") == "yes"
++        self.reserve = _integer(settings, "KITTY_MEMORY_RESERVE_MIB", 1024)
++        self.thermal_limit = _integer(settings, "KITTY_CPU_LIMIT_C", 90)
++        self.cpu_count = max(1, len(os.sched_getaffinity(0)))
++        self.sampled = float("-inf")
++        self.reason = None
++        self.metrics = {}
++
++    def check(self):
++        now = time.monotonic()
++        if now - self.sampled < 1:
++            return self.reason, self.metrics
++        self.sampled = now
++        memory = _memory()
++        available = memory.get("MemAvailable")
++        swap_total = memory.get("SwapTotal", 0)
++        swap_free = memory.get("SwapFree", swap_total)
++        pressure = _memory_pressure()
++        temperature = _cpu_temperature()
++        try:
++            load = os.getloadavg()[0]
++        except OSError:
++            load = 0
++        self.metrics = {
++            "available_mib": available, "memory_psi_avg10": pressure, "load": load,
++            "swap_used_mib": swap_total - swap_free, "cpu_temperature": temperature,
++        }
++        self.reason = None
++        if available is not None and available < self.reserve:
++            self.reason = "memory reserve"
++        elif pressure >= 10:
++            self.reason = "memory pressure"
++        elif (available is not None and available < 2 * self.reserve
++              and swap_total and swap_free < swap_total / 4):
++            self.reason = "swap pressure"
++        elif temperature is not None and temperature >= self.thermal_limit:
++            self.reason = "CPU temperature"
++        elif load >= self.cpu_count * 1.25:
++            self.reason = "CPU load"
++        return self.reason, self.metrics
+diff --git a/lib/_emerge/meson.build b/lib/_emerge/meson.build
+index 73ec578..9bad926 100644
+--- a/lib/_emerge/meson.build
++++ b/lib/_emerge/meson.build
+@@ -92,6 +92,7 @@ py.install_sources(
+         'kitty_repositories.py',
+         'kitty_providers.py',
+         'kitty_recovery.py',
++        'kitty_resources.py',
+         'kitty_use_policy.py',
+         'main.py',
+         'post_emerge.py',
+-- 
+2.56.1
+

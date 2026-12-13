@@ -28,14 +28,16 @@ mounts=(
 case "${1:-}" in
     build)
         mkdir -p "$scratch/source"
-        git -C "$source" rev-parse HEAD
+        revision=$(git -C "$source" rev-parse HEAD)
+        build_date=$(date -u +%F)
+        printf "%s\n" "$revision"
         snapshot=$(mktemp -d "$scratch/source-snapshot.XXXXXX")
         trap 'rm -rf -- "$snapshot"' EXIT
         git -C "$source" archive HEAD | tar -x -C "$snapshot"
         # Keep the mtime of unchanged inputs for Ninja's incremental checks.
         rsync --recursive --links --perms --checksum --delete --exclude='*.so' \
             "$snapshot/" "$scratch/source/"
-        "${sandbox[@]}" --ro-bind "$stage/root" / "${mounts[@]}" -- /bin/bash -exo pipefail -c '
+        "${sandbox[@]}" --ro-bind "$stage/root" / "${mounts[@]}" --setenv KAT_REVISION "$revision" --setenv KAT_BUILD_DATE "$build_date" -- /bin/bash -exo pipefail -c '
             setup=()
             if [[ -f /scratch/native/meson-private/coredata.dat ]]; then
                 setup+=(--reconfigure)
@@ -53,16 +55,83 @@ case "${1:-}" in
             /usr/bin/python3 -c "from _emerge import kitty_events; from portage.util import _whirlpool; print(kitty_events.__file__); print(_whirlpool.__file__)"
             exec 3>/scratch/staged-version.jsonl
             KITTY_EVENT_FD=3 /usr/bin/emerge --version
+            cmp /usr/bin/kat /usr/bin/emerge
+            /usr/bin/kat --version
+            /usr/bin/kat --help
         '
         ;;
     transaction)
-        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" --ro-bind "$PWD/kitty/package-manager/tests/staged-transaction.sh" /scratch/transaction.sh -- /bin/bash /scratch/transaction.sh "${@:2}"
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" --ro-bind "$PWD/kitty/package-manager/tests/staged-transaction.sh" /scratch/transaction.sh --ro-bind-try "$(command -v git)" /scratch/git --ro-bind "$PWD/kitty/source/kitty-source" /scratch/kitty-source --ro-bind "$PWD/kitty/recovery/kitty-recover" /scratch/kitty-recover -- /bin/bash /scratch/transaction.sh "${@:2}"
+        ;;
+    self-customisation)
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" --ro-bind "$(command -v git)" /scratch/git \
+            --ro-bind "$PWD/kitty/source/kitty-source" /scratch/kitty-source \
+            --ro-bind "$PWD/kitty/recovery/kitty-recover" /scratch/kitty-recover \
+            --ro-bind "$PWD/kitty/package-manager/tests/staged-self-customisation.sh" /scratch/self-customisation.sh \
+            -- /bin/bash /scratch/self-customisation.sh
         ;;
     recovery)
         "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" --ro-bind "$PWD/kitty/package-manager/tests/staged-recovery.sh" /scratch/recovery.sh -- /bin/bash /scratch/recovery.sh "${@:2}"
         ;;
+    generate-ebuild)
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" \
+            --ro-bind "$PWD/kitty/source/kitty-ebuild" /scratch/kitty-ebuild \
+            --ro-bind "$PWD/kitty/package-manager/tests/staged-ebuild-generator.sh" /scratch/generate-ebuild.sh \
+            -- /bin/bash /scratch/generate-ebuild.sh
+        ;;
+    adaptive)
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" --ro-bind "$PWD/kitty/package-manager/tests/staged-adaptive.sh" /scratch/adaptive.sh -- /bin/bash /scratch/adaptive.sh
+        ;;
+    pinned-repo)
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" \
+            --ro-bind "$(command -v git)" /scratch/git \
+            --ro-bind "$(command -v git-upload-pack)" /scratch/git-upload-pack \
+            --ro-bind "$PWD/kitty/package-manager/tests/staged-pinned-repository.sh" /scratch/pinned-repo.sh \
+            -- /bin/bash /scratch/pinned-repo.sh
+        ;;
+    providers)
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" --ro-bind "$PWD/kitty/package-manager/tests/staged-providers.sh" /scratch/providers.sh -- /bin/bash /scratch/providers.sh
+        ;;
+    license-policy)
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" --ro-bind "$PWD/kitty/package-manager/tests/staged-license-policy.sh" /scratch/license-policy.sh -- /bin/bash /scratch/license-policy.sh
+        ;;
+    use-policy)
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" --ro-bind "$PWD/kitty/package-manager/tests/staged-use-policy.sh" /scratch/use-policy.sh -- /bin/bash /scratch/use-policy.sh
+        ;;
+    stock-engine)
+        stock_revision=d7b29f0a71bf3f61e34e64adfbf8695662c1dc8f
+        test -d upstream/portage
+        mkdir -p "$scratch/stock-source"
+        git -C upstream/portage archive "$stock_revision" | tar -x -C "$scratch/stock-source"
+        "${sandbox[@]}" --ro-bind "$stage/root" / "${mounts[@]}" -- /bin/bash -exc '
+            meson setup /scratch/stock-build /scratch/stock-source --prefix=/scratch/stock-prefix -Dcode-only=true
+            meson compile -C /scratch/stock-build -j4
+            meson install -C /scratch/stock-build --no-rebuild
+            export PYTHONPATH=/scratch/stock-prefix/lib/python3.14/site-packages
+            /scratch/stock-prefix/bin/emerge --version
+            /usr/bin/python3 -c "import portage; print(portage.__file__)"
+        '
+        ;;
+    config)
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" \
+            --ro-bind "$PWD/kitty/config/kitty-config" /scratch/kitty-config \
+            -- /bin/bash -exc '
+                root=$(mktemp -d /scratch/kitty-config.XXXXXX)
+                mkdir -p "$root/etc/portage"
+                echo "CFLAGS=-O2" > "$root/etc/portage/make.conf"
+                printf "%s\n" verbose auto automatic 900 |
+                    /scratch/kitty-config --wizard --apply --config-root "$root"
+                grep -Fx CFLAGS=-O2 "$root/etc/portage/make.conf"
+                PORTAGE_CONFIGROOT="$root" portageq envvar KAT_DEFAULT_OPTS KITTY_RECOVERY KITTY_BINARY_ASK_MIN_SECONDS
+                test "$(PORTAGE_CONFIGROOT="$root" portageq envvar KITTY_BINARY_ASK_MIN_SECONDS)" = 900
+                test "$(PORTAGE_CONFIGROOT="$root" portageq envvar KITTY_RECOVERY)" = automatic
+                test "$(PORTAGE_CONFIGROOT="$root" portageq envvar KAT_DEFAULT_OPTS)" = "--kitty-progress=verbose --kitty-package-mode=auto"
+                /scratch/kitty-config --apply --config-root "$root" --progress=minimal
+                test "$(grep -c "^# BEGIN kitty-config$" "$root/etc/portage/make.conf")" = 1
+            '
+        ;;
     *)
-        echo "Usage: $0 build|verify|transaction|recovery" >&2
+        echo "Usage: $0 build|verify|transaction|recovery|config|stock-engine|use-policy|providers|license-policy|pinned-repo|adaptive|generate-ebuild|self-customisation" >&2
         exit 2
         ;;
 esac
