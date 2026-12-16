@@ -1,0 +1,29 @@
+{
+  "id": "SOURCE-009",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "kitty/source/kitty-source",
+    "kitty/package-manager/tests/staged-transaction.sh"
+  ],
+  "configuration_symbols": [
+    "FEATURES=test"
+  ],
+  "original": "Workspace diff and combined build/package workflow.",
+  "replacement": "Add workspace status and an isolated explicit test command.",
+  "technical_explanation": "Report the recorded Git provenance and use Portage native phase results with the exact tweak applied.",
+  "reason": "Inspect and test edits independently of an install.",
+  "expected_benefit": "Explicit proof of the package test phase before producing an installable binary.",
+  "compatibility": "The ebuild must permit testing. A skipped test is reported as such.",
+  "dependencies": [
+    "Git",
+    "Portage ebuild utility",
+    "exact prepared baseline"
+  ],
+  "validation": {
+    "command": "scripts/testing/portage-stage transaction source",
+    "result": "passed",
+    "raw_evidence": "evidence/kitty-source-test/transaction.log"
+  },
+  "git_reference": "Project commit containing this record.",
+  "rollback": "Revert the project commit containing this record."
+}

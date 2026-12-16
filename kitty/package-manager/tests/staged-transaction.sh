@@ -199,6 +199,12 @@ if [[ "${1:-}" == source || "${1:-}" == registry || "${1:-}" == restore || "${1:
         --workspace "$workspace/prepared" --output "$workspace/fixture.kat"
     /scratch/kitty-source import "$workspace/fixture.kat" --workspace "$workspace/target"
     grep -Fx 'patched fixture' "$workspace/target/fixture.txt"
+    if [[ "${1:-}" == source ]]; then
+        /scratch/kitty-source status --workspace "$workspace/prepared" |
+            grep -F ' M fixture.txt'
+        /scratch/kitty-source test "$workspace/fixture.kat"
+        [[ $(kitty-source-check) == "prepared fixture" ]]
+    fi
     /scratch/kitty-source build "$workspace/fixture.kat" --output-dir "$workspace/binpkgs"
     grep -Fx 'prepared fixture' "/usr/share/$name/fixture.txt"
     /scratch/kitty-source apply "$workspace/binpkgs" --backup-dir "$workspace/backup" --yes

@@ -154,7 +154,7 @@ def activate(directory, backup, yes):
     subprocess.run([*command, selector], env=dict(os.environ, PKGDIR=str(directory)), check=True)
 
 
-def prepare(atom, workspace, modification=None, available=False):
+def prepare(atom, workspace, modification=None, available=False, test_only=False):
     """Re-run the current repository ebuild's preparation phases for an installed package."""
     import portage
     from portage.dbapi.dep_expand import dep_expand
@@ -235,6 +235,13 @@ def prepare(atom, workspace, modification=None, available=False):
             env.update(build_environment(modification.get("build", {}), portage.settings))
             # Keep Git metadata outside the ebuild work tree during packaging.
             (work / ".git").rename(Path(directory) / "source-git")
+            if test_only:
+                env["FEATURES"] = (env.get("FEATURES", "") + " test").strip()
+                subprocess.run(["ebuild", ebuild, "compile", "test"], env=env, check=True)
+                if not (package_dir / ".tested").is_file():
+                    raise ValueError("Portage skipped the test phase")
+                print(f"Portage test phase passed for {cpv}::{repository}")
+                return
             workspace.mkdir()
             env.update(PKGDIR=str(workspace), BINPKG_FORMAT="gpkg")
             subprocess.run(["ebuild", ebuild, "compile", "test", "install", "package"],
@@ -271,7 +278,7 @@ def write_document(document, path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subcommands = parser.add_subparsers(dest="action", required=True)
-    for name in ("open", "edit", "diff"):
+    for name in ("open", "edit", "diff", "status"):
         workspace_command = subcommands.add_parser(name)
         workspace_command.add_argument("--workspace", required=True, type=Path)
     preparation = subcommands.add_parser("prepare")
@@ -285,6 +292,8 @@ def main():
     build = subcommands.add_parser("build")
     build.add_argument("file", type=Path)
     build.add_argument("--output-dir", required=True, type=Path)
+    test = subcommands.add_parser("test")
+    test.add_argument("file", type=Path)
     for name in ("apply", "restore"):
         activation = subcommands.add_parser(name)
         activation.add_argument("bundle", type=Path)
@@ -346,10 +355,16 @@ def main():
             modification = load(args.file)
             prepare(modification["package"]["atom"], args.output_dir, modification)
             return 0
+        if args.action == "test":
+            modification = load(args.file)
+            with tempfile.TemporaryDirectory(prefix="kitty-source-test-") as directory:
+                prepare(modification["package"]["atom"], Path(directory) / "test",
+                        modification, test_only=True)
+            return 0
         if args.action == "prepare":
             prepare(args.package, args.workspace, available=args.available)
             return 0
-        if args.action in ("open", "edit", "diff"):
+        if args.action in ("open", "edit", "diff", "status"):
             workspace = Path(git(args.workspace, "rev-parse", "--show-toplevel").strip())
             if args.action == "open":
                 print(workspace)
@@ -358,6 +373,16 @@ def main():
                 if not editor:
                     raise ValueError("Empty editor command")
                 return subprocess.run([*editor, str(workspace)], cwd=workspace).returncode
+            elif args.action == "status":
+                provenance = Path(git(
+                    workspace, "rev-parse", "--path-format=absolute", "--git-path", "kitty-source.json"
+                ).strip())
+                print(json.dumps({
+                    "workspace": str(workspace),
+                    "baseline": git(workspace, "rev-parse", "HEAD^{tree}").strip(),
+                    "provenance": json.loads(provenance.read_text()) if provenance.is_file() else None,
+                    "changes": git(workspace, "status", "--short").splitlines(),
+                }, indent=2))
             else:
                 print(git(workspace, "diff", "--no-ext-diff", "--no-textconv", "HEAD", "--"), end="")
             return 0
