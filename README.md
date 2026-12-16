@@ -6,11 +6,11 @@
 
 `kitty:# cat ./Readme.md`
 
-Kitty is a highly configurable, source-based Linux distribution derived from Gentoo, developed as a personal operating system with the freedom for others to use, modify and contribute to it.
+Kitty is a highly configurable, source-based operating system derived from Gentoo, developed as a personal operating system with the freedom for others to use, modify and contribute to it.
 
 Kitty retains the underlying architecture and philosophy of Gentoo while introducing subtle improvements to package management, software modification, compilation and system maintenance.
 
-**Development status — 13 December 2026:** Kitty has a bootable amd64/OpenRC development ISO, a working downstream KAT package manager and staged tests for its source modification, comparison, recovery and configuration utilities. This is a pre-release development checkpoint, not a production-ready distribution. Physical hardware, installation and in-place migration still require validation.
+**Development status — 16 December 2026:** The amd64/OpenRC development ISO boots with Kitty kernel 7.3.8 and a tracked KAT installation. Gentoo-to-KAT migration and independent rollback passed in a disposable Gentoo root. Physical ThinkPad validation and live repository acceptance remain open. [V1 checkpoint](docs/development/V1-CHECKPOINT.md) · [Gentoo migration](docs/development/changes/MIGRATION-003.md)
 
 ---
 

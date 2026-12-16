@@ -29,3 +29,11 @@ An optional `[build]` table accepts `make_jobs` from 1 through 256. Export it wi
 For a future version, use `kitty-source prepare =category/package-VERSION::repo --available --workspace NEW_DIR`, then `kitty-source rebase old.kat --workspace NEW_DIR --output new.kat`. This checks applicability and produces a separate bundle for review before changing the registration or installed package.
 
 Inspect provenance and working changes with `kitty-source status --workspace DIR`. Use `kitty-source test change.kat` to run the declared ebuild test phase against the exact patched baseline before installing.
+
+Use enable FILE.kat --order N to register additional modifications from order 1 through 9999. An existing unnumbered tweak is applied first. Kitty Source lists the numbered tweaks and accepts disable PACKAGE --order N to deactivate one while retaining a copy. Ordered modifications require the same prepared baseline. Conflicts stop the build. Use combine FILE1.kat FILE2.kat --workspace DIR --output combined.kat to export a compatible series as one file.
+
+A build table can include a use array of enabled and disabled IUSE flags, for example ["vulkan", "-debug"]. Export with repeated --use FLAG arguments and spell a negative flag as --use=-debug. KAT resolves dependencies with the package-specific overrides. Explicit administrator settings and Portage masks and forces retain priority. An isolated Kitty Source build reports dependencies that need installation before proceeding.
+
+Native modified GPKGs and installed package metadata record the ordered SHA-256, baseline and build settings for each applied tweak. The local bundle also records these values with the package checksum.
+
+After rebase, test and build the candidate with the available-version option. Use the resulting GPKG bundle with apply to activate it. Kitty Source snapshots the version currently installed in the same slot. Use restore with that backup to roll back, or use Kitty Recover with an explicit installed selector to preserve the candidate package as part of the recovery archive. Review and enable the rebased registration before using it for ordinary future upgrades.

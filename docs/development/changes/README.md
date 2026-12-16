@@ -9,7 +9,7 @@
 
 ## Git history
 
-The workspace root does not expose a usable .git directory in this environment. Kernel source changes are in the downstream source repo. Workspace changes are committed atomically on the changes branch of kernel/history.git and exported to [kitty-changes.bundle](../../../kernel/kitty-changes.bundle). The bundle carries a standalone review branch, independent of the GitHub branch you already have checked out.
+New project milestones are committed on the workspace branch. The independent changes branch in kernel/history.git also records related source, configuration and validation commits. Its bundle provides a local review history. Use scripts/build/kitty-public-history to export the current project branch with historical workspace-only files filtered out.
 
 ```fish
 git bundle verify kernel/kitty-changes.bundle
