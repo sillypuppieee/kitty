@@ -1,0 +1,253 @@
+     Avail
+6271664128
+Estimated peak for the Kitty tools install and file protection tests: 128 MiB.
+{
+  "claimed": "2026-12-16T21:18:57.302935+00:00",
+  "inode": 1911157,
+  "kind": "intermediate",
+  "path": "build/portage/tools-003",
+  "subsystem": "portage",
+  "type": "Kitty build directory"
+}
+kitty-tools-1.0_pre2.tar.gz: OK
++ [[ ehuxBc != *i* ]]
++ return
++ mkdir -p /etc/portage/repos.conf /etc/portage/package.accept_keywords /etc/portage/package.license
++ printf '[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n'
++ printf '=sys-apps/kitty-tools-1.0_pre2::kitty ~amd64\n'
++ printf '=sys-apps/kitty-tools-1.0_pre2::kitty all-rights-reserved\n'
++ export DISTDIR=/distfiles CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ DISTDIR=/distfiles
++ CLEAN_DELAY=0
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news'
++ options=(--ignore-default-opts --package-moves=n)
++ tools=sys-apps/kitty-tools::kitty
++ emerge --ignore-default-opts --package-moves=n --oneshot --nodeps sys-apps/kitty-tools::kitty
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) sys-apps/kitty-tools-1.0_pre2::kitty
+ * kitty-tools-1.0_pre2.tar.gz BLAKE2B SHA512 size ;-) ...               [ ok ]
+ [32m*[0m Using python3.14 to build
+>>> Unpacking source...
+>>> Unpacking 'kitty-tools-1.0_pre2.tar.gz' to /var/tmp/portage/sys-apps/kitty-tools-1.0_pre2/work
+>>> Source unpacked in /var/tmp/portage/sys-apps/kitty-tools-1.0_pre2/work
+>>> Preparing source in /var/tmp/portage/sys-apps/kitty-tools-1.0_pre2/work/kitty-tools-1.0_pre2 ...
+>>> Source prepared.
+>>> Configuring source in /var/tmp/portage/sys-apps/kitty-tools-1.0_pre2/work/kitty-tools-1.0_pre2 ...
+>>> Source configured.
+>>> Compiling source in /var/tmp/portage/sys-apps/kitty-tools-1.0_pre2/work/kitty-tools-1.0_pre2 ...
+>>> Source compiled.
+>>> Test phase [not enabled]: sys-apps/kitty-tools-1.0_pre2
+
+>>> Install sys-apps/kitty-tools-1.0_pre2 into /var/tmp/portage/sys-apps/kitty-tools-1.0_pre2/image
+ [32m*[0m Fixing shebang in /usr/bin/kitty-transaction
+ [32m*[0m Fixing shebang in /usr/bin/kitty-benchmarks
+ [32m*[0m Fixing shebang in /usr/bin/kitty-source
+ [32m*[0m Fixing shebang in /usr/bin/kitty-ebuild
+ [32m*[0m Fixing shebang in /usr/bin/kitty-recover
+ [32m*[0m Fixing shebang in /usr/bin/kitty-diff
+ [32m*[0m Fixing shebang in /usr/bin/kitty-config
+>>> Completed installing sys-apps/kitty-tools-1.0_pre2 into /var/tmp/portage/sys-apps/kitty-tools-1.0_pre2/image
+
+ [32m*[0m Final size of build directory: 108 KiB
+ [32m*[0m Final size of installed tree:  108 KiB
+
+
+>>> Installing (1 of 1) sys-apps/kitty-tools-1.0_pre2::kitty
+
+>>> Completed (1 of 1) sys-apps/kitty-tools-1.0_pre2::kitty
+
+ * GNU info directory index is up-to-date.
++ portageq has_version / sys-apps/kitty-tools::kitty
++ files=/var/db/pkg/sys-apps/kitty-tools-1.0_pre2/CONTENTS
++ for tool in kitty-benchmarks kitty-config kitty-diff kitty-ebuild kitty-migrate kitty-recover kitty-source kitty-transaction
++ grep -F 'obj /usr/bin/kitty-benchmarks ' /var/db/pkg/sys-apps/kitty-tools-1.0_pre2/CONTENTS
+obj /usr/bin/kitty-benchmarks 21dfea9a80408ea710da14a6383eca4e 1797455939
++ kitty-benchmarks --help
++ for tool in kitty-benchmarks kitty-config kitty-diff kitty-ebuild kitty-migrate kitty-recover kitty-source kitty-transaction
++ grep -F 'obj /usr/bin/kitty-config ' /var/db/pkg/sys-apps/kitty-tools-1.0_pre2/CONTENTS
+obj /usr/bin/kitty-config dda6ba40aadbd8c585c149bc5e8be99d 1797455939
++ kitty-config --help
++ for tool in kitty-benchmarks kitty-config kitty-diff kitty-ebuild kitty-migrate kitty-recover kitty-source kitty-transaction
++ grep -F 'obj /usr/bin/kitty-diff ' /var/db/pkg/sys-apps/kitty-tools-1.0_pre2/CONTENTS
+obj /usr/bin/kitty-diff f78c3506b2a46e57356dd77d1cefff2c 1797455939
++ kitty-diff --help
++ for tool in kitty-benchmarks kitty-config kitty-diff kitty-ebuild kitty-migrate kitty-recover kitty-source kitty-transaction
++ grep -F 'obj /usr/bin/kitty-ebuild ' /var/db/pkg/sys-apps/kitty-tools-1.0_pre2/CONTENTS
+obj /usr/bin/kitty-ebuild 770b966b0aa77daf25364d45f9afcade 1797455939
++ kitty-ebuild --help
++ for tool in kitty-benchmarks kitty-config kitty-diff kitty-ebuild kitty-migrate kitty-recover kitty-source kitty-transaction
++ grep -F 'obj /usr/bin/kitty-migrate ' /var/db/pkg/sys-apps/kitty-tools-1.0_pre2/CONTENTS
+obj /usr/bin/kitty-migrate 413908f3ea85218464a63699afa248f5 1797455939
++ kitty-migrate --help
++ for tool in kitty-benchmarks kitty-config kitty-diff kitty-ebuild kitty-migrate kitty-recover kitty-source kitty-transaction
++ grep -F 'obj /usr/bin/kitty-recover ' /var/db/pkg/sys-apps/kitty-tools-1.0_pre2/CONTENTS
+obj /usr/bin/kitty-recover 0e6830369f8e67990643f33ddfd7678a 1797455939
++ kitty-recover --help
++ for tool in kitty-benchmarks kitty-config kitty-diff kitty-ebuild kitty-migrate kitty-recover kitty-source kitty-transaction
++ grep -F 'obj /usr/bin/kitty-source ' /var/db/pkg/sys-apps/kitty-tools-1.0_pre2/CONTENTS
+obj /usr/bin/kitty-source 5bf591069d9bbfcc124fe18de39d8b08 1797455939
++ kitty-source --help
++ for tool in kitty-benchmarks kitty-config kitty-diff kitty-ebuild kitty-migrate kitty-recover kitty-source kitty-transaction
++ grep -F 'obj /usr/bin/kitty-transaction ' /var/db/pkg/sys-apps/kitty-tools-1.0_pre2/CONTENTS
+obj /usr/bin/kitty-transaction 55ea898f2b555a15b20c78a8049f5b6d 1797455939
++ kitty-transaction --help
++ grep -F 'obj /etc/fastfetch/config.jsonc ' /var/db/pkg/sys-apps/kitty-tools-1.0_pre2/CONTENTS
+obj /etc/fastfetch/config.jsonc 76cce7d564a518cfc0b569061a29e30c 1797455939
++ grep -F 'obj /usr/share/kitty/kitty-mascot.txt ' /var/db/pkg/sys-apps/kitty-tools-1.0_pre2/CONTENTS
+obj /usr/share/kitty/kitty-mascot.txt 6c5030e54cabd41f8bd92ae011446ffb 1797455939
++ tee /tmp/fastfetch
++ fastfetch --structure Title:Separator:OS --pipe false
+[m[1m[38;2;232;166;202m                 Z[m       [m[1m[35mroot[m@[1m[35mkitty-stage[m
+[1m[38;2;232;166;202m                Z[m        ----------------
+[1m[38;2;232;166;202m               z[m         [m[1m[33m OS[m[m: [mGentoo Linux x86_64
+[1m[38;2;232;166;202m          /  >     フ[m
+[1m[38;2;232;166;202m          |   _   _ |[m
+[1m[38;2;232;166;202m         /` ミ _ xノ[m
+[1m[38;2;232;166;202m      /           |[m
+[1m[38;2;232;166;202m     /    \      ノ[m
+[1m[38;2;232;166;202m     |     |  |  |[m
+[1m[38;2;232;166;202m /__ |     |  |  |[m
+[1m[38;2;232;166;202m|(__ \ _ _ \ _)__)[m
+[1m[38;2;232;166;202m \ 二つ[m
+
+[m++ head -n1 /usr/share/kitty/kitty-mascot.txt
++ first_logo_line='                 Z'
++ grep -F -- '                 Z' /tmp/fastfetch
+[m[1m[38;2;232;166;202m                 Z[m       [m[1m[35mroot[m@[1m[35mkitty-stage[m
++ git init -q /tmp/kitty-source-fixture
+warning: templates not found in /usr/share/git-core/templates
++ printf 'Original\n'
++ git -C /tmp/kitty-source-fixture add source
++ git -C /tmp/kitty-source-fixture -c user.name=Fixture -c user.email=fixture@kitty.invalid commit -qm Baseline
++ printf 'Modified\n'
++ kitty-source export app-test/kitty-tools-fixture --version 1 --repository fixture --workspace /tmp/kitty-source-fixture --output /tmp/fixture.kat
+/tmp/fixture.kat
++ kitty-source inspect /tmp/fixture.kat
+{
+  "kat": {
+    "format": 1,
+    "name": "app-test/kitty-tools-fixture"
+  },
+  "package": {
+    "atom": "app-test/kitty-tools-fixture",
+    "version": "1",
+    "repository": "fixture",
+    "baseline": "3a2d99a84f19e9d537c8dff6a171bf23e3e13619"
+  }
+}
+ source |    2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
++ kitty-diff tweaks --summary /tmp/fixture.kat /tmp/fixture.kat
++ grep -F '"patch_changed": false'
+  "patch_changed": false
++ emerge --ignore-default-opts --package-moves=n --unmerge sys-apps/kitty-tools::kitty
+ * This action can remove important packages! In order to be safer, use
+ * `emerge -pv --depclean <atom>` to check for reverse dependencies before
+ * removing packages.
+
+ sys-apps/kitty-tools
+    selected: 1.0_pre2 
+   protected: none 
+     omitted: none 
+
+All selected packages: =sys-apps/kitty-tools-1.0_pre2
+
+>>> 'Selected' packages are slated for removal.
+>>> 'Protected' and 'omitted' packages will not be removed.
+
+>>> Unmerging (1 of 1) sys-apps/kitty-tools-1.0_pre2...
+
+ * GNU info directory index is up-to-date.
++ test '!' -e /usr/bin/kitty-source
++ mkdir -p /etc/fastfetch
++ printf '{"logo":{"type":"none"}}\n'
+++ sha256sum /etc/fastfetch/config.jsonc
++ custom='7a8647f22ba4f4c762a97fb0a5e73a00823532058e4fa8e4d76d2d1e0f479055  /etc/fastfetch/config.jsonc'
++ emerge --ignore-default-opts --package-moves=n --oneshot --nodeps sys-apps/kitty-tools::kitty
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) sys-apps/kitty-tools-1.0_pre2::kitty
+ * kitty-tools-1.0_pre2.tar.gz BLAKE2B SHA512 size ;-) ...               [ ok ]
+ [32m*[0m Using python3.14 to build
+>>> Unpacking source...
+>>> Unpacking 'kitty-tools-1.0_pre2.tar.gz' to /var/tmp/portage/sys-apps/kitty-tools-1.0_pre2/work
+>>> Source unpacked in /var/tmp/portage/sys-apps/kitty-tools-1.0_pre2/work
+>>> Preparing source in /var/tmp/portage/sys-apps/kitty-tools-1.0_pre2/work/kitty-tools-1.0_pre2 ...
+>>> Source prepared.
+>>> Configuring source in /var/tmp/portage/sys-apps/kitty-tools-1.0_pre2/work/kitty-tools-1.0_pre2 ...
+>>> Source configured.
+>>> Compiling source in /var/tmp/portage/sys-apps/kitty-tools-1.0_pre2/work/kitty-tools-1.0_pre2 ...
+>>> Source compiled.
+>>> Test phase [not enabled]: sys-apps/kitty-tools-1.0_pre2
+
+>>> Install sys-apps/kitty-tools-1.0_pre2 into /var/tmp/portage/sys-apps/kitty-tools-1.0_pre2/image
+ [32m*[0m Fixing shebang in /usr/bin/kitty-transaction
+ [32m*[0m Fixing shebang in /usr/bin/kitty-benchmarks
+ [32m*[0m Fixing shebang in /usr/bin/kitty-source
+ [32m*[0m Fixing shebang in /usr/bin/kitty-ebuild
+ [32m*[0m Fixing shebang in /usr/bin/kitty-recover
+ [32m*[0m Fixing shebang in /usr/bin/kitty-diff
+ [32m*[0m Fixing shebang in /usr/bin/kitty-config
+>>> Completed installing sys-apps/kitty-tools-1.0_pre2 into /var/tmp/portage/sys-apps/kitty-tools-1.0_pre2/image
+
+ [32m*[0m Final size of build directory: 108 KiB
+ [32m*[0m Final size of installed tree:  108 KiB
+
+
+>>> Installing (1 of 1) sys-apps/kitty-tools-1.0_pre2::kitty
+
+>>> Completed (1 of 1) sys-apps/kitty-tools-1.0_pre2::kitty
+
+ * GNU info directory index is up-to-date.
+
+ * IMPORTANT: config file '/etc/fastfetch/config.jsonc' needs updating.
+ * See the CONFIGURATION FILES and CONFIGURATION FILES UPDATE TOOLS
+ * sections of the emerge man page to learn how to update config files.
+++ sha256sum /etc/fastfetch/config.jsonc
++ test '7a8647f22ba4f4c762a97fb0a5e73a00823532058e4fa8e4d76d2d1e0f479055  /etc/fastfetch/config.jsonc' = '7a8647f22ba4f4c762a97fb0a5e73a00823532058e4fa8e4d76d2d1e0f479055  /etc/fastfetch/config.jsonc'
++ grep -F /usr/share/kitty/kitty-mascot.txt /etc/fastfetch/._cfg0000_config.jsonc
+        "source": "/usr/share/kitty/kitty-mascot.txt",
++ emerge --ignore-default-opts --package-moves=n --unmerge sys-apps/kitty-tools::kitty
+ * This action can remove important packages! In order to be safer, use
+ * `emerge -pv --depclean <atom>` to check for reverse dependencies before
+ * removing packages.
+
+ sys-apps/kitty-tools
+    selected: 1.0_pre2 
+   protected: none 
+     omitted: none 
+
+All selected packages: =sys-apps/kitty-tools-1.0_pre2
+
+>>> 'Selected' packages are slated for removal.
+>>> 'Protected' and 'omitted' packages will not be removed.
+
+>>> Unmerging (1 of 1) sys-apps/kitty-tools-1.0_pre2...
+
+ * GNU info directory index is up-to-date.
+
+ * IMPORTANT: config file '/etc/fastfetch/config.jsonc' needs updating.
+ * See the CONFIGURATION FILES and CONFIGURATION FILES UPDATE TOOLS
+ * sections of the emerge man page to learn how to update config files.
+++ sha256sum /etc/fastfetch/config.jsonc
++ test '7a8647f22ba4f4c762a97fb0a5e73a00823532058e4fa8e4d76d2d1e0f479055  /etc/fastfetch/config.jsonc' = '7a8647f22ba4f4c762a97fb0a5e73a00823532058e4fa8e4d76d2d1e0f479055  /etc/fastfetch/config.jsonc'
+     Avail
+6271135744

@@ -1,0 +1,29 @@
+{
+  "id": "TOOLS-001",
+  "recorded_at": "2026-12-16T21:19:00Z",
+  "files": [
+    "repositories/official/sys-apps/kitty-tools/kitty-tools-1.0_pre2.ebuild",
+    "repositories/official/sys-apps/kitty-tools/Manifest",
+    "scripts/build/kitty-tools-distfile",
+    "scripts/testing/kitty-tools-package",
+    "docs/development/GENTOO-MIGRATION.md",
+    "docs/development/FASTFETCH-BRANDING.md",
+    "README.md"
+  ],
+  "configuration_symbols": ["PYTHON_SINGLE_TARGET", "CONFIG_PROTECT", "logo.source"],
+  "original": "Toolkit scripts ran from the checkout or were overlaid on the live image. Fastfetch branding was installed by the ISO builder.",
+  "replacement": "Native sys-apps/kitty-tools tracks eight commands, documentation and Fastfetch defaults together.",
+  "technical_explanation": "Archive selected existing paths from a pinned Git tree, use Portage's Manifest validation, and select the Python interpreter through the Gentoo eclass.",
+  "reason": "Make the utilities and default Fastfetch presentation available to an existing Gentoo installation through tracked package operations.",
+  "expected_benefit": "Packaged commands have native file ownership and can be removed without manual file replacement.",
+  "compatibility": "The package can coexist with stock Portage for independent recovery. It has a testing keyword and explicit licence metadata. Personal and existing administrator Fastfetch settings take precedence.",
+  "dependencies": ["Python with SQLite", "matching Portage Python target", "Git", "util-linux", "Fastfetch to render the assets"],
+  "validation": {
+    "command": "scripts/testing/kitty-tools-package tools-003",
+    "result": "pass: archive checksum and Manifest, install, ownership, CLI help, real tweak export and comparison, mascot rendering, removal and administrator config preservation",
+    "log": "evidence/kitty-tools-package/transaction.log",
+    "distfile_sha256": "c6a7c75d9f549349f1c048a39c5be699b1433f5284df983dcd8a6c7bf7dbaf1c"
+  },
+  "git_reference": "git log -1 --format=%H -- docs/development/changes/TOOLS-001.md",
+  "rollback": "Unmerge sys-apps/kitty-tools through Portage or KAT. Revert this commit to remove the recipe and builder."
+}

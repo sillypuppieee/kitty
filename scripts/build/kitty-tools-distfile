@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+destination=${1:?Usage: kitty-tools-distfile ABSOLUTE-DISTDIR}
+[[ $destination == /* && -d $destination ]]
+name=kitty-tools-1.0_pre2
+tree=0f24058aa3dc4f934a1ca2bf5f0a001e9e9d3de3
+tmp=$(mktemp "$destination/.kitty-tools.XXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+git archive --format=tar --mtime=2026-12-16T00:00:00Z --prefix="$name/" "$tree" \
+    kitty/config/kitty-config kitty/diff/kitty-diff kitty/recovery/kitty-recover \
+    kitty/source/kitty-ebuild kitty/source/kitty-source kitty/package-manager/kitty-benchmarks \
+    kitty/package-manager/kitty-transaction scripts/portage-to-cat.sh \
+    branding/fastfetch.jsonc branding/kitty-mascot.txt \
+    docs/development/KAT-FORMAT.md docs/development/GENTOO-MIGRATION.md |
+    gzip -n > "$tmp"
+chmod 0644 "$tmp"
+if [[ -e "$destination/$name.tar.gz" ]]; then
+    cmp -- "$tmp" "$destination/$name.tar.gz"
+else
+    mv -n -- "$tmp" "$destination/$name.tar.gz"
+fi
+sha256sum -- "$destination/$name.tar.gz"

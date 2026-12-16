@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+variant=${1:-tools-001}
+[[ $variant =~ ^tools-[a-z0-9-]+$ ]]
+work="$PWD/build/portage/$variant"
+stage="$PWD/build/portage/migration-001/root"
+dist="$PWD/releases/portage/kitty-tools-1.0_pre2"
+test -d "$stage"
+test ! -e "$work"
+df -B1 --output=avail .
+printf '%s\n' 'Estimated peak for the Kitty tools install and file protection tests: 128 MiB.'
+available=$(df -B1 --output=avail . | tail -1)
+(( available >= 5 * 1024 ** 3 + 128 * 1024 ** 2 ))
+tools/kitty-clean --claim "build/portage/$variant" --subsystem portage --kind intermediate
+exec 8>build/storage-registry/active.lock
+flock -s 8
+(cd "$dist" && sha256sum --strict -c SHA256SUMS)
+mkdir "$work/distfiles"
+cp "$dist/kitty-tools-1.0_pre2.tar.gz" "$work/distfiles/"
+
+bwrap --die-with-parent --unshare-user --unshare-pid --unshare-uts --hostname kitty-stage --uid 0 --gid 0 --clearenv \
+    --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root \
+    --overlay-src "$stage" --tmp-overlay / --dev /dev --proc /proc --tmpfs /tmp \
+    --ro-bind "$PWD/upstream/gentoo" /var/db/repos/gentoo \
+    --ro-bind "$PWD/repositories/official" /var/db/repos/kitty \
+    --ro-bind "$work/distfiles" /distfiles \
+    --ro-bind "$(command -v git)" /usr/bin/git \
+    --ro-bind "$(command -v fastfetch)" /usr/bin/fastfetch \
+    --ro-bind /usr/lib64/libyyjson.so.0 /usr/lib64/libyyjson.so.0 \
+    -- /bin/bash -euxo pipefail -c '
+    mkdir -p /etc/portage/repos.conf /etc/portage/package.accept_keywords /etc/portage/package.license
+    printf "[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n" > /etc/portage/repos.conf/kitty.conf
+    printf "=sys-apps/kitty-tools-1.0_pre2::kitty ~amd64\n" > /etc/portage/package.accept_keywords/kitty-tools
+    printf "=sys-apps/kitty-tools-1.0_pre2::kitty all-rights-reserved\n" > /etc/portage/package.license/kitty-tools
+    export DISTDIR=/distfiles CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
+    export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news"
+    options=(--ignore-default-opts --package-moves=n)
+    tools=sys-apps/kitty-tools::kitty
+    emerge "${options[@]}" --oneshot --nodeps "$tools"
+    portageq has_version / "$tools"
+    files=/var/db/pkg/sys-apps/kitty-tools-1.0_pre2/CONTENTS
+    for tool in kitty-benchmarks kitty-config kitty-diff kitty-ebuild kitty-migrate kitty-recover kitty-source kitty-transaction; do
+        grep -F "obj /usr/bin/$tool " "$files"
+        "$tool" --help >/dev/null
+    done
+    grep -F "obj /etc/fastfetch/config.jsonc " "$files"
+    grep -F "obj /usr/share/kitty/kitty-mascot.txt " "$files"
+    fastfetch --structure Title:Separator:OS --pipe false | tee /tmp/fastfetch
+    first_logo_line=$(head -n1 /usr/share/kitty/kitty-mascot.txt)
+    grep -F -- "$first_logo_line" /tmp/fastfetch
+    git init -q /tmp/kitty-source-fixture
+    printf "Original\n" > /tmp/kitty-source-fixture/source
+    git -C /tmp/kitty-source-fixture add source
+    git -C /tmp/kitty-source-fixture -c user.name=Fixture -c user.email=fixture@kitty.invalid commit -qm Baseline
+    printf "Modified\n" > /tmp/kitty-source-fixture/source
+    kitty-source export app-test/kitty-tools-fixture --version 1 --repository fixture \
+        --workspace /tmp/kitty-source-fixture --output /tmp/fixture.kat
+    kitty-source inspect /tmp/fixture.kat
+    kitty-diff tweaks --summary /tmp/fixture.kat /tmp/fixture.kat | grep -F "\"patch_changed\": false"
+    emerge "${options[@]}" --unmerge "$tools"
+    test ! -e /usr/bin/kitty-source
+    mkdir -p /etc/fastfetch
+    printf "{\"logo\":{\"type\":\"none\"}}\n" > /etc/fastfetch/config.jsonc
+    custom=$(sha256sum /etc/fastfetch/config.jsonc)
+    emerge "${options[@]}" --oneshot --nodeps "$tools"
+    test "$(sha256sum /etc/fastfetch/config.jsonc)" = "$custom"
+    grep -F "/usr/share/kitty/kitty-mascot.txt" /etc/fastfetch/._cfg0000_config.jsonc
+    emerge "${options[@]}" --unmerge "$tools"
+    test "$(sha256sum /etc/fastfetch/config.jsonc)" = "$custom"
+'
+df -B1 --output=avail .

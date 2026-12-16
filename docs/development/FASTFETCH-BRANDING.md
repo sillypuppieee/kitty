@@ -4,6 +4,8 @@ The development ISO places the mascot and pink Fastfetch configuration at the sy
 
 The render smoke test used the exact packaged config and mascot. It checked the system-config search path and displayed the mascot with the configured colour. [Raw output](changes/evidence/kitty-fastfetch-branding/render.log)
 
+The `sys-apps/kitty-tools::kitty` package installs the same assets. In the disposable root, an ordinary Fastfetch invocation used the system configuration and rendered the mascot. Portage retained a pre-existing administrator configuration during a second install and removal. [Native package evidence](changes/TOOLS-001.md)
+
 A Kitty Application Tweak can add a distro ID and built-in logo to the Fastfetch source. Use an exact package version and prepared Git baseline, export the source change into a `.kat` file, and test it before enabling it in KAT. Enabled changes appear in the local modification list and package provenance. [Kitty Source workflow](KAT-FORMAT.md)
 
 Upstream inclusion would make the built-in branding available from standard Fastfetch builds outside Kitty.
