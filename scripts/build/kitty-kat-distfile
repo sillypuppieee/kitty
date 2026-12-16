@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+destination=${1:?Usage: kitty-kat-distfile ABSOLUTE-DISTDIR}
+[[ $destination == /* && -d $destination ]]
+source=kitty/package-manager/source
+ebuild=repositories/official/sys-apps/portage/portage-3.0.84-r100.ebuild
+revision=$(sed -n 's/^KAT_REVISION="\([0-9a-f]\{40\}\)"$/\1/p' "$ebuild")
+[[ -n $revision ]]
+name="kat-$revision"
+tmp=$(mktemp "$destination/.kat.XXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+git -C "$source" archive --format=tar --prefix="$name/" "$revision" | gzip -n > "$tmp"
+chmod 0644 "$tmp"
+if [[ -e "$destination/$name.tar.gz" ]]; then
+    cmp -- "$tmp" "$destination/$name.tar.gz"
+else
+    mv -n -- "$tmp" "$destination/$name.tar.gz"
+fi
+sha256sum -- "$destination/$name.tar.gz"

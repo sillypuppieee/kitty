@@ -1,156 +1,99 @@
 #!/usr/bin/env bash
-
-set -Eeuo pipefail
-
-# Kitty OS 1.1
-# Gentoo-to-KAT migration bootstrap
-
-REPO="kitty"
-MIGRATION_PACKAGE="sys-apps/kitty-migrate::${REPO}"
-MIGRATOR="/usr/sbin/kitty-migrate"
-
-ACTION="${1:---plan}"
-
-fail() {
-    printf '\n[ERROR] %s\n' "$*" >&2
-    exit 1
-}
-
-info() {
-    printf '\n[KITTY] %s\n' "$*"
-}
+# SPDX-License-Identifier: GPL-2.0-only
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
 usage() {
-    cat <<'EOF'
-Kitty OS Migration Utility
+    cat <<'HELP'
+Usage: portage-to-cat.sh --check|--plan|--apply|--verify|--rollback [options]
+  --state-dir DIR      Recovery state (default /var/lib/kitty/migration)
+  --engine PATH        Independent emerge executable for rollback
+  --yes                Authorise noninteractive apply or rollback
 
-Usage:
-  kitty-upgrade.sh --check
-  kitty-upgrade.sh --plan
-  kitty-upgrade.sh --apply
-  kitty-upgrade.sh --verify
-  kitty-upgrade.sh --rollback
-
-Default action: --plan
-
-Requires a trusted, configured Kitty repository.
-EOF
+A trusted Kitty repository must offer sys-apps/portage::kitty.
+The migration retains the Portage package database and configuration.
+HELP
 }
 
-case "$ACTION" in
-    --help|-h)
-        usage
-        exit 0
+fail() { printf 'Kitty migration: %s\n' "$*" >&2; exit 1; }
+action=${1:---plan}
+if [[ $# -gt 0 ]]; then shift; fi
+state=/var/lib/kitty/migration
+engine=
+yes=no
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --state-dir|--engine)
+            [[ $# -ge 2 && $2 == /* ]] || fail "$1 needs an absolute path"
+            if [[ $1 == --state-dir ]]; then state=$2; else engine=$2; fi
+            shift 2
+            ;;
+        --yes) yes=yes; shift ;;
+        *) fail "Unknown option $1" ;;
+    esac
+done
+
+replacement=sys-apps/portage::kitty
+options=(--ignore-default-opts --package-moves=n --oneshot)
+confirm() {
+    if [[ $yes == yes ]]; then return; fi
+    [[ -t 0 ]] || fail "Use --yes to authorise this operation without a terminal"
+    printf '%s Type %s to continue: ' "$1" "$2"
+    read -r answer
+    [[ $answer == "$2" ]] || fail 'Cancelled'
+}
+verify() {
+    portageq has_version / "$replacement"
+    kat --version | head -n 1 | grep -Fx 'KAT — Kitty Package Manager'
+    emerge --version
+}
+
+case "$action" in
+    --help|-h) usage ;;
+    --check|--plan|--apply)
+        command -v emerge >/dev/null && command -v portageq >/dev/null || fail 'Working Portage is required'
+        installed=$(portageq best_version / sys-apps/portage)
+        [[ $installed == sys-apps/portage-* ]] || fail 'No installed Portage package'
+        if portageq has_version / "$replacement"; then
+            verify
+            exit
+        fi
+        emerge "${options[@]}" --pretend --verbose "$replacement"
+        [[ $action == --apply ]] || exit 0
+        [[ $EUID -eq 0 ]] || fail 'Apply requires package-management privileges'
+        confirm "Archive $installed and install KAT." MIGRATE
+        umask 077
+        mkdir -p -- "$(dirname -- "$state")"
+        mkdir -m 0700 -- "$state" || fail 'Recovery state already exists or its parent is missing'
+        exec 9>"$state/lock"
+        flock -n 9
+        printf 'archiving\n' > "$state/status"
+        mkdir "$state/packages"
+        PKGDIR="$state/packages" BINPKG_FORMAT=gpkg quickpkg --include-config=n "=$installed"
+        mapfile -t packages < <(find "$state/packages" -type f -name '*.gpkg.tar')
+        [[ ${#packages[@]} -eq 1 ]] || fail 'Expected one recovery GPKG'
+        (cd "$state" && sha256sum -- "${packages[0]#"$state/"}" > SHA256SUMS)
+        printf '%s\n' "$installed" > "$state/installed"
+        printf 'replacement pending\n' > "$state/status"
+        emerge "${options[@]}" "$replacement"
+        verify
+        printf 'migrated\n' > "$state/status"
         ;;
-    --check|--plan|--apply|--verify|--rollback)
+    --verify) verify ;;
+    --rollback)
+        [[ $EUID -eq 0 ]] || fail 'Rollback requires package-management privileges'
+        [[ -n $engine && -x $engine ]] || fail 'Rollback requires --engine pointing to an independent emerge'
+        [[ -f $state/lock && -f $state/installed && -f $state/SHA256SUMS ]] || fail 'Recovery state is incomplete'
+        exec 9<>"$state/lock"
+        flock -n 9
+        read -r installed < "$state/installed"
+        [[ $installed =~ ^sys-apps/portage-[0-9][a-zA-Z0-9_.-]*$ ]] || fail 'Invalid saved package selector'
+        (cd "$state" && sha256sum --strict -c SHA256SUMS)
+        confirm "Restore $installed from the migration backup." ROLLBACK
+        PKGDIR="$state/packages" KITTY_STANDARD=1 "$engine" "${options[@]}" --getbinpkg=n --usepkgonly "=$installed"
+        portageq has_version / "=$installed"
+        emerge --version
+        printf 'rolled back\n' > "$state/status"
         ;;
-    *)
-        usage
-        exit 1
-        ;;
-esac
-
-[[ $# -le 1 ]] || fail "Unexpected arguments."
-
-[[ $EUID -eq 0 ]] || fail \
-    "Run this script using sudo."
-
-export PATH="/usr/sbin:/usr/bin:/sbin:/bin"
-
-info "Kitty OS 1.1 migration bootstrap"
-
-# Verification and rollback must not require a working emerge.
-case "$ACTION" in
-    --verify|--rollback)
-        [[ -x "$MIGRATOR" ]] || fail \
-            "Migration utility unavailable. Use the recovery environment."
-
-        exec "$MIGRATOR" "$ACTION"
-        ;;
-esac
-
-# If already installed, delegate directly.
-if [[ -x "$MIGRATOR" ]]; then
-    exec "$MIGRATOR" "$ACTION"
-fi
-
-# Check the original Gentoo environment.
-[[ -d /var/db/pkg ]] || fail \
-    "Standard Gentoo package database not found."
-
-[[ -d /etc/portage ]] || fail \
-    "Standard Portage configuration not found."
-
-command -v emerge >/dev/null 2>&1 || fail \
-    "Portage is unavailable."
-
-command -v portageq >/dev/null 2>&1 || fail \
-    "portageq is unavailable."
-
-info "Checking Kitty repository"
-
-REPO_PATH="$(portageq get_repo_path / "$REPO")" || fail \
-    "Kitty repository is not configured."
-
-[[ -d "$REPO_PATH" ]] || fail \
-    "Kitty repository directory does not exist."
-
-info "Repository: $REPO_PATH"
-
-info "Checking installed package manager"
-
-portageq has_version / sys-apps/portage || fail \
-    "An installed Portage package was not detected."
-
-info "Checking migration package availability"
-
-emerge --pretend --verbose "$MIGRATION_PACKAGE" || fail \
-    "Migration package cannot be resolved."
-
-case "$ACTION" in
-    --check)
-        info "Bootstrap prerequisites passed."
-        info "Full checks require kitty-migrate."
-        exit 0
-        ;;
-
-    --plan)
-        info "Bootstrap plan completed."
-        info "No packages have been installed."
-        info "Full migration planning requires kitty-migrate."
-        exit 0
-        ;;
-
-    --apply)
-        info "Installing the Kitty migration utility."
-        info "Only use a verified Kitty repository."
-
-        printf '\nHave you verified the repository and system backup?\n'
-        printf 'Type MIGRATE to continue: '
-
-        read -r CONFIRM
-
-        [[ "$CONFIRM" == "MIGRATE" ]] || fail \
-            "Migration cancelled."
-
-        emerge --ask --verbose "$MIGRATION_PACKAGE" || fail \
-            "Migration utility installation failed."
-
-        [[ -x "$MIGRATOR" ]] || fail \
-            "Migration utility executable was not installed."
-
-        info "Performing full migration checks"
-        "$MIGRATOR" --check
-
-        info "Generating migration plan"
-        "$MIGRATOR" --plan
-
-        info "Starting controlled migration"
-        "$MIGRATOR" --apply
-
-        info "Verifying migrated system"
-        "$MIGRATOR" --verify
-
-        info "Migration completed and verification passed."
-        ;;
+    *) usage >&2; exit 2 ;;
 esac

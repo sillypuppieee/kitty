@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+set -euxo pipefail
+cd "$(dirname "$0")/../.."
+archive="$PWD/releases/stage3/stage3-amd64-openrc-20261206T170153Z.tar.xz"
+checks="$PWD/releases/checksums"
+stage="$PWD/build/portage/staging-001"
+variant=${1:-migration-001}
+[[ $variant =~ ^migration-[a-z0-9-]+$ ]]
+work="$PWD/build/portage/$variant"
+df -B1 .
+printf '%s\n' 'Estimated peak for the migration stage, source build and rollback package: 3 GiB.'
+available=$(df -B1 --output=avail . | tail -1)
+(( available >= 5 * 1024 ** 3 ))
+if [[ ! -e "$work/.kitty-owner.json" ]]; then
+    tools/kitty-clean --claim "build/portage/$variant" --subsystem portage --kind intermediate
+fi
+exec 8>build/storage-registry/active.lock
+flock -s 8
+exec 9>"$stage/staging.lock"
+flock -n 9
+gpgv --keyring "$stage/keys/release.gpg" "$checks/${archive##*/}.asc" "$archive"
+if [[ ! -f "$work/.extracted" ]]; then
+    mkdir -p "$work/root"
+    tar -xJf "$archive" -C "$work/root" --no-same-owner --exclude='./dev/*'
+    touch "$work/.extracted"
+fi
+mkdir -p "$work/root/var/cache/distfiles"
+scripts/build/kitty-kat-distfile "$work/root/var/cache/distfiles"
+bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv \
+    --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root \
+    --overlay-src "$work/root" --tmp-overlay / --dev /dev --proc /proc --tmpfs /tmp \
+    --ro-bind "$PWD/upstream/gentoo" /var/db/repos/gentoo \
+    --ro-bind "$PWD/repositories/official" /var/db/repos/kitty \
+    --ro-bind "$stage/scratch/stock-prefix" /scratch/stock-prefix \
+    --ro-bind "$PWD/scripts/portage-to-cat.sh" /scratch/migrate \
+    -- /bin/bash -euxo pipefail -c '
+    emerge --version
+    if command -v kat; then exit 1; fi
+    before=$(portageq best_version / sys-apps/portage)
+    mkdir -p /etc/portage/repos.conf
+    printf "[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n" > /etc/portage/repos.conf/kitty.conf
+    printf "\n# migration fixture\n" >> /etc/portage/make.conf
+    export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs"
+    export MAKEOPTS=-j3 CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
+    digest=$(sha256sum /etc/portage/make.conf)
+    /scratch/migrate --plan
+    test ! -e /var/lib/kitty/migration
+    /scratch/migrate --apply --yes
+    /scratch/migrate --verify
+    test "$(sha256sum /etc/portage/make.conf)" = "$digest"
+    portageq has_version / sys-apps/portage::kitty
+    printf "#!/bin/sh\nexit 91\n" > /usr/local/bin/kitty-failed-engine
+    chmod +x /usr/local/bin/kitty-failed-engine
+    mv /usr/bin/emerge /scratch/broken-downstream-emerge
+    cp /usr/local/bin/kitty-failed-engine /usr/bin/emerge
+    if emerge --version; then exit 1; fi
+    printf "#!/bin/sh\nPYTHONPATH=/scratch/stock-prefix/lib/python3.14/site-packages exec /scratch/stock-prefix/bin/emerge \"\$@\"\n" > /scratch/stock-emerge
+    chmod +x /scratch/stock-emerge
+    /scratch/migrate --rollback --yes --engine /scratch/stock-emerge
+    test "$(portageq best_version / sys-apps/portage)" = "$before"
+    test "$(sha256sum /etc/portage/make.conf)" = "$digest"
+    if command -v kat; then exit 1; fi
+    grep -Fx "rolled back" /var/lib/kitty/migration/status
+'
+df -B1 .

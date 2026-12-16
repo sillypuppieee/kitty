@@ -1,0 +1,41 @@
+{
+  "id": "MIGRATION-001",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "scripts/portage-to-cat.sh",
+    "scripts/build/kitty-kat-distfile",
+    "scripts/testing/kitty-migration",
+    "repositories/official/profiles/categories",
+    "repositories/official/sys-apps/portage/portage-3.0.84-r100.ebuild",
+    "repositories/official/sys-apps/portage/Manifest",
+    "repositories/official/sys-apps/portage/metadata.xml",
+    "repositories/official/sys-apps/portage/files/portage-ccache.conf",
+    "repositories/official/sys-apps/portage/files/portage-tmpdir.conf"
+  ],
+  "configuration_symbols": [
+    "PKGDIR",
+    "BINPKG_FORMAT",
+    "KITTY_STANDARD"
+  ],
+  "original": "Bootstrap delegated to an unavailable kitty-migrate package.",
+  "replacement": "Use native Portage to migrate the tracked package and preserve a verified rollback GPKG.",
+  "technical_explanation": "Use the same package atom and slot to preserve dependency compatibility, with a commit-pinned source archive.",
+  "reason": "Enable staged Gentoo-to-KAT adoption and independently executable rollback.",
+  "expected_benefit": "A predictable package-manager upgrade that preserves the existing package database and settings.",
+  "compatibility": "amd64 V1 recipe validated on Gentoo OpenRC with Python 3.14.",
+  "dependencies": [
+    "configured Kitty overlay",
+    "Manifest-verified KAT source archive",
+    "Gentoo Portage",
+    "independent Portage engine for rollback"
+  ],
+  "validation": {
+    "commands": [
+      "scripts/testing/kitty-migration"
+    ],
+    "result": "passed",
+    "raw_evidence": "evidence/kitty-migration/transaction.log"
+  },
+  "git_reference": "Native source a17e1ed68dce8326575180a500fd8ede727fb106; project commit contains this record.",
+  "rollback": "Use the preserved GPKG with --rollback --engine; revert the project commit to remove the migration implementation."
+}
