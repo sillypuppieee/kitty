@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Assemble a standalone, RAM-based EFI development image without host installation.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+variant=${KITTY_ISO_VARIANT:-standalone-001}
+[[ "$variant" =~ ^[a-z0-9][a-z0-9-]*$ ]]
+work="$PWD/build/iso/$variant"
+tree="$work/iso"
+overlay="$work/overlay"
+firmware="$work/firmware"
+source_stage="$PWD/releases/stage3/stage3-amd64-openrc-20261206T170153Z.tar.xz"
+checks="$PWD/releases/checksums"
+kernel="$PWD/releases/kernel/7.3.8/574ab6169f36684d068e"
+stage="$PWD/build/portage/staging-001"
+payload="$stage/scratch/payload"
+openrc="$stage/scratch/openrc-payload/sbin/openrc"
+image="$PWD/releases/iso/kitty-development-amd64.iso"
+if [[ "$variant" != standalone-001 ]]; then
+    image="$PWD/releases/iso/kitty-development-amd64-$variant.iso"
+fi
+mkdir -p build/iso
+if [[ "${1:-}" == --boot-only ]]; then
+    test -f "$work/.kitty-owner.json"
+else
+    tools/kitty-clean --claim "build/iso/$variant" --subsystem iso --kind intermediate
+fi
+exec 8>build/storage-registry/active.lock
+flock -s 8
+exec 9>"$stage/staging.lock"
+flock -n 9
+[[ ! -e "$image" ]] || { echo 'ISO already exists' >&2; exit 1; }
+df -B1 .
+available=$(df -B1 --output=avail . | tail -1)
+(( available >= 6 * 1024 ** 3 ))
+mkdir -p "$tree/boot" "$overlay" "$firmware/EFI/BOOT"
+if [[ "${1:-}" != --boot-only ]]; then
+    gpgv --keyring "$stage/keys/release.gpg" "$checks/${source_stage##*/}.asc" "$source_stage"
+    (cd "$kernel" && sha256sum -c SHA256SUMS --ignore-missing)
+    tar -xOf "$kernel/7.3.8-image.tar.gz" ./vmlinuz-7.3.8 > "$tree/boot/kitty-vmlinuz"
+    mkdir -p "$tree/packages"
+    cp --reflink=auto "$kernel/7.3.8-modules.tar.gz" "$tree/packages/"
+    sed -n '/  7\.3\.8-modules\.tar\.gz$/p' "$kernel/SHA256SUMS" > "$tree/packages/SHA256SUMS"
+    (cd "$tree/packages" && sha256sum -c SHA256SUMS)
+
+    # Preserve ownership and permissions from the signed stage, and layer only
+    # the tested build payload and live-boot configuration over it.
+    cp -a "$payload/." "$overlay/"
+    test -x "$overlay/usr/bin/kat"
+    install -m 0755 kitty/source/kitty-source kitty/diff/kitty-diff \
+        kitty/recovery/kitty-recover kitty/config/kitty-config "$overlay/usr/bin/"
+    mkdir -p "$overlay/usr/share/doc/kitty"
+    install -m 0644 docs/development/KAT-FORMAT.md "$overlay/usr/share/doc/kitty/"
+    if [[ -d "$overlay/usr/sbin" ]]; then
+        mv "$overlay/usr/sbin/"* "$overlay/usr/bin/"
+        rmdir "$overlay/usr/sbin"
+    fi
+    install -m 0755 "$openrc" "$overlay/usr/bin/openrc"
+    mkdir -p "$overlay/etc" "$overlay/usr/lib" "$overlay/proc" "$overlay/sys" "$overlay/dev" "$overlay/run"
+    cat > "$overlay/usr/lib/os-release" <<'RELEASE'
+NAME=Kitty
+ID=kitty
+PRETTY_NAME="Kitty Development"
+RELEASE
+    cp "$overlay/usr/lib/os-release" "$overlay/etc/os-release"
+    printf 'Kitty\n' > "$overlay/etc/issue"
+    mkdir -p "$overlay/etc/fastfetch" "$overlay/usr/share/kitty"
+    install -m 0644 branding/kitty-mascot.txt "$overlay/usr/share/kitty/"
+    sed 's#"[^"]*/kitty-mascot\.txt"#"/usr/share/kitty/kitty-mascot.txt"#' \
+        branding/fastfetch.jsonc > "$overlay/etc/fastfetch/config.jsonc"
+    cat > "$overlay/init" <<'INIT'
+#!/bin/bash
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t tmpfs -o mode=0755 tmpfs /run
+hostname kitty
+/sbin/openrc sysinit
+printf '\nKitty development environment\n'
+uname -r
+/sbin/openrc --version
+kat --version
+echo 'KITTY_LIVE_READY'
+exec /bin/bash --noprofile --norc -i
+INIT
+    chmod 755 "$overlay/init"
+    bsdtar --format=newc -cf - "@$source_stage" | zstd -T2 -3 -q -o "$tree/boot/stage.cpio.zst"
+    (
+        cd "$overlay"
+        find . -print0 | cpio --null -o -H newc --owner=0:0
+    ) | zstd -T2 -3 -q >> "$tree/boot/stage.cpio.zst"
+else
+    test -s "$tree/boot/kitty-vmlinuz"
+    test -s "$tree/boot/stage.cpio.zst"
+fi
+
+cat > "$work/grub.cfg" <<'GRUB'
+serial --unit=0 --speed=115200
+terminal_input console serial
+terminal_output console serial
+search --file --set=root /boot/kitty-vmlinuz
+linux /boot/kitty-vmlinuz console=tty0 console=ttyS0,115200 rootfstype=ramfs rdinit=/init
+initrd /boot/stage.cpio.zst
+boot
+GRUB
+grub-mkimage -O x86_64-efi -p /boot/grub -c "$work/grub.cfg" \
+    -o "$firmware/EFI/BOOT/BOOTX64.EFI" normal linux boot iso9660 fat part_gpt \
+    part_msdos search search_fs_file serial terminal
+qemu-img convert -f vvfat -O raw "fat:floppy:$firmware" "$tree/boot/efi.img"
+xorriso -as mkisofs -R -V KITTY_DEV -e boot/efi.img -no-emul-boot \
+    -o "$work/kitty.iso" "$tree"
+xorriso -indev "$work/kitty.iso" -report_el_torito plain
+mv "$work/kitty.iso" "$image"
+(cd "$(dirname "$image")" && sha256sum "$(basename "$image")" > "$(basename "$image").sha256")
+df -B1 .

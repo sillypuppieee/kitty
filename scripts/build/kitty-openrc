@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: BSD-2-Clause
+# Build the branded live OpenRC executable against the verified stage.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+stage="$PWD/build/portage/staging-001"
+scratch="$stage/scratch"
+revision=2f5bc4e84c1abb8ed594a3d90ba4f37e5f55c1e6
+df -B1 .
+printf '%s\n' 'Estimated OpenRC build peak: 64 MiB.'
+available=$(df -B1 --output=avail . | tail -1)
+(( available >= 2 * 1024 ** 3 + 64 * 1024 ** 2 ))
+exec 8>build/storage-registry/active.lock
+flock -s 8
+exec 9>"$stage/staging.lock"
+flock -n 9
+test -f "$stage/.kitty-owner.json"
+mkdir -p "$scratch/openrc-source"
+git -C upstream/openrc archive "$revision" | tar -x -C "$scratch/openrc-source"
+printf 'OpenRC revision %s\n' "$revision"
+bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 \
+    --clearenv --setenv PATH /usr/bin:/bin --setenv HOME /tmp \
+    --ro-bind "$stage/root" / --dev /dev --proc /proc --tmpfs /tmp \
+    --bind "$scratch" /scratch --chdir /scratch -- /bin/bash -exo pipefail -c '
+    setup=()
+    if [[ -f openrc-build/meson-private/coredata.dat ]]; then setup+=(--reconfigure); fi
+    meson setup "${setup[@]}" openrc-build openrc-source --prefix=/usr --bindir=/bin --sbindir=/sbin \
+        --libdir=lib64 --sysconfdir=/etc -Dbranding="\"Kitty\"" -Dsysvinit=false \
+        -Dnewnet=false -Dpam=true -Daudit=disabled -Dselinux=disabled
+    meson compile -C openrc-build -j3
+    meson install -C openrc-build --no-rebuild --destdir /scratch/openrc-payload
+    ldd openrc-payload/sbin/openrc
+    openrc-payload/sbin/openrc --version | grep -Fx "openrc (OpenRC) 0.64.4 (Kitty)"
+'

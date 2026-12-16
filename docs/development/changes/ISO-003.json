@@ -1,0 +1,34 @@
+{
+  "id": "ISO-003",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "scripts/build/kitty-openrc",
+    "scripts/build/kitty-development-iso",
+    "scripts/testing/kitty-iso"
+  ],
+  "configuration_symbols": [
+    "OpenRC branding",
+    "NAME",
+    "ID"
+  ],
+  "original": "The live image showed the stock OpenRC banner and carried only the kernel image.",
+  "replacement": "Build OpenRC with its supported Kitty branding option, use Kitty distribution metadata and mascot, and add the checksum-verified kernel module archive to the ISO.",
+  "technical_explanation": "Build OpenRC with its supported Kitty branding option, use Kitty distribution metadata and mascot, and add the checksum-verified kernel module archive to the ISO.",
+  "reason": "Provide consistent identification and make the modules for this kernel accessible from the media.",
+  "expected_benefit": "Provide consistent identification and make the modules for this kernel accessible from the media.",
+  "compatibility": "This is a RAM-based development image built around the validated ThinkPad kernel variant. The module archive is separately accessible from the ISO and is not loaded by the initial RAM filesystem.",
+  "dependencies": [
+    "OpenRC 0.64.4 source 2f5bc4e84c1abb8ed594a3d90ba4f37e5f55c1e6",
+    "KAT a17e1ed68dce8326575180a500fd8ede727fb106",
+    "Gentoo signed stage3",
+    "QEMU UEFI",
+    "Kitty 7.3.8"
+  ],
+  "validation": {
+    "command": "scripts/testing/kitty-iso releases/iso/kitty-development-amd64-v1-stage-002.iso",
+    "result": "UEFI boot reached a running shell. The native tools launched, OpenRC reported Kitty, kernel release was 7.3.8, and a VM screenshot shows the reported values. The ISO and its module archive passed checksum verification.",
+    "raw_evidence": "evidence/kitty-iso-v1-branded/serial.log"
+  },
+  "git_reference": "Project history commit containing this record.",
+  "rollback": "Use the preserved earlier ISO, or revert the project commit and rebuild."
+}

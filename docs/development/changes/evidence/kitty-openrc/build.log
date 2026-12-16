@@ -1,0 +1,541 @@
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 80191811584 11875373056  88% /home/lillie/Projects/kitty
+Estimated OpenRC build peak: 64 MiB.
+OpenRC revision 2f5bc4e84c1abb8ed594a3d90ba4f37e5f55c1e6
++ [[ ehxBc != *i* ]]
++ return
++ setup=()
++ [[ -f openrc-build/meson-private/coredata.dat ]]
++ meson setup openrc-build openrc-source --prefix=/usr --bindir=/bin --sbindir=/sbin --libdir=lib64 --sysconfdir=/etc '-Dbranding="Kitty"' -Dsysvinit=false -Dnewnet=false -Dpam=true -Daudit=disabled -Dselinux=disabled
+The Meson build system
+Version: 1.12.1
+Source dir: /scratch/openrc-source
+Build dir: /scratch/openrc-build
+Build type: native build
+Project name: OpenRC
+Project version: 0.64.4
+C compiler for the host machine: cc (gcc 16.2.1 "cc (Gentoo 16.2.1_p20260926 p1) 16.2.1 20260926")
+C linker for the host machine: cc ld.bfd 2.47
+Host machine cpu family: x86_64
+Host machine cpu: x86_64
+Dependency audit for host machine skipped: feature audit disabled
+Found pkg-config: YES (/usr/bin/pkg-config) 3.0.7
+Run-time dependency libcap found: YES 2.78
+Run-time dependency pam found: YES 1.7.2
+Dependency libselinux for host machine skipped: feature selinux disabled
+Compiler for C supports arguments -Wcast-align: YES 
+Compiler for C supports arguments -Wcast-qual: YES 
+Compiler for C supports arguments -Wdeclaration-after-statement: YES 
+Compiler for C supports arguments -Wformat=2: YES 
+Compiler for C supports arguments -Winline: YES 
+Compiler for C supports arguments -Wmissing-declarations: YES 
+Compiler for C supports arguments -Wmissing-format-attribute: YES 
+Compiler for C supports arguments -Wmissing-noreturn: YES 
+Compiler for C supports arguments -Wmissing-prototypes: YES 
+Compiler for C supports arguments -Wnested-externs: YES 
+Compiler for C supports arguments -Wpointer-arith: YES 
+Compiler for C supports arguments -Wshadow: YES 
+Compiler for C supports arguments -Wwrite-strings: YES 
+Compiler for C supports arguments -Werror=implicit-int: YES 
+Compiler for C supports arguments -Werror=implicit-function-declaration: YES 
+Compiler for C supports arguments -Werror=int-conversion: YES 
+Compiler for C supports arguments -Werror=incompatible-function-pointer-types: NO 
+Checking if "malloc attribute with arguments" compiles: YES 
+Checking for function "close_range" : YES 
+Checking for function "strlcpy" : NO 
+Checking for function "strlcpy" : YES 
+Checking for function "pipe2" : NO 
+Checking for function "pipe2" : YES 
+Library dl found: YES
+Library util found: YES
+Configuring bootmisc using configuration
+Configuring fsck using configuration
+Configuring hostname using configuration
+Configuring local using configuration
+Configuring localmount using configuration
+Configuring loopback using configuration
+Configuring netmount using configuration
+Configuring osclock using configuration
+Configuring root using configuration
+Configuring savecache using configuration
+Configuring swap using configuration
+Configuring swclock using configuration
+Configuring sysctl using configuration
+Configuring runsvdir using configuration
+Configuring s6-svscan using configuration
+Configuring user using configuration
+Configuring agetty using configuration
+Configuring backlight using configuration
+Configuring binfmt using configuration
+Configuring cgroups using configuration
+Configuring consolefont using configuration
+Configuring devfs using configuration
+Configuring dmesg using configuration
+Configuring hwclock using configuration
+Configuring keymaps using configuration
+Configuring killprocs using configuration
+Configuring modules using configuration
+Configuring mount-ro using configuration
+Configuring mtab using configuration
+Configuring numlock using configuration
+Configuring procfs using configuration
+Configuring net-online using configuration
+Configuring save-keymaps using configuration
+Configuring save-termencoding using configuration
+Configuring seedrng using configuration
+Configuring sysfs using configuration
+Configuring sysv-initctl using configuration
+Configuring termencoding using configuration
+Configuring functions.sh using configuration
+Configuring gendepends.sh using configuration
+Configuring openrc-run.sh using configuration
+Configuring openrc-user.sh using configuration
+Configuring cgroup-release-agent.sh using configuration
+Configuring init-early.sh using configuration
+Configuring init.sh using configuration
+Configuring rc.h using configuration
+Run-time dependency threads found: YES
+Configuring avahi-dnsconfd using configuration
+Configuring avahid using configuration
+Configuring dhcpcd using configuration
+Configuring dbus using configuration
+Configuring hald using configuration
+Configuring named using configuration
+Configuring ntpd using configuration
+Configuring openvpn using configuration
+Configuring polkitd using configuration
+Configuring sshd using configuration
+Configuring wpa_supplicant using configuration
+openrc-source/test/meson.build:1: WARNING: Conditional on version '>= 0.56.0' always evaluates to true
+Program check-obsolete-functions.sh found: YES (/scratch/openrc-source/test/check-obsolete-functions.sh)
+Program check-spacing-style.sh found: YES (/bin/sh /scratch/openrc-source/test/check-spacing-style.sh)
+Program check-trailing-newlines.sh found: YES (/scratch/openrc-source/test/check-trailing-newlines.sh)
+Program check-trailing-whitespace.sh found: YES (/scratch/openrc-source/test/check-trailing-whitespace.sh)
+Program check-xfunc-usage.sh found: YES (/scratch/openrc-source/test/check-xfunc-usage.sh)
+Program check-is-older-than.sh found: YES (/scratch/openrc-source/test/units/check-is-older-than.sh)
+Program check-sh-yesno.sh found: YES (/scratch/openrc-source/test/units/check-sh-yesno.sh)
+Found pkg-config: YES (/usr/bin/pkg-config) 3.0.7
+Build targets in project: 74
+
+OpenRC 0.64.4
+
+  User defined options
+    audit     : disabled
+    bindir    : /bin
+    branding  : "Kitty"
+    libdir    : lib64
+    newnet    : false
+    pam       : true
+    prefix    : /usr
+    sbindir   : /sbin
+    selinux   : disabled
+    sysconfdir: /etc
+    sysvinit  : false
+
+Found ninja-1.13.2 at /usr/bin/ninja
++ meson compile -C openrc-build -j3
+ninja: Entering directory `/scratch/openrc-build'
+[1/161] Compiling C object src/librc/librc.so.1.p/librc-daemon.c.o
+[2/161] Compiling C object src/librc/librc.so.1.p/librc-depend.c.o
+[3/161] Compiling C object src/librc/librc.so.1.p/librc.c.o
+[4/161] Compiling C object src/librc/librc.so.1.p/librc-misc.c.o
+[5/161] Compiling C object src/librc/librc.so.1.p/librc-stringlist.c.o
+[6/161] Linking target src/librc/librc.so.1
+[7/161] Compiling C object src/libeinfo/libeinfo.so.1.p/libeinfo.c.o
+[8/161] Generating src/shared/version.h with a custom command
+[9/161] Linking target src/libeinfo/libeinfo.so.1
+[10/161] Compiling C object src/shared/libshared.a.p/plugin.c.o
+[11/161] Generating symbol file src/librc/librc.so.1.p/librc.so.1.symbols
+[12/161] Compiling C object src/shared/libshared.a.p/misc.c.o
+[13/161] Compiling C object src/shared/libshared.a.p/timeutils.c.o
+[14/161] Compiling C object src/shared/libshared.a.p/schedules.c.o
+[15/161] Compiling C object src/shared/libshared.a.p/rc_exec.c.o
+[16/161] Compiling C object src/shared/libshared.a.p/wtmp.c.o
+[17/161] Compiling C object src/shared/libshared.a.p/_usage.c.o
+[18/161] Linking static target src/shared/libshared.a
+[19/161] Compiling C object src/checkpath/checkpath.p/checkpath.c.o
+[20/161] Generating symbol file src/libeinfo/libeinfo.so.1.p/libeinfo.so.1.symbols
+[21/161] Compiling C object src/einfo/einfon.p/einfo.c.o
+[22/161] Compiling C object src/einfo/ewarnn.p/einfo.c.o
+[23/161] Compiling C object src/einfo/einfo.p/einfo.c.o
+[24/161] Compiling C object src/einfo/ewarn.p/einfo.c.o
+[25/161] Compiling C object src/einfo/eerrorn.p/einfo.c.o
+[26/161] Compiling C object src/einfo/eerror.p/einfo.c.o
+[27/161] Compiling C object src/einfo/ebegin.p/einfo.c.o
+[28/161] Compiling C object src/einfo/eend.p/einfo.c.o
+[29/161] Compiling C object src/einfo/ewend.p/einfo.c.o
+[30/161] Compiling C object src/einfo/eindent.p/einfo.c.o
+[31/161] Compiling C object src/einfo/eoutdent.p/einfo.c.o
+[32/161] Compiling C object src/einfo/esyslog.p/einfo.c.o
+[33/161] Compiling C object src/einfo/eval_ecolors.p/einfo.c.o
+[34/161] Compiling C object src/einfo/ewaitfile.p/einfo.c.o
+[35/161] Compiling C object src/einfo/veinfo.p/einfo.c.o
+[36/161] Compiling C object src/einfo/vewarn.p/einfo.c.o
+[37/161] Compiling C object src/einfo/veend.p/einfo.c.o
+[38/161] Compiling C object src/einfo/vebegin.p/einfo.c.o
+[39/161] Compiling C object src/einfo/vewend.p/einfo.c.o
+[40/161] Compiling C object src/einfo/veoutdent.p/einfo.c.o
+[41/161] Compiling C object src/einfo/veindent.p/einfo.c.o
+[42/161] Compiling C object src/is_older_than/is_older_than.p/is_older_than.c.o
+[43/161] Compiling C object src/is_newer_than/is_newer_than.p/is_newer_than.c.o
+[44/161] Compiling C object src/fstabinfo/fstabinfo.p/fstabinfo.c.o
+[45/161] Compiling C object src/mark_service/mark_service_starting.p/mark_service.c.o
+[46/161] Compiling C object src/mark_service/mark_service_started.p/mark_service.c.o
+[47/161] Compiling C object src/kill_all/kill_all.p/kill_all.c.o
+[48/161] Compiling C object src/mark_service/mark_service_stopping.p/mark_service.c.o
+[49/161] Compiling C object src/mark_service/mark_service_stopped.p/mark_service.c.o
+[50/161] Compiling C object src/mark_service/mark_service_inactive.p/mark_service.c.o
+[51/161] Compiling C object src/mark_service/mark_service_wasinactive.p/mark_service.c.o
+[52/161] Compiling C object src/mark_service/mark_service_hotplugged.p/mark_service.c.o
+[53/161] Compiling C object src/mark_service/mark_service_failed.p/mark_service.c.o
+[54/161] Compiling C object src/mark_service/mark_service_crashed.p/mark_service.c.o
+[55/161] Compiling C object src/mountinfo/mountinfo.p/mountinfo.c.o
+[56/161] Compiling C object src/mountinfo/do_unmount.p/mountinfo.c.o
+[57/161] Compiling C object src/openrc/openrc.p/rc.c.o
+[58/161] Compiling C object src/openrc-init/openrc-init.p/openrc-init.c.o
+[59/161] Compiling C object src/openrc/openrc.p/rc-logger.c.o
+[60/161] Compiling C object src/openrc-shutdown/openrc-shutdown.p/broadcast.c.o
+[61/161] Compiling C object src/openrc-shutdown/openrc-shutdown.p/openrc-shutdown.c.o
+[62/161] Compiling C object src/openrc-shutdown/openrc-shutdown.p/sysvinit.c.o
+[63/161] Compiling C object src/openrc-run/openrc-run.p/openrc-run.c.o
+[64/161] Compiling C object src/openrc-user/openrc-user.p/openrc-user.c.o
+[65/161] Compiling C object src/rc-abort/rc-abort.p/rc-abort.c.o
+[66/161] Compiling C object src/pam_openrc/pam_openrc.so.p/pam_openrc.c.o
+[67/161] Compiling C object src/rc-depend/rc-depend.p/rc-depend.c.o
+[68/161] Compiling C object src/rc-service/rc-service.p/rc-service.c.o
+[69/161] Compiling C object src/rc-environ/rc-environ.p/rc-environ.c.o
+[70/161] Compiling C object src/service/service_starting.p/service.c.o
+[71/161] Compiling C object src/rc-update/rc-update.p/rc-update.c.o
+[72/161] Compiling C object src/rc-status/rc-status.p/rc-status.c.o
+[73/161] Compiling C object src/service/service_started.p/service.c.o
+[74/161] Compiling C object src/service/service_stopping.p/service.c.o
+[75/161] Compiling C object src/service/service_stopped.p/service.c.o
+[76/161] Compiling C object src/service/service_inactive.p/service.c.o
+[77/161] Compiling C object src/service/service_wasinactive.p/service.c.o
+[78/161] Compiling C object src/service/service_hotplugged.p/service.c.o
+[79/161] Compiling C object src/service/service_started_daemon.p/service.c.o
+[80/161] Compiling C object src/service/service_crashed.p/service.c.o
+[81/161] Compiling C object src/shell_var/shell_var.p/shell_var.c.o
+[82/161] Compiling C object src/seedrng/seedrng.p/seedrng.c.o
+[83/161] Compiling C object src/start-stop-daemon/start-stop-daemon.p/start-stop-daemon.c.o
+[84/161] Compiling C object src/supervise-daemon/supervise-daemon.p/supervise-daemon.c.o
+[85/161] Compiling C object src/swclock/swclock.p/swclock.c.o
+[86/161] Compiling C object src/sysv-initctl/sysv-initctl.p/initctl.c.o
+[87/161] Compiling C object src/value/service_get_value.p/value.c.o
+[88/161] Compiling C object src/value/service_set_value.p/value.c.o
+[89/161] Compiling C object src/value/service_export.p/value.c.o
+[90/161] Compiling C object src/value/get_options.p/value.c.o
+[91/161] Compiling C object src/value/save_options.p/value.c.o
+[92/161] Linking target src/checkpath/checkpath
+[93/161] Linking target src/einfo/einfon
+[94/161] Generating src/shared/version with a custom command
+[95/161] Linking target src/einfo/einfo
+[96/161] Linking target src/einfo/ewarnn
+[97/161] Linking target src/einfo/ewarn
+[98/161] Linking target src/einfo/eerrorn
+[99/161] Linking target src/einfo/eerror
+[100/161] Linking target src/einfo/ebegin
+[101/161] Linking target src/einfo/eend
+[102/161] Linking target src/einfo/eindent
+[103/161] Linking target src/einfo/ewend
+[104/161] Linking target src/einfo/eoutdent
+[105/161] Linking target src/einfo/eval_ecolors
+[106/161] Linking target src/einfo/esyslog
+[107/161] Linking target src/einfo/ewaitfile
+[108/161] Linking target src/einfo/veinfo
+[109/161] Linking target src/einfo/vebegin
+[110/161] Linking target src/einfo/vewarn
+[111/161] Linking target src/einfo/veend
+[112/161] Linking target src/einfo/vewend
+[113/161] Linking target src/einfo/veindent
+[114/161] Linking target src/einfo/veoutdent
+[115/161] Linking target src/fstabinfo/fstabinfo
+[116/161] Linking target src/is_newer_than/is_newer_than
+[117/161] Linking target src/is_older_than/is_older_than
+[118/161] Linking target src/kill_all/kill_all
+[119/161] Linking target src/mark_service/mark_service_starting
+[120/161] Linking target src/mark_service/mark_service_stopping
+[121/161] Linking target src/mark_service/mark_service_started
+[122/161] Linking target src/mark_service/mark_service_stopped
+[123/161] Linking target src/mark_service/mark_service_hotplugged
+[124/161] Linking target src/mark_service/mark_service_inactive
+[125/161] Linking target src/mark_service/mark_service_wasinactive
+[126/161] Linking target src/mark_service/mark_service_crashed
+[127/161] Linking target src/mark_service/mark_service_failed
+[128/161] Linking target src/mountinfo/mountinfo
+[129/161] Linking target src/openrc-init/openrc-init
+[130/161] Linking target src/mountinfo/do_unmount
+[131/161] Linking target src/openrc/openrc
+[132/161] Linking target src/openrc-user/openrc-user
+[133/161] Linking target src/openrc-run/openrc-run
+[134/161] Linking target src/openrc-shutdown/openrc-shutdown
+[135/161] Linking target src/rc-abort/rc-abort
+[136/161] Linking target src/pam_openrc/pam_openrc.so
+[137/161] Linking target src/rc-depend/rc-depend
+[138/161] Linking target src/rc-environ/rc-environ
+[139/161] Linking target src/rc-status/rc-status
+[140/161] Linking target src/rc-service/rc-service
+[141/161] Linking target src/rc-update/rc-update
+[142/161] Linking target src/service/service_started
+[143/161] Linking target src/service/service_starting
+[144/161] Linking target src/service/service_stopping
+[145/161] Linking target src/service/service_inactive
+[146/161] Linking target src/service/service_stopped
+[147/161] Linking target src/service/service_started_daemon
+[148/161] Linking target src/service/service_wasinactive
+[149/161] Linking target src/service/service_hotplugged
+[150/161] Linking target src/service/service_crashed
+[151/161] Linking target src/shell_var/shell_var
+[152/161] Linking target src/seedrng/seedrng
+[153/161] Linking target src/swclock/swclock
+[154/161] Linking target src/supervise-daemon/supervise-daemon
+[155/161] Linking target src/start-stop-daemon/start-stop-daemon
+[156/161] Linking target src/sysv-initctl/sysv-initctl
+[157/161] Linking target src/value/service_get_value
+[158/161] Linking target src/value/service_set_value
+[159/161] Linking target src/value/service_export
+[160/161] Linking target src/value/save_options
+[161/161] Linking target src/value/get_options
+INFO: autodetecting backend as ninja
+INFO: calculating backend command to run: /usr/bin/ninja -C /scratch/openrc-build -j 3
++ meson install -C openrc-build --no-rebuild --destdir /scratch/openrc-payload
+Installing src/librc/librc.so.1 to /scratch/openrc-payload/usr/lib64
+Installing src/libeinfo/libeinfo.so.1 to /scratch/openrc-payload/usr/lib64
+Installing src/checkpath/checkpath to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/einfon to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/einfo to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/ewarnn to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/ewarn to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/eerrorn to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/eerror to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/ebegin to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/eend to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/ewend to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/eindent to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/eoutdent to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/esyslog to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/eval_ecolors to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/ewaitfile to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/veinfo to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/vewarn to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/vebegin to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/veend to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/vewend to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/veindent to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/einfo/veoutdent to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/fstabinfo/fstabinfo to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/is_newer_than/is_newer_than to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/is_older_than/is_older_than to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/kill_all/kill_all to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/mark_service/mark_service_starting to /scratch/openrc-payload/usr/libexec/rc/sbin
+Installing src/mark_service/mark_service_started to /scratch/openrc-payload/usr/libexec/rc/sbin
+Installing src/mark_service/mark_service_stopping to /scratch/openrc-payload/usr/libexec/rc/sbin
+Installing src/mark_service/mark_service_stopped to /scratch/openrc-payload/usr/libexec/rc/sbin
+Installing src/mark_service/mark_service_inactive to /scratch/openrc-payload/usr/libexec/rc/sbin
+Installing src/mark_service/mark_service_wasinactive to /scratch/openrc-payload/usr/libexec/rc/sbin
+Installing src/mark_service/mark_service_hotplugged to /scratch/openrc-payload/usr/libexec/rc/sbin
+Installing src/mark_service/mark_service_failed to /scratch/openrc-payload/usr/libexec/rc/sbin
+Installing src/mark_service/mark_service_crashed to /scratch/openrc-payload/usr/libexec/rc/sbin
+Installing src/mountinfo/mountinfo to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/mountinfo/do_unmount to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/openrc/openrc to /scratch/openrc-payload/sbin
+Installing src/openrc-init/openrc-init to /scratch/openrc-payload/sbin
+Installing src/openrc-run/openrc-run to /scratch/openrc-payload/sbin
+Installing src/openrc-shutdown/openrc-shutdown to /scratch/openrc-payload/sbin
+Installing src/openrc-user/openrc-user to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/pam_openrc/pam_openrc.so to /scratch/openrc-payload/usr/lib64/security
+Installing src/rc-abort/rc-abort to /scratch/openrc-payload/usr/libexec/rc/sbin
+Installing src/rc-depend/rc-depend to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/rc-environ/rc-environ to /scratch/openrc-payload/bin
+Installing src/rc-service/rc-service to /scratch/openrc-payload/sbin
+Installing src/rc-status/rc-status to /scratch/openrc-payload/bin
+Installing src/rc-update/rc-update to /scratch/openrc-payload/sbin
+Installing src/service/service_starting to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/service/service_started to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/service/service_stopping to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/service/service_stopped to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/service/service_inactive to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/service/service_wasinactive to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/service/service_hotplugged to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/service/service_started_daemon to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/service/service_crashed to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/seedrng/seedrng to /scratch/openrc-payload/usr/libexec/rc/sbin
+Installing src/shell_var/shell_var to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/start-stop-daemon/start-stop-daemon to /scratch/openrc-payload/sbin
+Installing src/supervise-daemon/supervise-daemon to /scratch/openrc-payload/sbin
+Installing src/swclock/swclock to /scratch/openrc-payload/usr/libexec/rc/sbin
+Installing src/sysv-initctl/sysv-initctl to /scratch/openrc-payload/usr/libexec/rc/sbin
+Installing src/value/service_get_value to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/value/service_set_value to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/value/service_export to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/value/get_options to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing src/value/save_options to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing /scratch/openrc-build/src/librc/rc.h to /scratch/openrc-payload/usr/include
+Installing /scratch/openrc-source/src/libeinfo/einfo.h to /scratch/openrc-payload/usr/include
+Installing /scratch/openrc-source/bash-completion/openrc to /scratch/openrc-payload/usr/share/bash-completion/completions
+Installing /scratch/openrc-source/bash-completion/rc-service to /scratch/openrc-payload/usr/share/bash-completion/completions
+Installing /scratch/openrc-source/bash-completion/rc-status to /scratch/openrc-payload/usr/share/bash-completion/completions
+Installing /scratch/openrc-source/bash-completion/rc-update to /scratch/openrc-payload/usr/share/bash-completion/completions
+Installing /scratch/openrc-source/conf.d/bootmisc to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/fsck to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/hostname to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/localmount to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/netmount to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/swap to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/swclock to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/agetty to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/consolefont to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/devfs to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/dmesg to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/hwclock to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/keymaps to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/killprocs to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/modules to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/mtab to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/net-online to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/conf.d/seedrng to /scratch/openrc-payload/etc/conf.d
+Installing /scratch/openrc-source/etc/rc.conf to /scratch/openrc-payload/etc
+Installing /scratch/openrc-build/init.d/bootmisc to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/fsck to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/hostname to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/local to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/localmount to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/loopback to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/netmount to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/osclock to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/root to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/savecache to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/swap to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/swclock to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/sysctl to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/runsvdir to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/s6-svscan to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/user to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/agetty to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/backlight to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/binfmt to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/cgroups to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/consolefont to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/devfs to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/dmesg to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/hwclock to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/keymaps to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/killprocs to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/modules to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/mount-ro to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/mtab to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/numlock to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/procfs to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/net-online to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/save-keymaps to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/save-termencoding to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/seedrng to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/sysfs to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/sysv-initctl to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-build/init.d/termencoding to /scratch/openrc-payload/etc/init.d
+Installing /scratch/openrc-source/local.d/README to /scratch/openrc-payload/etc/local.d
+Installing /scratch/openrc-source/man/einfo.3 to /scratch/openrc-payload/usr/share/man/man3
+Installing /scratch/openrc-source/man/rc_config.3 to /scratch/openrc-payload/usr/share/man/man3
+Installing /scratch/openrc-source/man/rc_deptree.3 to /scratch/openrc-payload/usr/share/man/man3
+Installing /scratch/openrc-source/man/rc_find_pids.3 to /scratch/openrc-payload/usr/share/man/man3
+Installing /scratch/openrc-source/man/rc_plugin_hook.3 to /scratch/openrc-payload/usr/share/man/man3
+Installing /scratch/openrc-source/man/rc_runlevel.3 to /scratch/openrc-payload/usr/share/man/man3
+Installing /scratch/openrc-source/man/rc_service.3 to /scratch/openrc-payload/usr/share/man/man3
+Installing /scratch/openrc-source/man/rc_stringlist.3 to /scratch/openrc-payload/usr/share/man/man3
+Installing /scratch/openrc-source/man/openrc.8 to /scratch/openrc-payload/usr/share/man/man8
+Installing /scratch/openrc-source/man/openrc-run.8 to /scratch/openrc-payload/usr/share/man/man8
+Installing /scratch/openrc-source/man/rc-environ.8 to /scratch/openrc-payload/usr/share/man/man8
+Installing /scratch/openrc-source/man/rc-service.8 to /scratch/openrc-payload/usr/share/man/man8
+Installing /scratch/openrc-source/man/rc-status.8 to /scratch/openrc-payload/usr/share/man/man8
+Installing /scratch/openrc-source/man/rc-update.8 to /scratch/openrc-payload/usr/share/man/man8
+Installing /scratch/openrc-source/man/start-stop-daemon.8 to /scratch/openrc-payload/usr/share/man/man8
+Installing /scratch/openrc-source/man/supervise-daemon.8 to /scratch/openrc-payload/usr/share/man/man8
+Installing /scratch/openrc-source/man/rc-sstat.8 to /scratch/openrc-payload/usr/share/man/man8
+Installing /scratch/openrc-source/man/openrc-init.8 to /scratch/openrc-payload/usr/share/man/man8
+Installing /scratch/openrc-source/man/openrc-shutdown.8 to /scratch/openrc-payload/usr/share/man/man8
+Installing /scratch/openrc-source/sh/rc-functions.sh to /scratch/openrc-payload/usr/libexec/rc/sh
+Installing /scratch/openrc-source/sh/runit.sh to /scratch/openrc-payload/usr/libexec/rc/sh
+Installing /scratch/openrc-source/sh/s6.sh to /scratch/openrc-payload/usr/libexec/rc/sh
+Installing /scratch/openrc-source/sh/start-stop-daemon.sh to /scratch/openrc-payload/usr/libexec/rc/sh
+Installing /scratch/openrc-source/sh/supervise-daemon.sh to /scratch/openrc-payload/usr/libexec/rc/sh
+Installing /scratch/openrc-source/sh/rc-cgroup.sh to /scratch/openrc-payload/usr/libexec/rc/sh
+Installing /scratch/openrc-build/sh/functions.sh to /scratch/openrc-payload/usr/libexec/rc/sh
+Installing /scratch/openrc-build/sh/gendepends.sh to /scratch/openrc-payload/usr/libexec/rc/sh
+Installing /scratch/openrc-build/sh/openrc-run.sh to /scratch/openrc-payload/usr/libexec/rc/sh
+Installing /scratch/openrc-build/sh/openrc-user.sh to /scratch/openrc-payload/usr/libexec/rc/sh
+Installing /scratch/openrc-build/sh/cgroup-release-agent.sh to /scratch/openrc-payload/usr/libexec/rc/sh
+Installing /scratch/openrc-build/sh/init-early.sh to /scratch/openrc-payload/usr/libexec/rc/sh
+Installing /scratch/openrc-build/sh/init.sh to /scratch/openrc-payload/usr/libexec/rc/sh
+Installing /scratch/openrc-source/src/on_ac_power/on_ac_power to /scratch/openrc-payload/usr/libexec/rc/bin
+Installing /scratch/openrc-source/src/rc-sstat/rc-sstat to /scratch/openrc-payload/sbin
+Installing /scratch/openrc-source/src/start-stop-daemon/start-stop-daemon.pam to /scratch/openrc-payload/etc/pam.d
+Installing /scratch/openrc-source/src/supervise-daemon/supervise-daemon.pam to /scratch/openrc-payload/etc/pam.d
+Installing /scratch/openrc-source/support/deptree2dot/deptree2dot to /scratch/openrc-payload/usr/share/openrc/support/deptree2dot
+Installing /scratch/openrc-source/support/deptree2dot/README.md to /scratch/openrc-payload/usr/share/openrc/support/deptree2dot
+Installing /scratch/openrc-build/support/init.d.examples/avahi-dnsconfd to /scratch/openrc-payload/usr/share/openrc/support/init.d.examples
+Installing /scratch/openrc-build/support/init.d.examples/avahid to /scratch/openrc-payload/usr/share/openrc/support/init.d.examples
+Installing /scratch/openrc-build/support/init.d.examples/dhcpcd to /scratch/openrc-payload/usr/share/openrc/support/init.d.examples
+Installing /scratch/openrc-build/support/init.d.examples/dbus to /scratch/openrc-payload/usr/share/openrc/support/init.d.examples
+Installing /scratch/openrc-build/support/init.d.examples/hald to /scratch/openrc-payload/usr/share/openrc/support/init.d.examples
+Installing /scratch/openrc-build/support/init.d.examples/named to /scratch/openrc-payload/usr/share/openrc/support/init.d.examples
+Installing /scratch/openrc-build/support/init.d.examples/ntpd to /scratch/openrc-payload/usr/share/openrc/support/init.d.examples
+Installing /scratch/openrc-build/support/init.d.examples/openvpn to /scratch/openrc-payload/usr/share/openrc/support/init.d.examples
+Installing /scratch/openrc-build/support/init.d.examples/polkitd to /scratch/openrc-payload/usr/share/openrc/support/init.d.examples
+Installing /scratch/openrc-build/support/init.d.examples/sshd to /scratch/openrc-payload/usr/share/openrc/support/init.d.examples
+Installing /scratch/openrc-build/support/init.d.examples/wpa_supplicant to /scratch/openrc-payload/usr/share/openrc/support/init.d.examples
+Installing /scratch/openrc-source/support/init.d.examples/README.md to /scratch/openrc-payload/usr/share/openrc/support/init.d.examples
+Installing /scratch/openrc-source/support/openvpn/down.sh to /scratch/openrc-payload/usr/share/openrc/support/openvpn
+Installing /scratch/openrc-source/support/openvpn/up.sh to /scratch/openrc-payload/usr/share/openrc/support/openvpn
+Installing /scratch/openrc-source/support/openvpn/README.md to /scratch/openrc-payload/usr/share/openrc/support/openvpn
+Installing /scratch/openrc-source/support/sysvinit/halt.sh to /scratch/openrc-payload/usr/share/openrc/support/sysvinit
+Installing /scratch/openrc-source/support/sysvinit/inittab to /scratch/openrc-payload/usr/share/openrc/support/sysvinit
+Installing /scratch/openrc-source/support/sysvinit/README.md to /scratch/openrc-payload/usr/share/openrc/support/sysvinit
+Installing /scratch/openrc-source/sysctl.d/README to /scratch/openrc-payload/etc/sysctl.d
+Installing /scratch/openrc-source/zsh-completion/_openrc to /scratch/openrc-payload/usr/share/zsh/site-functions
+Installing /scratch/openrc-source/zsh-completion/_rc-service to /scratch/openrc-payload/usr/share/zsh/site-functions
+Installing /scratch/openrc-source/zsh-completion/_rc-status to /scratch/openrc-payload/usr/share/zsh/site-functions
+Installing /scratch/openrc-source/zsh-completion/_rc-update to /scratch/openrc-payload/usr/share/zsh/site-functions
+Installing /scratch/openrc-build/meson-private/einfo.pc to /scratch/openrc-payload/usr/lib64/pkgconfig
+Installing /scratch/openrc-build/meson-private/openrc.pc to /scratch/openrc-payload/usr/lib64/pkgconfig
+Installing symlink pointing to librc.so.1 to /scratch/openrc-payload/usr/lib64/librc.so
+Installing symlink pointing to libeinfo.so.1 to /scratch/openrc-payload/usr/lib64/libeinfo.so
+Installing symlink pointing to /usr/libexec/rc/sh/functions.sh to /scratch/openrc-payload/etc/init.d/functions.sh
+Installing symlink pointing to /etc/init.d/bootmisc to /scratch/openrc-payload/etc/runlevels/boot/bootmisc
+Installing symlink pointing to /etc/init.d/fsck to /scratch/openrc-payload/etc/runlevels/boot/fsck
+Installing symlink pointing to /etc/init.d/hostname to /scratch/openrc-payload/etc/runlevels/boot/hostname
+Installing symlink pointing to /etc/init.d/localmount to /scratch/openrc-payload/etc/runlevels/boot/localmount
+Installing symlink pointing to /etc/init.d/loopback to /scratch/openrc-payload/etc/runlevels/boot/loopback
+Installing symlink pointing to /etc/init.d/root to /scratch/openrc-payload/etc/runlevels/boot/root
+Installing symlink pointing to /etc/init.d/swap to /scratch/openrc-payload/etc/runlevels/boot/swap
+Installing symlink pointing to /etc/init.d/sysctl to /scratch/openrc-payload/etc/runlevels/boot/sysctl
+Installing symlink pointing to /etc/init.d/binfmt to /scratch/openrc-payload/etc/runlevels/boot/binfmt
+Installing symlink pointing to /etc/init.d/hwclock to /scratch/openrc-payload/etc/runlevels/boot/hwclock
+Installing symlink pointing to /etc/init.d/keymaps to /scratch/openrc-payload/etc/runlevels/boot/keymaps
+Installing symlink pointing to /etc/init.d/modules to /scratch/openrc-payload/etc/runlevels/boot/modules
+Installing symlink pointing to /etc/init.d/mtab to /scratch/openrc-payload/etc/runlevels/boot/mtab
+Installing symlink pointing to /etc/init.d/procfs to /scratch/openrc-payload/etc/runlevels/boot/procfs
+Installing symlink pointing to /etc/init.d/save-keymaps to /scratch/openrc-payload/etc/runlevels/boot/save-keymaps
+Installing symlink pointing to /etc/init.d/save-termencoding to /scratch/openrc-payload/etc/runlevels/boot/save-termencoding
+Installing symlink pointing to /etc/init.d/seedrng to /scratch/openrc-payload/etc/runlevels/boot/seedrng
+Installing symlink pointing to /etc/init.d/termencoding to /scratch/openrc-payload/etc/runlevels/boot/termencoding
+Installing symlink pointing to /etc/init.d/local to /scratch/openrc-payload/etc/runlevels/default/local
+Installing symlink pointing to /etc/init.d/netmount to /scratch/openrc-payload/etc/runlevels/default/netmount
+Installing symlink pointing to /etc/init.d/local to /scratch/openrc-payload/etc/runlevels/nonetwork/local
+Installing symlink pointing to /etc/init.d/savecache to /scratch/openrc-payload/etc/runlevels/shutdown/savecache
+Installing symlink pointing to /etc/init.d/killprocs to /scratch/openrc-payload/etc/runlevels/shutdown/killprocs
+Installing symlink pointing to /etc/init.d/mount-ro to /scratch/openrc-payload/etc/runlevels/shutdown/mount-ro
+Installing symlink pointing to /etc/init.d/cgroups to /scratch/openrc-payload/etc/runlevels/sysinit/cgroups
+Installing symlink pointing to /etc/init.d/devfs to /scratch/openrc-payload/etc/runlevels/sysinit/devfs
+Installing symlink pointing to /etc/init.d/dmesg to /scratch/openrc-payload/etc/runlevels/sysinit/dmesg
+Installing symlink pointing to /etc/init.d/sysfs to /scratch/openrc-payload/etc/runlevels/sysinit/sysfs
+Running custom install script '/scratch/openrc-source/man/meson_man_links.sh share/man einfo.3 rc_config.3 rc_deptree.3 rc_find_pids.3 rc_plugin_hook.3 rc_runlevel.3 rc_service.3 rc_stringlist.3 openrc.8 openrc-run.8 rc-environ.8 rc-service.8 rc-status.8 rc-update.8 start-stop-daemon.8 supervise-daemon.8 rc-sstat.8 openrc-init.8 openrc-shutdown.8'
+Running custom install script '/scratch/openrc-source/tools/meson_final.sh /usr/libexec/rc linux'
++ ldd openrc-payload/sbin/openrc
+	linux-vdso.so.1 (0x00007fa75d90e000)
+	librc.so.1 => /usr/lib64/librc.so.1 (0x00007fa75d8d9000)
+	libeinfo.so.1 => /usr/lib64/libeinfo.so.1 (0x00007fa75d8d1000)
+	libc.so.6 => /usr/lib64/libc.so.6 (0x00007fa75d6db000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007fa75d910000)
++ openrc-payload/sbin/openrc --version
++ grep -Fx 'openrc (OpenRC) 0.64.4 (Kitty)'
+openrc (OpenRC) 0.64.4 (Kitty)
