@@ -1,0 +1,25 @@
++ flat=/home/lillie/Projects/kitty/build/iso/v1-stage-004/overlay
++ test -f /home/lillie/Projects/kitty/build/iso/v1-stage-004/overlay/etc/fastfetch/config.jsonc
++ test -f /home/lillie/Projects/kitty/build/iso/v1-stage-004/overlay/usr/share/kitty/kitty-mascot.txt
++ fastfetch --version
+fastfetch 2.70.0 (x86_64)
++ fastfetch --list-config-paths
++ grep -Fx /etc/fastfetch/
+/etc/fastfetch/
++ grep -F '"/usr/share/kitty/kitty-mascot.txt"' /home/lillie/Projects/kitty/build/iso/v1-stage-004/overlay/etc/fastfetch/config.jsonc
+        "source": "/usr/share/kitty/kitty-mascot.txt",
++ fastfetch --config /home/lillie/Projects/kitty/build/iso/v1-stage-004/overlay/etc/fastfetch/config.jsonc --logo /home/lillie/Projects/kitty/build/iso/v1-stage-004/overlay/usr/share/kitty/kitty-mascot.txt --structure break --pipe false
+[m[1m[38;2;232;166;202m                 Z[m       
+[1m[38;2;232;166;202m                Z[m
+[1m[38;2;232;166;202m               z[m
+[1m[38;2;232;166;202m          /  >     フ[m
+[1m[38;2;232;166;202m          |   _   _ |[m
+[1m[38;2;232;166;202m         /` ミ _ xノ[m
+[1m[38;2;232;166;202m      /           |[m
+[1m[38;2;232;166;202m     /    \      ノ[m
+[1m[38;2;232;166;202m     |     |  |  |[m
+[1m[38;2;232;166;202m /__ |     |  |  |[m
+[1m[38;2;232;166;202m|(__ \ _ _ \ _)__)[m
+[1m[38;2;232;166;202m \ 二つ[m
+
+[m
