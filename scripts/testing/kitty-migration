@@ -25,19 +25,26 @@ if [[ ! -f "$work/.extracted" ]]; then
     tar -xJf "$archive" -C "$work/root" --no-same-owner --exclude='./dev/*'
     touch "$work/.extracted"
 fi
-mkdir -p "$work/root/var/cache/distfiles"
+mkdir -p "$work/root/var/cache/distfiles" "$work/scratch"
 scripts/build/kitty-kat-distfile "$work/root/var/cache/distfiles"
 bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv \
     --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root \
     --overlay-src "$work/root" --tmp-overlay / --dev /dev --proc /proc --tmpfs /tmp \
     --ro-bind "$PWD/upstream/gentoo" /var/db/repos/gentoo \
     --ro-bind "$PWD/repositories/official" /var/db/repos/kitty \
+    --bind "$work/scratch" /scratch --setenv KITTY_MEDIA_EXPORT "${KITTY_MEDIA_EXPORT:-0}" \
     --ro-bind "$stage/scratch/stock-prefix" /scratch/stock-prefix \
+    --ro-bind "$PWD/scripts/build/kitty-kat-media-payload" /scratch/media-payload \
     --ro-bind "$PWD/scripts/portage-to-cat.sh" /scratch/migrate \
     -- /bin/bash -euxo pipefail -c '
     emerge --version
     if command -v kat; then exit 1; fi
     before=$(portageq best_version / sys-apps/portage)
+    old_contents=
+    if [[ $KITTY_MEDIA_EXPORT == 1 ]]; then
+        old_contents=$(mktemp /scratch/stock-contents.XXXXXX)
+        cp "/var/db/pkg/$before/CONTENTS" "$old_contents"
+    fi
     mkdir -p /etc/portage/repos.conf
     printf "[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n" > /etc/portage/repos.conf/kitty.conf
     printf "\n# migration fixture\n" >> /etc/portage/make.conf
@@ -50,6 +57,10 @@ bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv 
     /scratch/migrate --verify
     test "$(sha256sum /etc/portage/make.conf)" = "$digest"
     portageq has_version / sys-apps/portage::kitty
+    test "$(portageq best_version / sys-apps/portage)" = sys-apps/portage-3.0.84-r101
+    if [[ $KITTY_MEDIA_EXPORT == 1 ]]; then
+        /scratch/media-payload "$before" "$old_contents" sys-apps/portage-3.0.84-r101 /scratch/media-r101
+    fi
     printf "#!/bin/sh\nexit 91\n" > /usr/local/bin/kitty-failed-engine
     chmod +x /usr/local/bin/kitty-failed-engine
     mv /usr/bin/emerge /scratch/broken-downstream-emerge

@@ -1,0 +1,32 @@
+{
+  "id": "MIGRATION-003",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "repositories/official/sys-apps/portage/Manifest",
+    "repositories/official/sys-apps/portage/portage-3.0.84-r101.ebuild",
+    "scripts/build/kitty-kat-distfile",
+    "scripts/build/kitty-kat-media-payload",
+    "scripts/testing/kitty-migration"
+  ],
+  "configuration_symbols": [
+    "KITTY_MEDIA_EXPORT",
+    "KITTY_ISO_PACKAGE_PAYLOAD"
+  ],
+  "original": "The migration overlay selected portage-3.0.84-r100.",
+  "replacement": "Install the validated source revision as portage-3.0.84-r101, and export its tracked installed payload for media assembly.",
+  "technical_explanation": "Install the validated source revision as portage-3.0.84-r101, and export its tracked installed payload for media assembly.",
+  "reason": "Validate the migration package against the current downstream revision",
+  "expected_benefit": "Install the validated source revision as portage-3.0.84-r101, and export its tracked installed payload for media assembly.",
+  "compatibility": "The previous migration recipe and saved stock rollback retain their independent version references.",
+  "dependencies": [
+    "Installed staged KAT",
+    "Verified development artifacts"
+  ],
+  "validation": {
+    "command": "KITTY_MEDIA_EXPORT=1 scripts/testing/kitty-migration",
+    "result": "The disposable Gentoo root installed r101, exported its package database and files, and recovered after both the command and installed module were deliberately broken.",
+    "raw_evidence": "evidence/kitty-migration-r101/transaction.log"
+  },
+  "git_reference": "25f66479350c9d86cd1ff57e18f3316b26d2997c",
+  "rollback": "Revert the project commit and use the preserved earlier stage or release."
+}

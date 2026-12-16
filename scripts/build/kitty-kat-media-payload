@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Collect the installed KAT payload and database entry inside the Gentoo stage."""
+
+import hashlib
+from pathlib import Path
+import re
+import sys
+import tarfile
+
+PKG = re.compile(r"sys-apps/portage-[A-Za-z0-9_.-]+")
+
+
+def owned_paths(contents):
+    files, directories = set(), set()
+    for line in contents.read_text().splitlines():
+        kind, _, value = line.partition(" ")
+        if kind == "obj":
+            name, _, _ = value.rsplit(" ", 2)
+        elif kind == "sym":
+            name, _, _ = value.rpartition(" -> ")
+        elif kind == "dir":
+            name = value
+        else:
+            raise ValueError(f"Unsupported Portage CONTENTS entry: {kind}")
+        path = Path(name)
+        if not path.is_absolute() or ".." in path.parts:
+            raise ValueError(f"Invalid absolute package path: {path}")
+        if kind == "dir":
+            directories.add(path.resolve())
+        else:
+            files.add(path.parent.resolve() / path.name)
+    return files, directories
+
+
+def relative(path):
+    return str(path.relative_to("/"))
+
+
+def main(old_package, old_contents, new_package, output):
+    if not PKG.fullmatch(old_package) or not PKG.fullmatch(new_package) or old_package == new_package:
+        raise ValueError("Expected distinct exact Portage package versions")
+    output = Path(output)
+    output.mkdir()
+    metadata = Path("/var/db/pkg") / new_package
+    if (metadata / "repository").read_text().strip() != "kitty":
+        raise ValueError("Expected an installed Kitty repository package")
+    old_files, _ = owned_paths(Path(old_contents))
+    files, directories = owned_paths(metadata / "CONTENTS")
+    vdb = set(metadata.rglob("*")) | {metadata}
+    paths = files | directories | vdb
+    parents = {parent for path in paths for parent in path.parents if parent != Path("/")}
+    old_metadata = Path("/var/db/pkg") / old_package
+    excludes = sorted(relative(path) for path in old_files - files)
+    excludes.append(relative(old_metadata))
+    (output / "exclude-from-stage3").write_text(
+        "".join(f"{entry}\n./{entry}\n" for entry in excludes), encoding="utf-8"
+    )
+    payload = output / "kat-installed.tar.gz"
+    with tarfile.open(payload, "w:gz") as archive:
+        for path in sorted(paths | parents, key=lambda p: (len(p.parts), p)):
+            if path != Path("/"):
+                archive.add(path, arcname=relative(path), recursive=False)
+    (output / "package").write_text(new_package + "\n", encoding="utf-8")
+    with (output / "SHA256SUMS").open("w", encoding="utf-8") as receipt:
+        for path in (payload, output / "exclude-from-stage3", output / "package"):
+            with path.open("rb") as stream:
+                checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+            receipt.write(f"{checksum}  {path.name}\n")
+    print(f"Captured {new_package} and its Portage database entry in {payload}")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])
