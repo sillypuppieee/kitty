@@ -60,6 +60,7 @@ with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
     selector.register(guest.stdout, selectors.EVENT_READ)
     deadline = time.monotonic() + 180
     output = bytearray()
+    first_boot_answered = False
     sent = False
     verified = re.compile(rb"(?:^|[\r\n])KITTY_SHELL_VERIFIED\r?\n")
     try:
@@ -74,14 +75,21 @@ with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             output.extend(chunk)
             if b"Kernel panic - not syncing" in output:
                 raise RuntimeError("The guest kernel panicked")
+            if not first_boot_answered and b"Configure Kitty package management now?" in output:
+                guest.stdin.write(b"y\nminimal\nsource\nmanual\n1800\n")
+                guest.stdin.flush()
+                first_boot_answered = True
             if not sent and b"KITTY_LIVE_READY" in output:
                 checks = b""
                 if "-tooling-" in image.name or "-v1-stage-" in image.name:
                     checks = (b"kitty-source --help >/dev/null && kitty-diff --help >/dev/null && "
                               b"kitty-recover --help >/dev/null && kitty-config --help >/dev/null && ")
-                if image.name.endswith("-v1-stage-002.iso"):
+                if image.name.endswith(("-v1-stage-002.iso", "-v1-stage-003.iso")):
                     checks += (b"test -r /usr/share/kitty/kitty-mascot.txt && "
                                b"/sbin/openrc --version | grep -F '(Kitty)' && ")
+                if image.name.endswith("-v1-stage-003.iso"):
+                    checks += (b"test -f /var/lib/kitty/first-boot && "
+                               b"test \"$(portageq envvar KITTY_RECOVERY)\" = manual && ")
                 if screen:
                     checks += (b"{ printf '\\033c'; cat /etc/os-release; uname -r; "
                                b"/sbin/openrc --version; kat --version; } >/dev/tty0 && ")

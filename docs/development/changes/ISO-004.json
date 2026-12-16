@@ -1,0 +1,33 @@
+{
+  "id": "ISO-004",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "kitty/config/kitty-config",
+    "scripts/testing/portage-stage",
+    "scripts/build/kitty-development-iso",
+    "scripts/testing/kitty-iso"
+  ],
+  "configuration_symbols": [
+    "KITTY_RECOVERY",
+    "KITTY_BINARY_ASK_MIN_SECONDS",
+    "KAT_DEFAULT_OPTS"
+  ],
+  "original": "The live ISO made the wizard available as a command.",
+  "replacement": "Offer the configuration wizard once per installed root or live session and record the decision.",
+  "technical_explanation": "Offer the configuration wizard once per installed root or live session and record the decision.",
+  "reason": "Give users a choice of defaults before the first interactive package transaction.",
+  "expected_benefit": "Give users a choice of defaults before the first interactive package transaction.",
+  "compatibility": "The guest can accept or decline. Declining writes only the first-boot receipt.",
+  "dependencies": [
+    "Staged KAT",
+    "Kitty configuration wizard",
+    "QEMU UEFI"
+  ],
+  "validation": {
+    "command": "scripts/testing/kitty-iso releases/iso/kitty-development-amd64-v1-stage-003.iso",
+    "result": "The staged test checked accepted, declined and repeated runs. The UEFI guest set recovery to manual and Portage confirmed the value.",
+    "raw_evidence": "evidence/kitty-iso-first-boot/serial.log"
+  },
+  "git_reference": "Project commit containing this record.",
+  "rollback": "Revert this project commit and use the previous verified payload."
+}

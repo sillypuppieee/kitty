@@ -80,6 +80,9 @@ printf '\nKitty development environment\n'
 uname -r
 /sbin/openrc --version
 kat --version
+if [[ -t 0 ]]; then
+    kitty-config --first-boot
+fi
 echo 'KITTY_LIVE_READY'
 exec /bin/bash --noprofile --norc -i
 INIT

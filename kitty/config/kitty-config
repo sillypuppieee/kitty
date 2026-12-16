@@ -86,6 +86,7 @@ def choose(label, values, default):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wizard", action="store_true")
+    parser.add_argument("--first-boot", action="store_true", help="offer initial configuration once")
     parser.add_argument("--advanced", action="store_true", help="ask for build resource and compiler preferences")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--config-root", type=Path, default=Path("/"))
@@ -99,6 +100,16 @@ def main():
     parser.add_argument("--recovery-compiler", choices=COMPILER)
     args = parser.parse_args()
     try:
+        receipt = args.config_root / "var/lib/kitty/first-boot"
+        if args.first_boot:
+            if receipt.exists():
+                return 0
+            receipt.parent.mkdir(parents=True, exist_ok=True)
+            if input("Configure Kitty package management now? [y/N]: ").strip().lower() != "y":
+                receipt.touch(exist_ok=False)
+                return 0
+            args.wizard = True
+            args.apply = True
         if args.wizard:
             args.progress = choose("KAT progress", PROGRESS, args.progress or "raw")
             args.package_mode = choose("Package selection", MODE, args.package_mode or "ask")
@@ -146,6 +157,8 @@ def main():
         if args.apply:
             apply_preferences(path, settings)
             print(path)
+            if args.first_boot:
+                receipt.touch(exist_ok=False)
         else:
             print(managed_block("", settings), end="")
     except (OSError, EOFError, KeyboardInterrupt, ValueError) as error:

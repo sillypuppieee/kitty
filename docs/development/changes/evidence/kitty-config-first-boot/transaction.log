@@ -1,0 +1,71 @@
++ [[ ehxBc != *i* ]]
++ return
+++ mktemp -d /scratch/kitty-config.XXXXXX
++ root=/scratch/kitty-config.0zRIq9
++ mkdir -p /scratch/kitty-config.0zRIq9/etc/portage
++ echo CFLAGS=-O2
++ printf '%s\n' verbose auto automatic 900
++ /scratch/kitty-config --wizard --apply --config-root /scratch/kitty-config.0zRIq9
+KAT progress (raw/minimal/verbose) [raw]: Package selection (source/binary/auto/ask) [ask]: Failure recovery (disabled/manual/assisted/automatic/unattended) [assisted]: Binary prompt threshold in seconds [600]: /scratch/kitty-config.0zRIq9/etc/portage/make.conf
++ grep -Fx CFLAGS=-O2 /scratch/kitty-config.0zRIq9/etc/portage/make.conf
+CFLAGS=-O2
++ PORTAGE_CONFIGROOT=/scratch/kitty-config.0zRIq9
++ portageq envvar KAT_DEFAULT_OPTS KITTY_RECOVERY KITTY_BINARY_ASK_MIN_SECONDS
+--kitty-progress=verbose --kitty-package-mode=auto
+automatic
+900
+++ PORTAGE_CONFIGROOT=/scratch/kitty-config.0zRIq9
+++ portageq envvar KITTY_BINARY_ASK_MIN_SECONDS
++ test 900 = 900
+++ PORTAGE_CONFIGROOT=/scratch/kitty-config.0zRIq9
+++ portageq envvar KITTY_RECOVERY
++ test automatic = automatic
+++ PORTAGE_CONFIGROOT=/scratch/kitty-config.0zRIq9
+++ portageq envvar KAT_DEFAULT_OPTS
++ test '--kitty-progress=verbose --kitty-package-mode=auto' = '--kitty-progress=verbose --kitty-package-mode=auto'
++ /scratch/kitty-config --apply --config-root /scratch/kitty-config.0zRIq9 --progress=minimal
+/scratch/kitty-config.0zRIq9/etc/portage/make.conf
+++ PORTAGE_CONFIGROOT=/scratch/kitty-config.0zRIq9
+++ portageq envvar KAT_DEFAULT_OPTS
++ test '--kitty-progress=minimal --kitty-package-mode=auto' = '--kitty-progress=minimal --kitty-package-mode=auto'
+++ PORTAGE_CONFIGROOT=/scratch/kitty-config.0zRIq9
+++ portageq envvar KITTY_RECOVERY
++ test automatic = automatic
++ printf '%s\n' yes 512 85 gcc
++ /scratch/kitty-config --advanced --apply --config-root /scratch/kitty-config.0zRIq9
+Adaptive source scheduling (no/yes) [no]: Memory reserve in MiB [1024]: CPU limit in Celsius [90]: Approved recovery compiler (disabled/gcc/clang) [disabled]: /scratch/kitty-config.0zRIq9/etc/portage/make.conf
+++ PORTAGE_CONFIGROOT=/scratch/kitty-config.0zRIq9
+++ portageq envvar KITTY_ADAPTIVE_JOBS
++ test yes = yes
+++ PORTAGE_CONFIGROOT=/scratch/kitty-config.0zRIq9
+++ portageq envvar KITTY_MEMORY_RESERVE_MIB
++ test 512 = 512
+++ PORTAGE_CONFIGROOT=/scratch/kitty-config.0zRIq9
+++ portageq envvar KITTY_CPU_LIMIT_C
++ test 85 = 85
+++ PORTAGE_CONFIGROOT=/scratch/kitty-config.0zRIq9
+++ portageq envvar KITTY_RECOVERY_COMPILER
++ test gcc = gcc
+++ PORTAGE_CONFIGROOT=/scratch/kitty-config.0zRIq9
+++ portageq envvar KITTY_BINARY_ASK_MIN_SECONDS
++ test 900 = 900
+++ grep -c '^# BEGIN kitty-config$' /scratch/kitty-config.0zRIq9/etc/portage/make.conf
++ test 1 = 1
+++ mktemp -d /scratch/kitty-config-first.XXXXXX
++ configured=/scratch/kitty-config-first.70EsGX
++ printf '%s\n' y minimal source manual 1800
++ /scratch/kitty-config --first-boot --config-root /scratch/kitty-config-first.70EsGX
+Configure Kitty package management now? [y/N]: KAT progress (raw/minimal/verbose) [raw]: Package selection (source/binary/auto/ask) [ask]: Failure recovery (disabled/manual/assisted/automatic/unattended) [assisted]: Binary prompt threshold in seconds [600]: /scratch/kitty-config-first.70EsGX/etc/portage/make.conf
++ test -f /scratch/kitty-config-first.70EsGX/var/lib/kitty/first-boot
+++ PORTAGE_CONFIGROOT=/scratch/kitty-config-first.70EsGX
+++ portageq envvar KITTY_RECOVERY
++ test manual = manual
++ /scratch/kitty-config --first-boot --config-root /scratch/kitty-config-first.70EsGX
+++ mktemp -d /scratch/kitty-config-first.XXXXXX
++ declined=/scratch/kitty-config-first.d9UGO6
++ printf 'n\n'
++ /scratch/kitty-config --first-boot --config-root /scratch/kitty-config-first.d9UGO6
+Configure Kitty package management now? [y/N]: + test -f /scratch/kitty-config-first.d9UGO6/var/lib/kitty/first-boot
++ test '!' -e /scratch/kitty-config-first.d9UGO6/etc/portage/make.conf
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 81712861184 10354323456  89% /home/lillie/Projects/kitty
