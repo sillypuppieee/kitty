@@ -1,0 +1,31 @@
+{
+  "id": "MIGRATION-002",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "scripts/portage-to-cat.sh",
+    "scripts/testing/kitty-migration"
+  ],
+  "configuration_symbols": [
+    "KITTY_STANDARD",
+    "PKGDIR",
+    "BINPKG_FORMAT"
+  ],
+  "original": "Rollback preserved the original stock GPKG.",
+  "replacement": "Archive the failed installed KAT package before rolling back.",
+  "technical_explanation": "Independent quickpkg reads the installed database and produces a checksum-indexed GPKG before the stock engine merges the saved stock package.",
+  "reason": "Keep the failed implementation available for investigation after replacement.",
+  "expected_benefit": "Recovery retains both package versions and works with a broken installed Portage module.",
+  "compatibility": "Use the matching independent quickpkg with a custom engine wrapper.",
+  "dependencies": [
+    "Independent Portage",
+    "quickpkg",
+    "GPKG"
+  ],
+  "validation": {
+    "command": "scripts/testing/kitty-migration",
+    "result": "passed",
+    "raw_evidence": "evidence/kitty-migration-archive/transaction.log"
+  },
+  "git_reference": "Project commit containing this record.",
+  "rollback": "Revert this commit to restore the earlier rollback procedure."
+}

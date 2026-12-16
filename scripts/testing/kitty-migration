@@ -42,7 +42,7 @@ bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv 
     printf "[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n" > /etc/portage/repos.conf/kitty.conf
     printf "\n# migration fixture\n" >> /etc/portage/make.conf
     export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs"
-    export MAKEOPTS=-j3 CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
+    export MAKEOPTS=-j1 CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
     digest=$(sha256sum /etc/portage/make.conf)
     /scratch/migrate --plan
     test ! -e /var/lib/kitty/migration
@@ -55,11 +55,21 @@ bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv 
     mv /usr/bin/emerge /scratch/broken-downstream-emerge
     cp /usr/local/bin/kitty-failed-engine /usr/bin/emerge
     if emerge --version; then exit 1; fi
+    site=$(python3 -c "import portage; print(portage.__file__)")
+    printf "raise RuntimeError(\"controlled KAT module failure\")\n" > "$site"
+    if kat --version; then exit 1; fi
     printf "#!/bin/sh\nPYTHONPATH=/scratch/stock-prefix/lib/python3.14/site-packages exec /scratch/stock-prefix/bin/emerge \"\$@\"\n" > /scratch/stock-emerge
-    chmod +x /scratch/stock-emerge
-    /scratch/migrate --rollback --yes --engine /scratch/stock-emerge
+    printf "#!/bin/sh\nPYTHONPATH=/scratch/stock-prefix/lib/python3.14/site-packages exec /scratch/stock-prefix/bin/quickpkg \"\$@\"\n" > /scratch/stock-quickpkg
+    chmod +x /scratch/stock-emerge /scratch/stock-quickpkg
+    /scratch/migrate --rollback --yes --engine /scratch/stock-emerge --snapshot-tool /scratch/stock-quickpkg
+    archives=(/var/lib/kitty/migration/kat-before-rollback.*)
+    test "${#archives[@]}" = 1
+    (cd "${archives[0]}" && sha256sum --strict -c SHA256SUMS)
     test "$(portageq best_version / sys-apps/portage)" = "$before"
     test "$(sha256sum /etc/portage/make.conf)" = "$digest"
+    hash -r
+    test ! -e /usr/bin/kat
+    test ! -L /usr/bin/kat
     if command -v kat; then exit 1; fi
     grep -Fx "rolled back" /var/lib/kitty/migration/status
 '

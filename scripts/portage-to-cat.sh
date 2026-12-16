@@ -8,6 +8,7 @@ usage() {
 Usage: portage-to-cat.sh --check|--plan|--apply|--verify|--rollback [options]
   --state-dir DIR      Recovery state (default /var/lib/kitty/migration)
   --engine PATH        Independent emerge executable for rollback
+  --snapshot-tool PATH Independent quickpkg executable for rollback
   --yes                Authorise noninteractive apply or rollback
 
 A trusted Kitty repository must offer sys-apps/portage::kitty.
@@ -20,12 +21,17 @@ action=${1:---plan}
 if [[ $# -gt 0 ]]; then shift; fi
 state=/var/lib/kitty/migration
 engine=
+snapshot=
 yes=no
 while [[ $# -gt 0 ]]; do
     case $1 in
-        --state-dir|--engine)
+        --state-dir|--engine|--snapshot-tool)
             [[ $# -ge 2 && $2 == /* ]] || fail "$1 needs an absolute path"
-            if [[ $1 == --state-dir ]]; then state=$2; else engine=$2; fi
+            case $1 in
+                --state-dir) state=$2 ;;
+                --engine) engine=$2 ;;
+                --snapshot-tool) snapshot=$2 ;;
+            esac
             shift 2
             ;;
         --yes) yes=yes; shift ;;
@@ -44,7 +50,7 @@ confirm() {
 }
 verify() {
     portageq has_version / "$replacement"
-    kat --version | head -n 1 | grep -Fx 'KAT — Kitty Package Manager'
+    kat --version | grep -Fx 'KAT — Kitty Package Manager'
     emerge --version
 }
 
@@ -90,6 +96,17 @@ case "$action" in
         [[ $installed =~ ^sys-apps/portage-[0-9][a-zA-Z0-9_.-]*$ ]] || fail 'Invalid saved package selector'
         (cd "$state" && sha256sum --strict -c SHA256SUMS)
         confirm "Restore $installed from the migration backup." ROLLBACK
+        if [[ $(cat "$state/status") == migrated ]]; then
+            snapshot=${snapshot:-"$(dirname -- "$engine")/quickpkg"}
+            [[ -x $snapshot ]] || fail 'Provide independent quickpkg with --snapshot-tool to archive KAT'
+            umask 077
+            archived=$(mktemp -d "$state/kat-before-rollback.XXXXXX")
+            PKGDIR="$archived" BINPKG_FORMAT=gpkg KITTY_STANDARD=1 "$snapshot" --include-config=n "$replacement"
+            mapfile -t kept < <(find "$archived" -type f -name '*.gpkg.tar')
+            [[ ${#kept[@]} -eq 1 ]] || fail 'Expected one archived KAT GPKG'
+            (cd "$archived" && sha256sum -- "${kept[0]#"$archived/"}" > SHA256SUMS)
+            printf 'Archived installed KAT in %s\n' "$archived"
+        fi
         PKGDIR="$state/packages" KITTY_STANDARD=1 "$engine" "${options[@]}" --getbinpkg=n --usepkgonly "=$installed"
         portageq has_version / "=$installed"
         emerge --version
