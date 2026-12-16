@@ -27,3 +27,5 @@ Use `kitty-source enable change.kat` to register one exact-baseline modification
 An optional `[build]` table accepts `make_jobs` from 1 through 256. Export it with `kitty-source export ... --jobs NUMBER`. A valid override-only document can omit the patch table. The exact prepared baseline still applies, and the override changes only the package's MAKEOPTS. The same table supports compiler (gcc or clang), optimization (0, 1, 2, 3, s or g), and linker (bfd or lld). Other override fields are rejected.
 
 For a future version, use `kitty-source prepare =category/package-VERSION::repo --available --workspace NEW_DIR`, then `kitty-source rebase old.kat --workspace NEW_DIR --output new.kat`. This checks applicability and produces a separate bundle for review before changing the registration or installed package.
+
+Inspect provenance and working changes with `kitty-source status --workspace DIR`. Use `kitty-source test change.kat` to run the declared ebuild test phase against the exact patched baseline before installing.

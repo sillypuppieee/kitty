@@ -23,4 +23,8 @@
 | Registered exact-baseline KAT modifications | Verified in an installed build | Ordinary rebuild retains the modification and blocks an incompatible new version. [SOURCE-003](changes/SOURCE-003.md) |
 | Versioned system, source and .kat comparisons | Tested | Inventory, Git diff, and tweak format fixtures. [DIFF-001](changes/DIFF-001.md) |
 | Archive a modified package and restore a local GPKG | Verified in an installed build | Recovery through emerge preserved the broken build and restored the working package. [RECOVERY-001](changes/RECOVERY-001.md) |
-| Independent recovery of a broken package manager | Partially exercised | Temporary pristine Portage restored a fixture with a deliberately broken KAT command. Replacement of the system package-manager package is open. [RECOVERY-002](changes/RECOVERY-002.md) |
+| Independent recovery of a broken package manager | Partially exercised | Temporary pristine Portage restored a fixture with a deliberately broken KAT command. System package-manager rollback also passed in the migration test. [RECOVERY-002](changes/RECOVERY-002.md) |
+| Recover active modification registrations | Verified in an installed build | The active registration was archived byte-for-byte and deactivated after native replacement. [RECOVERY-003](changes/RECOVERY-003.md) |
+| KAT self-customisation | Verified in an installed build | A parallel KAT package was modified, rebuilt, installed and restored. [SOURCE-008](changes/SOURCE-008.md) |
+| Explicit Kitty Source tests and workspace status | Verified in an installed build | Compiled and passed the ebuild test against the modified source. [SOURCE-009](changes/SOURCE-009.md) |
+| Gentoo-to-KAT migration and rollback | Verified in a disposable Gentoo root | Tracked native upgrade, deliberate command failure and rollback to stock Portage passed. [MIGRATION-001](changes/MIGRATION-001.md) |
