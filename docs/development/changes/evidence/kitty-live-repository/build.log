@@ -1,0 +1,20 @@
+Filesystem       1B-blocks        Used  Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 84829356032 7237828608  93% /home/lillie/Projects/kitty
+Estimated peak for repository extraction and disk creation: 2 GiB.
+{
+  "claimed": "2026-12-16T14:33:01.584604+00:00",
+  "inode": 2826363,
+  "kind": "intermediate",
+  "path": "build/portage/repository-disk-001",
+  "subsystem": "portage",
+  "type": "Kitty build directory"
+}
+e2fsck 1.47.4 (6-Mar-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+KITTY_GENTOO: 121690/131072 files (0.0% non-contiguous), 152194/262144 blocks
+Filesystem       1B-blocks        Used  Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 86001958912 6065225728  94% /home/lillie/Projects/kitty

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Build an offline Gentoo repository companion for the Kitty live image.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+revision=ed2bff5fa42317729f08c98b8b4925611f09e16c
+work=build/portage/repository-disk-001
+output="$PWD/releases/iso/kitty-gentoo-repository-$revision.ext4"
+test ! -e "$output"
+df -B1 .
+printf '%s\n' 'Estimated peak for repository extraction and disk creation: 2 GiB.'
+available=$(df -B1 --output=avail . | tail -1)
+(( available >= 4 * 1024 ** 3 ))
+tools/kitty-clean --claim "$work" --subsystem portage --kind intermediate
+exec 8>build/storage-registry/active.lock
+flock -s 8
+mkdir "$work/tree"
+git -C upstream/gentoo archive "$revision" | tar -xf - -C "$work/tree"
+test "$(cat "$work/tree/profiles/repo_name")" = gentoo
+printf '%s\n' "$revision" > "$work/tree/.kitty-repository-revision"
+truncate -s 1G "$work/repository.ext4"
+mke2fs -q -F -t ext4 -L KITTY_GENTOO -N 131072 -d "$work/tree" "$work/repository.ext4"
+e2fsck -fn "$work/repository.ext4"
+mv -- "$work/repository.ext4" "$output"
+(cd "$(dirname "$output")" && sha256sum "$(basename "$output")" > "$(basename "$output").sha256")
+df -B1 .

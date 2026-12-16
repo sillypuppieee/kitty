@@ -1,0 +1,16 @@
+{
+  "id": "REPO-001",
+  "recorded_at": "2026-12-16",
+  "files": ["scripts/build/kitty-repository-disk", "docs/development/LIVE-REPOSITORY.md"],
+  "configuration_symbols": [],
+  "original": "The ISO shipped the Kitty overlay and expected an externally provisioned Gentoo repository.",
+  "replacement": "Create a checksum-indexed read-only repository companion from a pinned Gentoo Git tree.",
+  "technical_explanation": "Populate ext4 using mke2fs without mounting the image on the host.",
+  "reason": "Give the live ISO an offline way to access the Gentoo package recipes and profiles.",
+  "expected_benefit": "Repository access without extracting the full tree into guest RAM.",
+  "compatibility": "Uses the existing ext4 support in the Kitty kernel. Source distfiles are supplied separately.",
+  "dependencies": ["Git", "e2fsprogs", "Gentoo repository revision ed2bff5fa42317729f08c98b8b4925611f09e16c"],
+  "validation": {"result": "passed", "commands": ["scripts/build/kitty-repository-disk", "sha256sum --strict -c kitty-gentoo-repository-ed2bff5fa42317729f08c98b8b4925611f09e16c.ext4.sha256"], "logs": ["evidence/kitty-live-repository/build.log", "evidence/kitty-live-repository/integrity.log"]},
+  "git_reference": "Project commit containing this record.",
+  "rollback": "Revert the builder commit and use the previous ISO with an existing repository."
+}
