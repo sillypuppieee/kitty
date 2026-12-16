@@ -1,0 +1,160 @@
+From 7b7dc2c90a70b10e2c0f154632efc0f4750b7f7b Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Wed, 16 Dec 2026 14:03:40 +0000
+Subject: [PATCH] Install native Fish, Bash and Zsh KAT completions
+
+---
+ bin/kat-complete     | 73 ++++++++++++++++++++++++++++++++++++++++++++
+ bin/meson.build      |  1 +
+ completions/_kat     |  5 +++
+ completions/kat.bash |  5 +++
+ completions/kat.fish |  3 ++
+ meson.build          |  6 ++++
+ 6 files changed, 93 insertions(+)
+ create mode 100755 bin/kat-complete
+ create mode 100644 completions/_kat
+ create mode 100644 completions/kat.bash
+ create mode 100644 completions/kat.fish
+
+diff --git a/bin/kat-complete b/bin/kat-complete
+new file mode 100755
+index 0000000..56167ec
+--- /dev/null
++++ b/bin/kat-complete
+@@ -0,0 +1,73 @@
++#!/usr/bin/env python3
++# SPDX-License-Identifier: GPL-2.0-only
++"""Return local KAT completion candidates without running the resolver."""
++
++from pathlib import Path
++import re
++import sys
++
++OPTIONS = (
++    "--ask", "--autounmask", "--buildpkg", "--changed-use", "--deep", "--depclean",
++    "--fetchonly", "--getbinpkg", "--info", "--jobs", "--load-average", "--newuse",
++    "--oneshot", "--pretend", "--quiet", "--resume", "--search", "--sync", "--unmerge",
++    "--update", "--usepkg", "--usepkgonly", "--verbose", "--version",
++    "--kitty-package-mode=", "--kitty-progress=",
++)
++MODES = {
++    "--kitty-package-mode=": ("source", "binary", "auto", "ask"),
++    "--kitty-progress=": ("raw", "minimal", "verbose", "dashboard"),
++}
++IDENTIFIER = re.compile(r"[A-Za-z0-9_][A-Za-z0-9+_.-]*")
++
++
++def package_candidates(prefix):
++    import portage
++
++    settings = portage.settings
++    if "::" in prefix:
++        package, _, repo_prefix = prefix.partition("::")
++        return [package + "::" + repo.name for repo in settings.repositories if repo.name.startswith(repo_prefix)]
++    if prefix.startswith("@"):
++        config = Path(settings["PORTAGE_CONFIGROOT"]) / "etc/portage/sets"
++        names = {"world", "system", "selected", "profile"}
++        names.update(path.name for path in config.glob("*") if IDENTIFIER.fullmatch(path.name))
++        return ["@" + name for name in names]
++    if "/" not in prefix:
++        installed = portage.db[settings["EROOT"]]["vartree"].dbapi
++        categories = {category + "/" for category in settings.categories}
++        names = {atom.split("/", 1)[1] for atom in installed.cp_all()}
++        return categories | names
++
++    category, _, package = prefix.partition("/")
++    paths = (Path(repo.location) / category for repo in settings.repositories.repos_with_profiles())
++    candidates = set()
++    for path in paths:
++        for entry in path.glob(package + "*"):
++            if entry.is_dir() and any(entry.glob(entry.name + "-*.ebuild")):
++                candidates.add(category + "/" + entry.name)
++    return candidates
++
++
++def main():
++    prefix = sys.argv[1] if len(sys.argv) == 2 else ""
++    if prefix.startswith("-"):
++        candidates = OPTIONS
++        for flag, values in MODES.items():
++            if prefix.startswith(flag):
++                candidates = [flag + value for value in values]
++                break
++    elif prefix and re.fullmatch(r"[@A-Za-z0-9_][A-Za-z0-9+_.:/-]*", prefix) and all(
++        part not in (".", "..") for part in prefix.split("/")
++    ):
++        try:
++            candidates = package_candidates(prefix)
++        except (KeyError, OSError):
++            return
++    else:
++        return
++    for value in sorted(candidate for candidate in candidates if candidate.startswith(prefix))[:150]:
++        print(value)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/bin/meson.build b/bin/meson.build
+index 12f8f37..f833f87 100644
+--- a/bin/meson.build
++++ b/bin/meson.build
+@@ -5,6 +5,7 @@ py_bins = [
+     'emirrordist',
+     'glsa-check',
+     'gpkg-sign',
++    'kat-complete',
+     'portageq',
+     'quickpkg'
+ ]
+diff --git a/completions/_kat b/completions/_kat
+new file mode 100644
+index 0000000..ab65866
+--- /dev/null
++++ b/completions/_kat
+@@ -0,0 +1,5 @@
++#compdef kat
++# SPDX-License-Identifier: GPL-2.0-only
++local -a choices
++choices=("${(@f)$(kat-complete "$PREFIX")}")
++compadd -- "${choices[@]}"
+diff --git a/completions/kat.bash b/completions/kat.bash
+new file mode 100644
+index 0000000..86b5e18
+--- /dev/null
++++ b/completions/kat.bash
+@@ -0,0 +1,5 @@
++# SPDX-License-Identifier: GPL-2.0-only
++_kitty_kat_completion() {
++    mapfile -t COMPREPLY < <(kat-complete "${COMP_WORDS[COMP_CWORD]}")
++}
++complete -F _kitty_kat_completion kat
+diff --git a/completions/kat.fish b/completions/kat.fish
+new file mode 100644
+index 0000000..95d6139
+--- /dev/null
++++ b/completions/kat.fish
+@@ -0,0 +1,3 @@
++# SPDX-License-Identifier: GPL-2.0-only
++complete -c kat -f -a '(kat-complete (commandline -ct | string collect))'
++complete -c kitty-source -n '__fish_seen_subcommand_from inspect import enable build test rebase combine' -a '(__fish_complete_suffix .kat)'
+diff --git a/meson.build b/meson.build
+index 7ab7a92..e29cd94 100644
+--- a/meson.build
++++ b/meson.build
+@@ -130,6 +130,12 @@ test(
+     timeout : 0
+ )
+ 
++if system_wide
++  install_data('completions/kat.fish', install_dir : datadir / 'fish/vendor_completions.d')
++  install_data('completions/kat.bash', rename : 'kat', install_dir : datadir / 'bash-completion/completions')
++  install_data('completions/_kat', install_dir : datadir / 'zsh/site-functions')
++endif
++
+ if get_option('code-only')
+     subdir_done()
+ endif
+-- 
+2.56.1
+

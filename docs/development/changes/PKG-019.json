@@ -1,0 +1,33 @@
+{
+  "id": "PKG-019",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "kitty/package-manager/source/bin/kat-complete",
+    "kitty/package-manager/source/bin/meson.build",
+    "kitty/package-manager/source/completions/_kat",
+    "kitty/package-manager/source/completions/kat.bash",
+    "kitty/package-manager/source/completions/kat.fish",
+    "kitty/package-manager/source/meson.build",
+    "scripts/testing/portage-stage"
+  ],
+  "configuration_symbols": [],
+  "original": "KAT relied on raw command entry.",
+  "replacement": "Install native Fish, Bash and Zsh completion scripts and complete against local package and repository metadata.",
+  "technical_explanation": "Install native Fish, Bash and Zsh completion scripts and complete against local package and repository metadata.",
+  "reason": "Reduce lookup friction without starting a dependency-resolution transaction.",
+  "expected_benefit": "Reduce lookup friction without starting a dependency-resolution transaction.",
+  "compatibility": "Fish and Bash were exercised. The installed Zsh function was checked for presence.",
+  "dependencies": [
+    "Installed downstream Portage",
+    "Disposable Gentoo stage"
+  ],
+  "validation": {
+    "command": "scripts/testing/portage-stage completions",
+    "result": "The installed helper completed a package, a qualified repository, a package set and native flags. Bash and Fish returned the expected selections.",
+    "raw_evidence": "evidence/kat-completions/transaction.log"
+  },
+  "git_reference": [
+    "7b7dc2c90a70b10e2c0f154632efc0f4750b7f7b"
+  ],
+  "rollback": "Revert the project change and reinstall the previous downstream payload."
+}
