@@ -51,3 +51,16 @@ id_ed25519
 *.jks
 *.keystore
 .netrc
+
+# Local tools, credentials and artwork
+/.agents/
+/.aws/
+/.ssh/
+/.gnupg/
+/.claude/
+/.cursor/
+/.aider*
+/CLAUDE.md
+/megaprompt.txt
+/.mcp.json
+/branding/ascii-cat-logo.jpg
