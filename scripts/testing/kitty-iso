@@ -84,12 +84,16 @@ with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                 if "-tooling-" in image.name or "-v1-stage-" in image.name:
                     checks = (b"kitty-source --help >/dev/null && kitty-diff --help >/dev/null && "
                               b"kitty-recover --help >/dev/null && kitty-config --help >/dev/null && ")
-                if image.name.endswith(("-v1-stage-002.iso", "-v1-stage-003.iso")):
+                if image.name.endswith(("-v1-stage-002.iso", "-v1-stage-003.iso", "-v1-stage-004.iso")):
                     checks += (b"test -r /usr/share/kitty/kitty-mascot.txt && "
                                b"/sbin/openrc --version | grep -F '(Kitty)' && ")
-                if image.name.endswith("-v1-stage-003.iso"):
+                if image.name.endswith(("-v1-stage-003.iso", "-v1-stage-004.iso")):
                     checks += (b"test -f /var/lib/kitty/first-boot && "
                                b"test \"$(portageq envvar KITTY_RECOVERY)\" = manual && ")
+                if image.name.endswith("-v1-stage-004.iso"):
+                    checks += (b"portageq has_version / sys-apps/portage::kitty && "
+                               b"test ! -d /var/db/pkg/sys-apps/portage-3.0.83-r1 && "
+                               b"portageq best_version / sys-apps/portage && ")
                 if screen:
                     checks += (b"{ printf '\\033c'; cat /etc/os-release; uname -r; "
                                b"/sbin/openrc --version; kat --version; } >/dev/tty0 && ")

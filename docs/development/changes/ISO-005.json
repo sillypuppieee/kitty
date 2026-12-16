@@ -1,0 +1,29 @@
+{
+  "id": "ISO-005",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "scripts/build/kitty-development-iso",
+    "scripts/testing/kitty-iso"
+  ],
+  "configuration_symbols": [
+    "KITTY_MEDIA_EXPORT",
+    "KITTY_ISO_PACKAGE_PAYLOAD"
+  ],
+  "original": "The live image copied a build payload over the stage package database.",
+  "replacement": "Assemble the verified native r101 package payload and its installed database entry, replacing the original stage Portage files.",
+  "technical_explanation": "Assemble the verified native r101 package payload and its installed database entry, replacing the original stage Portage files.",
+  "reason": "Boot the development ISO with a tracked KAT package",
+  "expected_benefit": "Assemble the verified native r101 package payload and its installed database entry, replacing the original stage Portage files.",
+  "compatibility": "The RAM-based image boots with Kitty 7.3.8, branded OpenRC and the first-boot wizard. Live package fetching requires the source repositories.",
+  "dependencies": [
+    "Installed staged KAT",
+    "Verified development artifacts"
+  ],
+  "validation": {
+    "command": "scripts/testing/kitty-iso releases/iso/kitty-development-amd64-v1-stage-004.iso",
+    "result": "UEFI boot passed, Portage reported sys-apps/portage-3.0.84-r101 from Kitty, and the previous Gentoo Portage database entry was absent. Built image and kernel module checksums passed.",
+    "raw_evidence": "evidence/kitty-iso-v1-owned/serial.log"
+  },
+  "git_reference": "25f66479350c9d86cd1ff57e18f3316b26d2997c",
+  "rollback": "Revert the project commit and use the preserved earlier stage or release."
+}

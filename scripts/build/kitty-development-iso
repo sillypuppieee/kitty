@@ -13,13 +13,14 @@ checks="$PWD/releases/checksums"
 kernel="$PWD/releases/kernel/7.3.8/574ab6169f36684d068e"
 stage="$PWD/build/portage/staging-001"
 payload="$stage/scratch/payload"
+installed_payload=${KITTY_ISO_PACKAGE_PAYLOAD:-}
 openrc="$stage/scratch/openrc-payload/sbin/openrc"
 image="$PWD/releases/iso/kitty-development-amd64.iso"
 if [[ "$variant" != standalone-001 ]]; then
     image="$PWD/releases/iso/kitty-development-amd64-$variant.iso"
 fi
 mkdir -p build/iso
-if [[ "${1:-}" == --boot-only ]]; then
+if [[ "${1:-}" == --boot-only || "${1:-}" == --resume ]]; then
     test -f "$work/.kitty-owner.json"
 else
     tools/kitty-clean --claim "build/iso/$variant" --subsystem iso --kind intermediate
@@ -42,10 +43,19 @@ if [[ "${1:-}" != --boot-only ]]; then
     sed -n '/  7\.3\.8-modules\.tar\.gz$/p' "$kernel/SHA256SUMS" > "$tree/packages/SHA256SUMS"
     (cd "$tree/packages" && sha256sum -c SHA256SUMS)
 
-    # Preserve ownership and permissions from the signed stage, and layer only
-    # the tested build payload and live-boot configuration over it.
-    cp -a "$payload/." "$overlay/"
-    test -x "$overlay/usr/bin/kat"
+    stage_excludes=()
+    if [[ -n "$installed_payload" ]]; then
+        (cd "$installed_payload" && sha256sum -c SHA256SUMS)
+        tar -xzf "$installed_payload/kat-installed.tar.gz" --no-same-owner -C "$overlay"
+        stage_excludes=(--exclude-from="$installed_payload/exclude-from-stage3")
+        mkdir -p "$overlay/var/db/repos/kitty" "$overlay/etc/portage/repos.conf"
+        cp -a repositories/official/. "$overlay/var/db/repos/kitty/"
+        printf '[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n' \
+            > "$overlay/etc/portage/repos.conf/kitty.conf"
+    else
+        cp -a "$payload/." "$overlay/"
+    fi
+    test -x "$overlay/usr/bin/kat" || test -L "$overlay/usr/bin/kat"
     install -m 0755 kitty/source/kitty-source kitty/diff/kitty-diff \
         kitty/recovery/kitty-recover kitty/config/kitty-config "$overlay/usr/bin/"
     mkdir -p "$overlay/usr/share/doc/kitty"
@@ -87,7 +97,8 @@ echo 'KITTY_LIVE_READY'
 exec /bin/bash --noprofile --norc -i
 INIT
     chmod 755 "$overlay/init"
-    bsdtar --format=newc -cf - "@$source_stage" | zstd -T2 -3 -q -o "$tree/boot/stage.cpio.zst"
+    bsdtar --format=newc "${stage_excludes[@]}" -cf - "@$source_stage" |
+        zstd -T2 -3 -q -f -o "$tree/boot/stage.cpio.zst"
     (
         cd "$overlay"
         find . -print0 | cpio --null -o -H newc --owner=0:0

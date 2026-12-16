@@ -1,0 +1,5 @@
+Estimated peak for ISO assembly: 2 GiB.
+Filesystem       1B-blocks        Used  Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 83244212224 8822972416  91% /home/lillie/Projects/kitty
+Filesystem       1B-blocks        Used  Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 84757909504 7309275136  93% /home/lillie/Projects/kitty
