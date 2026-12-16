@@ -12,9 +12,12 @@ import re
 import subprocess
 import sys
 
-DEFAULT_PATHS = ("usr/lib/os-release", "etc/portage/make.conf",
-                 "etc/portage/repos.conf", "etc/portage/package.use",
-                 "etc/portage/kitty-modifications")
+DEFAULT_PATHS = (
+    "etc/os-release", "usr/lib/os-release", "etc/portage/make.conf",
+    "etc/portage/repos.conf", "etc/portage/package.use", "etc/portage/package.license",
+    "etc/portage/package.accept_keywords", "etc/portage/package.mask", "etc/portage/package.unmask",
+    "etc/portage/package.env", "etc/portage/kitty-modifications",
+)
 
 
 def file_identity(path):
@@ -40,6 +43,7 @@ def system_manifest(root, identifier):
                 files[str(path.relative_to(root))] = identity
     db = root / "var/db/pkg"
     packages = {}
+    package_settings = {}
     if db.resolve().is_relative_to(root):
         for entry in sorted(db.glob("*/*")):
             repo = entry / "repository"
@@ -48,7 +52,28 @@ def system_manifest(root, identifier):
             if repo.is_file() and not repo.is_symlink():
                 cpv = str(entry.relative_to(db))
                 packages[cpv] = repo.read_text().strip()
-    return {"schema": 1, "baseline": identifier, "packages": packages, "files": files}
+                metadata = {}
+                for key in ("USE", "SLOT", "CFLAGS", "CXXFLAGS", "KITTY_MODIFICATIONS"):
+                    identity = file_identity(entry / key)
+                    if identity:
+                        metadata[key] = identity
+                package_settings[cpv] = metadata
+    kernels = {}
+    for relative in ("lib/modules", "usr/lib/modules"):
+        modules = (root / relative).resolve()
+        if modules.is_relative_to(root):
+            for directory in modules.glob("*"):
+                if directory.is_dir() and not directory.is_symlink() and re.fullmatch(
+                    r"[0-9]+(?:\.[0-9]+)+(?:[A-Za-z0-9+_.-]*)", directory.name
+                ):
+                    kernels[directory.name] = file_identity(directory / "modules.dep")
+    active = {
+        path.removeprefix("etc/portage/kitty-modifications/"): identity
+        for path, identity in files.items()
+        if path.startswith("etc/portage/kitty-modifications/") and path.endswith(".kat")
+    }
+    return {"schema": 1, "baseline": identifier, "packages": packages, "files": files,
+            "package_settings": package_settings, "kernel_releases": kernels, "active_modifications": active}
 
 
 def changes(before, after):
@@ -104,7 +129,9 @@ def main():
                 raise ValueError("Unsupported or unidentified system baseline")
             after = system_manifest(args.root, before["baseline"])
             print(json.dumps({"baseline": before["baseline"], **{
-                key: changes(before[key], after[key]) for key in ("packages", "files")
+                key: changes(before[key], after[key])
+                for key in ("packages", "files", "package_settings", "kernel_releases", "active_modifications")
+                if key in before
             }}, indent=2))
         elif args.command == "source":
             revision = subprocess.check_output(

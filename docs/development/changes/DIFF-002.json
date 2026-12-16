@@ -1,0 +1,26 @@
+{
+  "id": "DIFF-002",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "kitty/diff/kitty-diff",
+    "scripts/testing/kitty-diff"
+  ],
+  "configuration_symbols": [],
+  "original": "System snapshots tracked package identifiers, repositories and selected files.",
+  "replacement": "Report kernel releases, hashed per-package settings and active modification identities as system changes.",
+  "technical_explanation": "Report kernel releases, hashed per-package settings and active modification identities as system changes.",
+  "reason": "Compare installed kernel and package configuration metadata",
+  "expected_benefit": "Report kernel releases, hashed per-package settings and active modification identities as system changes.",
+  "compatibility": "The original schema remains readable. Report values remain hashed for configuration and build metadata.",
+  "dependencies": [
+    "Installed staged KAT",
+    "Verified development artifacts"
+  ],
+  "validation": {
+    "command": "scripts/testing/kitty-diff",
+    "result": "The fixture detected an added kernel, a changed USE setting and a deactivated tweak. The comparison output kept the configuration value private.",
+    "raw_evidence": "evidence/kitty-diff-v1/comparison.log"
+  },
+  "git_reference": "25f66479350c9d86cd1ff57e18f3316b26d2997c",
+  "rollback": "Revert the project commit and use the preserved earlier stage or release."
+}

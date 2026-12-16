@@ -7,12 +7,18 @@ scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 root="$scratch/root"
 mkdir -p "$root"/{etc/portage,var/db/pkg/app-test/one-1}
+mkdir -p "$root"/{usr/lib/modules/7.3.8,etc/portage/kitty-modifications/app-test}
 printf 'SECRET_OLD_VALUE\n' > "$root/etc/portage/make.conf"
 printf 'fixture\n' > "$root/var/db/pkg/app-test/one-1/repository"
+printf '%s\n' alpha > "$root/var/db/pkg/app-test/one-1/USE"
+printf '%s\n' registered > "$root/etc/portage/kitty-modifications/app-test/one.kat"
 "$tool" snapshot --root "$root" --id fixture-v1 --output "$scratch/baseline.json"
 printf 'SECRET_NEW_VALUE\n' > "$root/etc/portage/make.conf"
 mkdir -p "$root/var/db/pkg/app-test/two-2"
 printf 'fixture\n' > "$root/var/db/pkg/app-test/two-2/repository"
+printf '%s\n' beta > "$root/var/db/pkg/app-test/one-1/USE"
+mkdir -p "$root/usr/lib/modules/7.3.9"
+mv "$root/etc/portage/kitty-modifications/app-test/one.kat"{,.disabled}
 "$tool" system --root "$root" --baseline "$scratch/baseline.json" > "$scratch/report.json"
 cat "$scratch/report.json"
 python3 - "$scratch/report.json" <<'PY'
@@ -25,6 +31,9 @@ report = json.loads(raw)
 assert report["baseline"] == "fixture-v1"
 assert report["packages"]["added"] == ["app-test/two-2"]
 assert report["files"]["changed"] == ["etc/portage/make.conf"]
+assert report["package_settings"]["changed"] == ["app-test/one-1"]
+assert report["kernel_releases"]["added"] == ["7.3.9"]
+assert report["active_modifications"]["removed"] == ["app-test/one.kat"]
 PY
 git init -q "$scratch/source"
 printf 'base\n' > "$scratch/source/example.txt"

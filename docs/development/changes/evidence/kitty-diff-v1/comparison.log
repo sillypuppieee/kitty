@@ -1,0 +1,89 @@
+++ dirname scripts/testing/kitty-diff
++ cd scripts/testing/../..
++ tool=/home/lillie/Projects/kitty/kitty/diff/kitty-diff
++ source_tool=/home/lillie/Projects/kitty/kitty/source/kitty-source
+++ mktemp -d
++ scratch=/tmp/tmp.bWgRwl2LlJ
++ trap 'rm -rf -- "$scratch"' EXIT
++ root=/tmp/tmp.bWgRwl2LlJ/root
++ mkdir -p /tmp/tmp.bWgRwl2LlJ/root/etc/portage /tmp/tmp.bWgRwl2LlJ/root/var/db/pkg/app-test/one-1
++ mkdir -p /tmp/tmp.bWgRwl2LlJ/root/usr/lib/modules/7.3.8 /tmp/tmp.bWgRwl2LlJ/root/etc/portage/kitty-modifications/app-test
++ printf 'SECRET_OLD_VALUE\n'
++ printf 'fixture\n'
++ printf '%s\n' alpha
++ printf '%s\n' registered
++ /home/lillie/Projects/kitty/kitty/diff/kitty-diff snapshot --root /tmp/tmp.bWgRwl2LlJ/root --id fixture-v1 --output /tmp/tmp.bWgRwl2LlJ/baseline.json
++ printf 'SECRET_NEW_VALUE\n'
++ mkdir -p /tmp/tmp.bWgRwl2LlJ/root/var/db/pkg/app-test/two-2
++ printf 'fixture\n'
++ printf '%s\n' beta
++ mkdir -p /tmp/tmp.bWgRwl2LlJ/root/usr/lib/modules/7.3.9
++ mv /tmp/tmp.bWgRwl2LlJ/root/etc/portage/kitty-modifications/app-test/one.kat /tmp/tmp.bWgRwl2LlJ/root/etc/portage/kitty-modifications/app-test/one.kat.disabled
++ /home/lillie/Projects/kitty/kitty/diff/kitty-diff system --root /tmp/tmp.bWgRwl2LlJ/root --baseline /tmp/tmp.bWgRwl2LlJ/baseline.json
++ cat /tmp/tmp.bWgRwl2LlJ/report.json
+{
+  "baseline": "fixture-v1",
+  "packages": {
+    "added": [
+      "app-test/two-2"
+    ],
+    "removed": [],
+    "changed": []
+  },
+  "files": {
+    "added": [
+      "etc/portage/kitty-modifications/app-test/one.kat.disabled"
+    ],
+    "removed": [
+      "etc/portage/kitty-modifications/app-test/one.kat"
+    ],
+    "changed": [
+      "etc/portage/make.conf"
+    ]
+  },
+  "package_settings": {
+    "added": [
+      "app-test/two-2"
+    ],
+    "removed": [],
+    "changed": [
+      "app-test/one-1"
+    ]
+  },
+  "kernel_releases": {
+    "added": [
+      "7.3.9"
+    ],
+    "removed": [],
+    "changed": []
+  },
+  "active_modifications": {
+    "added": [],
+    "removed": [
+      "app-test/one.kat"
+    ],
+    "changed": []
+  }
+}
++ python3 - /tmp/tmp.bWgRwl2LlJ/report.json
++ git init -q /tmp/tmp.bWgRwl2LlJ/source
++ printf 'base\n'
++ git -C /tmp/tmp.bWgRwl2LlJ/source add .
++ git -C /tmp/tmp.bWgRwl2LlJ/source -c user.name=Fixture -c user.email=fixture@kitty.invalid commit -qm Baseline
++ printf 'first\n'
++ /home/lillie/Projects/kitty/kitty/diff/kitty-diff source --workspace /tmp/tmp.bWgRwl2LlJ/source --baseline HEAD --summary
+ example.txt | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
++ /home/lillie/Projects/kitty/kitty/source/kitty-source export app-test/fixture --version 1 --repository fixture --workspace /tmp/tmp.bWgRwl2LlJ/source --output /tmp/tmp.bWgRwl2LlJ/first.kat
+/tmp/tmp.bWgRwl2LlJ/first.kat
++ printf 'second\n'
++ /home/lillie/Projects/kitty/kitty/source/kitty-source export app-test/fixture --version 1 --repository fixture --workspace /tmp/tmp.bWgRwl2LlJ/source --output /tmp/tmp.bWgRwl2LlJ/second.kat
+/tmp/tmp.bWgRwl2LlJ/second.kat
++ /home/lillie/Projects/kitty/kitty/diff/kitty-diff tweaks /tmp/tmp.bWgRwl2LlJ/first.kat /tmp/tmp.bWgRwl2LlJ/second.kat --summary
++ cat /tmp/tmp.bWgRwl2LlJ/tweaks.json
+{
+  "metadata_changed": false,
+  "patch_changed": true
+}
++ python3 - /tmp/tmp.bWgRwl2LlJ/tweaks.json
++ rm -rf -- /tmp/tmp.bWgRwl2LlJ
