@@ -68,6 +68,7 @@ src_install() {
     doins "$T/marker" "$S/fixture.txt"
     doins "$T/jobs.txt" "$T/toolchain.txt"
     if [[ -f "$S/addon.txt" ]]; then doins "$S/addon.txt"; fi
+    if [[ -f "$S/version.txt" ]]; then doins "$S/version.txt"; fi
     dobin kitty-source-check
 }
 EBUILD
@@ -245,6 +246,30 @@ PYTHON
     test "$(kitty-source-check)" = "patched fixture"
     if [[ "${1:-}" == restore || "${1:-}" == stock-restore ]]; then
         /scratch/kitty-recover inspect "$workspace/backup"
+        if [[ "${1:-}" == restore ]]; then
+            cp -a "$workspace/backup" "$workspace/tampered-backup"
+            python - "$workspace/tampered-backup/kitty-source-bundle.json" <<'PYTHON'
+import json
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+receipt = json.loads(path.read_text())
+receipt["sha256"] = "0" * 64
+path.write_text(json.dumps(receipt))
+PYTHON
+            if /scratch/kitty-recover restore "$workspace/tampered-backup" \
+                --archive-dir "$workspace/unexpected" --yes; then exit 1; fi
+            test ! -e "$workspace/unexpected"
+            touch "$workspace/unwritable"
+            if /scratch/kitty-recover restore "$workspace/backup" \
+                --archive-dir "$workspace/unwritable" --yes; then exit 1; fi
+            if /scratch/kitty-recover restore "$workspace/backup" \
+                --archive-dir "$workspace/failed-replacement" --engine /bin/false --yes; then exit 1; fi
+            failure=("$workspace/failed-replacement/"*)
+            grep -F '"status": "failed"' "${failure[0]}/metadata.json"
+            /scratch/kitty-recover inspect "${failure[0]}/binaries"
+            test "$(kitty-source-check)" = "patched fixture"
+        fi
         if [[ "${1:-}" == stock-restore ]]; then
             mkdir "$workspace/disabled-kat"
             printf '#!/bin/sh\nexit 91\n' > "$workspace/disabled-kat/kat"
@@ -344,7 +369,25 @@ EBUILD
         /scratch/kitty-source prepare "=$atom-2::$repository" --available --workspace "$workspace/new-version"
         /scratch/kitty-source rebase "$workspace/fixture.kat" --workspace "$workspace/new-version" --output "$workspace/rebased.kat"
         /scratch/kitty-source import "$workspace/rebased.kat" --workspace "$workspace/new-version" --dry-run
+        /scratch/kitty-source test "$workspace/rebased.kat" --available
+        /scratch/kitty-source build "$workspace/rebased.kat" --available --output-dir "$workspace/update-bundle"
+        portageq has_version / "=$atom-1"
         test "$(kitty-source-check)" = "patched fixture"
+        /scratch/kitty-source apply "$workspace/update-bundle" --backup-dir "$workspace/pre-update" --yes
+        portageq has_version / "=$atom-2"
+        grep -Fx "new version file" "/usr/share/$name/version.txt"
+        test "$(kitty-source-check)" = "patched fixture"
+        if [[ "${2:-}" == update-recover ]]; then
+            /scratch/kitty-recover restore "$workspace/pre-update" --archive-dir "$workspace/update-recovery" \
+                --installed-selector "=$atom-2::$repository" --yes
+            recovered=("$workspace/update-recovery/"*)
+            /scratch/kitty-recover inspect "${recovered[0]}/binaries" | grep -F "=$atom-2::$repository"
+            /scratch/kitty-source enable "$workspace/fixture.kat"
+        else
+            /scratch/kitty-source restore "$workspace/pre-update" --yes
+        fi
+        portageq has_version / "=$atom-1"
+        test ! -e "/usr/share/$name/version.txt"
         /scratch/kitty-source disable "$atom"
         mv "/etc/portage/kitty-modifications/$atom.kat.disabled" "$workspace/disabled.kat"
         /scratch/kitty-source prepare "$name" --workspace "$workspace/override-source"

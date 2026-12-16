@@ -1,0 +1,28 @@
+{
+  "id": "SOURCE-013",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "kitty/source/kitty-source",
+    "kitty/recovery/kitty-recover",
+    "kitty/package-manager/tests/staged-transaction.sh"
+  ],
+  "configuration_symbols": [
+    "KITTY_STANDARD"
+  ],
+  "original": "Kitty Source rebased onto available source but built only the installed version. Backup selection assumed matching versions.",
+  "replacement": "Build and test the exact available release, snapshot the installed slot before activation, and support a distinct installed selector during recovery.",
+  "technical_explanation": "Build and test the exact available release, snapshot the installed slot before activation, and support a distinct installed selector during recovery.",
+  "reason": "Support a complete update and rollback workflow for modified packages.",
+  "expected_benefit": "Build and test the exact available release, snapshot the installed slot before activation, and support a distinct installed selector during recovery.",
+  "compatibility": "The newer package must pass native Portage dependency and binary integrity checks before activation.",
+  "dependencies": [
+    "Kitty workspace and previously verified stage"
+  ],
+  "validation": {
+    "command": "scripts/testing/portage-stage transaction registry update-recover",
+    "result": "The candidate was tested and packaged while the working version stayed installed. Native activation installed version 2, then recovery archived it and restored version 1.",
+    "raw_evidence": "evidence/kat-update-recover/transaction.log"
+  },
+  "git_reference": "Project commit containing this record.",
+  "rollback": "Revert the project commit or use the preserved previous package and source."
+}

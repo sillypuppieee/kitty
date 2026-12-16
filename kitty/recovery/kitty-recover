@@ -78,9 +78,13 @@ def active_modifications(path):
     return (*standalone, *sorted(series.glob("[0-9][0-9][0-9][0-9].kat")))
 
 
-def recover(replacement, archive_parent, engine, snapshot, yes, source, modification):
+def recover(replacement, archive_parent, engine, snapshot, yes, source, modification, installed=None):
     directory, data, package = bundle(replacement)
     atom = SELECTOR.fullmatch(data["selector"])["atom"]
+    installed = installed or data["selector"]
+    selected = SELECTOR.fullmatch(installed)
+    if selected is None or selected["atom"] != atom:
+        raise ValueError("Installed and replacement selectors must identify the same package atom")
     config_root = Path(os.environ.get("PORTAGE_CONFIGROOT", "/") or "/")
     active = config_root / "etc/portage/kitty-modifications" / (atom + ".kat")
     if not yes:
@@ -105,12 +109,12 @@ def recover(replacement, archive_parent, engine, snapshot, yes, source, modifica
     report(archive / "metadata.json", metadata)
     try:
         env = dict(os.environ, PKGDIR=str(binaries), BINPKG_FORMAT="gpkg", KITTY_STANDARD="1")
-        run([snapshot_tool, "--include-config=n", data["selector"]], env, logger)
+        run([snapshot_tool, "--include-config=n", installed], env, logger)
         saved = list(binaries.rglob("*.gpkg.tar"))
         if len(saved) != 1:
             raise ValueError("The installed package could not be archived as one GPKG")
         report(binaries / "kitty-source-bundle.json", {
-            "selector": data["selector"], "file": str(saved[0].relative_to(binaries)),
+            "selector": installed, "file": str(saved[0].relative_to(binaries)),
             "sha256": sha(saved[0]),
         })
         bundle(binaries)
@@ -176,6 +180,7 @@ def main():
     restore.add_argument("--snapshot-tool", default="quickpkg")
     restore.add_argument("--source", type=Path)
     restore.add_argument("--modification", type=Path)
+    restore.add_argument("--installed-selector", help="exact installed version and repository if different from the replacement")
     restore.add_argument("--yes", action="store_true")
     args = parser.parse_args()
     try:
@@ -183,7 +188,8 @@ def main():
             _, data, _ = bundle(args.bundle)
             print(json.dumps(data, indent=2))
         else:
-            recover(args.bundle, args.archive_dir, args.engine, args.snapshot_tool, args.yes, args.source, args.modification)
+            recover(args.bundle, args.archive_dir, args.engine, args.snapshot_tool, args.yes,
+                    args.source, args.modification, args.installed_selector)
     except (KeyError, TypeError, ValueError, OSError, subprocess.CalledProcessError) as error:
         print(f"kitty-recover: {error}", file=sys.stderr)
         return 1

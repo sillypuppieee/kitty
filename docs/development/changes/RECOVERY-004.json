@@ -1,0 +1,25 @@
+{
+  "id": "RECOVERY-004",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "kitty/package-manager/tests/staged-transaction.sh"
+  ],
+  "configuration_symbols": [],
+  "original": "The recovery suite exercised successful replacement and registered-tweak preservation.",
+  "replacement": "Test a tampered package receipt, an unavailable archive destination and a failed replacement command before the ordinary restore.",
+  "technical_explanation": "Test a tampered package receipt, an unavailable archive destination and a failed replacement command before the ordinary restore.",
+  "reason": "Exercise safe failures during package recovery",
+  "expected_benefit": "Test a tampered package receipt, an unavailable archive destination and a failed replacement command before the ordinary restore.",
+  "compatibility": "The tests use a disposable Gentoo stage.",
+  "dependencies": [
+    "Installed staged KAT",
+    "Verified development artifacts"
+  ],
+  "validation": {
+    "command": "scripts/testing/portage-stage transaction restore",
+    "result": "All three failures returned nonzero. The working payload survived, failed replacement retained an inspectable archive, and the subsequent restore passed.",
+    "raw_evidence": "evidence/kitty-recovery-failures/transaction.log"
+  },
+  "git_reference": "25f66479350c9d86cd1ff57e18f3316b26d2997c",
+  "rollback": "Revert the project commit and use the preserved earlier stage or release."
+}

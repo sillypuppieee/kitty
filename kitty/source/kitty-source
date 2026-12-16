@@ -153,17 +153,35 @@ def activate(directory, backup, yes):
     if not yes and not sys.stdin.isatty():
         raise ValueError("Use a terminal for confirmation or explicitly pass --yes")
     if backup is not None:
+        import portage
+        from portage.gpkg import gpkg
+
+        try:
+            atom = portage.dep.Atom(selector, allow_repo=True)
+            metadata = gpkg(portage.settings, gpkg_file=str(package)).get_metadata("SLOT")
+        except portage.exception.PortageException as error:
+            raise ValueError(f"Unable to read package identity for backup: {error}") from error
+        slot = metadata.decode().strip().split("/", 1)[0] if metadata else ""
+        if atom.operator != "=" or not IDENTIFIER.fullmatch(slot):
+            raise ValueError("The replacement package needs an exact versioned atom and slot")
+        installed = portage.db[portage.settings["EROOT"]]["vartree"].dbapi
+        matches = installed.match(f"{atom.cp}:{slot}")
+        if len(matches) != 1:
+            raise ValueError(f"Expected one installed package in replacement slot {atom.cp}:{slot}")
+        current = matches[0]
+        repository, = installed.aux_get(current, ["repository"])
+        previous = f"={current}::{repository}"
         backup = backup.absolute()
         backup.mkdir(parents=True)
         env = dict(os.environ, PKGDIR=str(backup), BINPKG_FORMAT="gpkg")
-        subprocess.run(["quickpkg", "--include-config=n", selector], env=env, check=True)
-        record_bundle(backup, selector)
+        subprocess.run(["quickpkg", "--include-config=n", previous], env=env, check=True)
+        record_bundle(backup, previous)
 
     command = ["kat", "--ignore-default-opts", "--package-moves=n", "--getbinpkg=n",
                "--usepkgonly", "--oneshot"]
     if not yes:
         command.append("--ask")
-    subprocess.run([*command, selector], env=dict(os.environ, PKGDIR=str(directory)), check=True)
+    subprocess.run([*command, selector], env=dict(os.environ, PKGDIR=str(directory), KITTY_STANDARD="1"), check=True)
 
 
 def installed_cpv(package, installed):
@@ -259,7 +277,7 @@ def prepare(atom, workspace, modification=None, available=False, test_only=False
         if test_only:
             env["FEATURES"] = (env.get("FEATURES", "") + " test").strip()
         flags = modification.get("build", {}).get("use", []) if modification else []
-        if flags:
+        if flags or (available and modification):
             preflight_use(env, portage.settings, source, cpv, repository, flags)
         subprocess.run(["ebuild", ebuild, "unpack", "prepare"], env=env, stdout=sys.stderr, check=True)
         package_dir = Path(directory) / "portage" / str(cpv)
@@ -426,8 +444,10 @@ def main():
     build = subcommands.add_parser("build")
     build.add_argument("file", type=Path)
     build.add_argument("--output-dir", required=True, type=Path)
+    build.add_argument("--available", action="store_true", help="build the exact visible version in the modification")
     test = subcommands.add_parser("test")
     test.add_argument("file", type=Path)
+    test.add_argument("--available", action="store_true", help="test the exact visible version in the modification")
     for name in ("apply", "restore"):
         activation = subcommands.add_parser(name)
         activation.add_argument("bundle", type=Path)
@@ -515,16 +535,18 @@ def main():
         if args.action in ("apply", "restore"):
             activate(args.bundle, getattr(args, "backup_dir", None), args.yes)
             return 0
-        if args.action == "build":
+        if args.action in ("build", "test"):
             modification, contents = read_document(args.file)
-            prepare(modification["package"]["atom"], args.output_dir, modification,
-                    modification_hash=hashlib.sha256(contents).hexdigest())
-            return 0
-        if args.action == "test":
-            modification = load(args.file)
-            with tempfile.TemporaryDirectory(prefix="kitty-source-test-") as directory:
-                prepare(modification["package"]["atom"], Path(directory) / "test",
-                        modification, test_only=True)
+            package = modification["package"]
+            request = (f"={package['atom']}-{package['version']}::{package['repository']}"
+                       if args.available else package["atom"])
+            if args.action == "build":
+                prepare(request, args.output_dir, modification, available=args.available,
+                        modification_hash=hashlib.sha256(contents).hexdigest())
+            else:
+                with tempfile.TemporaryDirectory(prefix="kitty-source-test-") as directory:
+                    prepare(request, Path(directory) / "test", modification,
+                            available=args.available, test_only=True)
             return 0
         if args.action == "prepare":
             prepare(args.package, args.workspace, available=args.available)
