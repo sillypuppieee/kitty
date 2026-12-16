@@ -1,0 +1,29 @@
+{
+  "id": "RECOVERY-003",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "kitty/recovery/kitty-recover",
+    "kitty/package-manager/tests/staged-self-customisation.sh"
+  ],
+  "configuration_symbols": [
+    "PORTAGE_CONFIGROOT"
+  ],
+  "original": "Recovery relied on manual registry deactivation and decoded transcript bytes.",
+  "replacement": "Save active registration and deactivate it after native replacement. Capture transcript bytes.",
+  "technical_explanation": "Parse the exact selector without importing Portage and verify the existing registration before creating its inactive copy.",
+  "reason": "Prevent broken source changes from reappearing after recovery.",
+  "expected_benefit": "A recovered package has an archived tweak and a working unmodified install.",
+  "compatibility": "Existing receipts with an exact CPV and repository remain accepted.",
+  "dependencies": [
+    "Kitty Source registry",
+    "GPKG",
+    "independent or native package engine"
+  ],
+  "validation": {
+    "command": "scripts/testing/portage-stage self-customisation",
+    "result": "passed",
+    "log": "evidence/kitty-recover-registry/transaction.log"
+  },
+  "git_reference": "changes-branch commit containing this record",
+  "rollback": "Revert this commit and review any archived registration before re-enabling it."
+}
