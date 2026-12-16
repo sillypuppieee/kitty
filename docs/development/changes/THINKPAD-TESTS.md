@@ -31,3 +31,18 @@ The 7.3.8 ThinkPad variant compiled 164 module files. Its six release archives p
 - [Final packaged raw serial transcript](evidence/thinkpad-7.3.8-packaged-serial.log)
 - [Final package verification](evidence/thinkpad-7.3.8-package-integrity.log)
 - [Release provenance](../../../kernel/manifests/release-7.3.8-thinkpad.json)
+
+## Physical acceptance evidence
+
+Use the packaged 7.3.8 variant on the ThinkPad E14 Gen 3 AMD. Record the package manifest and `uname -r` with each run so the hardware observations can be tied to the tested kernel.
+
+| Area | Evidence for acceptance |
+| --- | --- |
+| Wi-Fi and Bluetooth | Associate with an access point and transfer data. Pair a Bluetooth peripheral and confirm it responds. Record the bound drivers and any firmware errors. |
+| Suspend and brightness | Complete a suspend and resume cycle, recover networking and input, and verify that the brightness controls change the display. |
+| AMD graphics, Vulkan and gaming | Record the renderer reported by `vulkaninfo --summary`. Launch and play a Steam or Proton title and record the title, runtime version, and observed result. |
+| HDMI audio and controllers | Play audio through an attached HDMI sink. Confirm input from an attached game controller and record the device class and driver. |
+| DSLR and USB storage | Transfer a photo from the DSLR and verify a file read from an attached USB drive. |
+| Memory pressure | Record `/proc/pressure/memory`, active swap, and the zram or zswap configuration before and during a representative workload. |
+
+Capture raw terminal output for the command-line observations. Hardware tests requiring interaction can include screenshots of the actual result. Record unavailable equipment or workloads as pending.
