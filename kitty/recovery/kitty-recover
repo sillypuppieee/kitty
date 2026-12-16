@@ -70,6 +70,14 @@ def run(argv, env, log):
             raise subprocess.CalledProcessError(child.returncode, argv)
 
 
+def active_modifications(path):
+    standalone = (path,) if path.exists() or path.is_symlink() else ()
+    series = path.with_suffix(".kat.d")
+    if series.is_symlink() or (series.exists() and not series.is_dir()):
+        raise ValueError(f"Unsafe active modification directory: {series}")
+    return (*standalone, *sorted(series.glob("[0-9][0-9][0-9][0-9].kat")))
+
+
 def recover(replacement, archive_parent, engine, snapshot, yes, source, modification):
     directory, data, package = bundle(replacement)
     atom = SELECTOR.fullmatch(data["selector"])["atom"]
@@ -113,15 +121,17 @@ def recover(replacement, archive_parent, engine, snapshot, yes, source, modifica
         if modification:
             shutil.copyfile(modification, archive / "modification.kat")
             metadata["preserved"].append("supplied modification")
-        try:
-            active_stat = active.lstat()
-        except FileNotFoundError:
-            active_stat = None
-        if active_stat is not None:
-            if not stat.S_ISREG(active_stat.st_mode):
-                raise ValueError(f"Active modification is not a regular file: {active}")
-            shutil.copyfile(active, archive / "active-modification.kat", follow_symlinks=False)
-            metadata["preserved"].append("active modification")
+        archived_modifications = {}
+        for registered in active_modifications(active):
+            info = registered.lstat()
+            if not stat.S_ISREG(info.st_mode):
+                raise ValueError(f"Active modification is not a regular file: {registered}")
+            saved_modification = (archive / "active-modification.kat" if registered == active
+                                  else archive / "modifications" / registered.name)
+            saved_modification.parent.mkdir(exist_ok=True)
+            shutil.copyfile(registered, saved_modification, follow_symlinks=False)
+            archived_modifications[registered] = info, saved_modification
+            metadata["preserved"].append(str(saved_modification.relative_to(archive)))
         metadata["status"] = "replacement pending"
         report(archive / "metadata.json", metadata)
         env["PKGDIR"] = str(directory)
@@ -129,16 +139,22 @@ def recover(replacement, archive_parent, engine, snapshot, yes, source, modifica
                    "--package-moves=n", "--usepkgonly", "--oneshot", data["selector"]]
         run(command, env, logger)
         metadata["status"] = "replacement installed"
-        if active_stat is not None:
-            saved_modification = archive / "active-modification.kat"
-            updated = active.lstat()
-            if (not os.path.samestat(active_stat, updated)
-                    or sha(active) != sha(saved_modification)):
-                raise ValueError("Active modification changed during replacement, so it remains registered")
-            disabled = active.with_suffix(f".kat.{archive.name}.disabled")
-            os.link(active, disabled, follow_symlinks=False)
-            active.unlink()
-            metadata["inactive_modification"] = str(disabled)
+        if active_modifications(active) != tuple(archived_modifications):
+            raise ValueError("Active modification inventory changed during replacement")
+        inactive = {}
+        for registered, (info, saved_modification) in archived_modifications.items():
+            if (not os.path.samestat(info, registered.lstat())
+                    or sha(registered) != sha(saved_modification)):
+                raise ValueError(f"Active modification changed during replacement: {registered}")
+            inactive[registered] = registered.with_suffix(f".kat.{archive.name}.disabled")
+        for registered, disabled in inactive.items():
+            os.link(registered, disabled, follow_symlinks=False)
+        for registered in inactive:
+            registered.unlink()
+        if inactive:
+            metadata["inactive_modifications"] = [str(path) for path in inactive.values()]
+        if active in inactive:
+            metadata["inactive_modification"] = str(inactive[active])
         metadata["status"] = "restored"
     except (OSError, ValueError, subprocess.CalledProcessError):
         if metadata["status"] != "replacement installed":

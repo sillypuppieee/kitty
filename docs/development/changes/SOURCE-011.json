@@ -1,0 +1,32 @@
+{
+  "id": "SOURCE-011",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "kitty/package-manager/source/lib/_emerge/kat_modifications.py",
+    "kitty/package-manager/tests/staged-transaction.sh",
+    "kitty/recovery/kitty-recover",
+    "kitty/source/kitty-source",
+    "scripts/testing/kitty-source-format"
+  ],
+  "configuration_symbols": [],
+  "original": "One active modification per package and no native payload metadata.",
+  "replacement": "Apply an ordered series to a private Git index, support combining compatible bundles, and emit exact tweak digests in the package and installed database.",
+  "technical_explanation": "Apply an ordered series to a private Git index, support combining compatible bundles, and emit exact tweak digests in the package and installed database.",
+  "reason": "Keep same-package changes independently manageable and prevent conflicting edits reaching installation.",
+  "expected_benefit": "Keep same-package changes independently manageable and prevent conflicting edits reaching installation.",
+  "compatibility": "Existing unnumbered registrations still apply before any numbered modifications.",
+  "dependencies": [
+    "Installed downstream Portage",
+    "Disposable Gentoo stage"
+  ],
+  "validation": {
+    "command": "scripts/testing/portage-stage transaction series",
+    "result": "Compatible edits installed together, a conflict left the working installation intact, both modifications were archived and disabled during recovery, and GPKG metadata matched installed provenance. The format suite also verified export of a combined tweak.",
+    "raw_evidence": "evidence/kat-provenance/transaction.log"
+  },
+  "git_reference": [
+    "ea3d4499aa04d74d712341dde1115ff896771342",
+    "46d76907b5796370f7f59fc97051c303519bd6ae"
+  ],
+  "rollback": "Revert the project change and reinstall the previous downstream payload."
+}

@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import shlex
 import subprocess
 import sys
@@ -20,22 +21,26 @@ DIGEST = re.compile(r"[a-f0-9]{64}")
 LIMIT = 8 * 1024 * 1024
 
 
-def git(workspace, *args, patch=None):
+def git(workspace, *args, patch=None, env=None):
     return subprocess.run(
         ["git", "-C", str(workspace), *args], input=patch, text=True,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, env=env,
     ).stdout
 
 
 def valid_build(build):
-    if not isinstance(build, dict) or build.keys() - {"make_jobs", "compiler", "optimization", "linker"}:
+    if not isinstance(build, dict) or build.keys() - {"make_jobs", "compiler", "optimization", "linker", "use"}:
         return False
     jobs = build.get("make_jobs", 1)
+    flags = build.get("use", [])
     return (
         type(jobs) is int and 1 <= jobs <= 256
         and build.get("compiler", "gcc") in ("gcc", "clang")
         and build.get("optimization", "2") in ("0", "1", "2", "3", "s", "g")
         and build.get("linker", "bfd") in ("bfd", "lld")
+        and isinstance(flags, list) and len(flags) <= 256
+        and all(isinstance(flag, str) and re.fullmatch(r"-?[A-Za-z0-9][A-Za-z0-9+_@-]*", flag) for flag in flags)
+        and len({flag.lstrip("-") for flag in flags}) == len(flags)
     )
 
 
@@ -63,9 +68,6 @@ def validate(document):
                 raise ValueError(f"{section}.{key} must be a nonempty string")
     cat = document["kat"]
     package = document["package"]
-    if "patch" not in document:
-        return document
-    patch = document["patch"]["unified"]
     if type(cat["format"]) is not int or cat["format"] != 1:
         raise ValueError("Unsupported .kat format version")
     if (not ATOM.fullmatch(package["atom"]) or
@@ -81,6 +83,9 @@ def validate(document):
         for name, value in hashes.items()
     )):
         raise ValueError("Invalid upstream distfile SHA-256 mapping")
+    if "patch" not in document:
+        return document
+    patch = document["patch"]["unified"]
     if not patch.startswith("diff --git ") or not patch.endswith("\n") or "\0" in patch:
         raise ValueError("Expected a Git unified text patch")
     if re.search(r"(?m)^(?:GIT binary patch|Binary files |old mode |new mode |rename |copy |index [0-9a-f.]+ (?:120000|160000)$|(?:new file|deleted file) mode (?!100644$))", patch):
@@ -102,12 +107,17 @@ def validate(document):
     return document
 
 
-def load(path):
+def read_document(path):
     with path.open("rb") as stream:
         encoded = stream.read(LIMIT + 1)
     if len(encoded) > LIMIT:
         raise ValueError(".kat document exceeds 8 MiB")
-    return validate(tomllib.loads(encoded.decode("utf-8")))
+    return validate(tomllib.loads(encoded.decode("utf-8"))), encoded
+
+
+def load(path):
+    document, _ = read_document(path)
+    return document
 
 
 def digest(path):
@@ -115,13 +125,15 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def record_bundle(directory, selector):
+def record_bundle(directory, selector, modification_metadata=None):
     packages = list(directory.rglob("*.gpkg.tar"))
     if len(packages) != 1 or packages[0].is_symlink():
         raise ValueError("Expected one native GPKG")
     package = packages[0]
     receipt = {"selector": selector, "file": str(package.relative_to(directory)),
                "sha256": digest(package)}
+    if modification_metadata is not None:
+        receipt["build_provenance"] = modification_metadata
     (directory / "kitty-source-bundle.json").write_text(json.dumps(receipt, indent=2) + "\n")
 
 
@@ -174,7 +186,36 @@ def installed_cpv(package, installed):
     return next(iter(matches))
 
 
-def prepare(atom, workspace, modification=None, available=False, test_only=False):
+def preflight_use(env, settings, source, cpv, repository, flags):
+    from _emerge.kat_modifications import _eligible_use
+    import portage
+
+    selected = portage.config(clone=settings)
+    selected.setcpv(cpv, mydb=source)
+    if _eligible_use(flags, selected["IUSE"], selected.puse) != flags or any(
+        flag[1:] in selected.useforce if flag.startswith("-") else flag in selected.usemask
+        for flag in flags
+    ):
+        raise ValueError("Requested USE flags conflict with package or administrator policy")
+    selector = f"={cpv}::{repository}"
+    env["KITTY_SOURCE_BUILD_USE"] = json.dumps([selector, flags])
+    with tempfile.TemporaryFile(mode="w+b") as journal:
+        descriptor = journal.fileno()
+        subprocess.run(
+            ["kat", "--ignore-default-opts", "--pretend", "--onlydeps", "--with-bdeps=y", selector],
+            env=dict(env, KITTY_EVENT_FD=str(descriptor)), pass_fds=(descriptor,), check=True,
+        )
+        journal.seek(0)
+        plan = next((event["jobs"] for event in map(json.loads, journal)
+                     if event["event"] == "install_plan"), None)
+    if plan is None:
+        raise ValueError("KAT did not return a dependency plan for the scoped USE flags")
+    missing = [job["package"] for job in plan if job["operation"] == "merge"]
+    if missing:
+        raise ValueError("Install the resolved build dependencies before continuing: " + ", ".join(missing))
+
+
+def prepare(atom, workspace, modification=None, available=False, test_only=False, modification_hash=None):
     """Re-run the current repository ebuild's preparation phases for an installed package."""
     import portage
 
@@ -214,6 +255,12 @@ def prepare(atom, workspace, modification=None, available=False, test_only=False
     workspace.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".kitty-prepare-", dir=workspace.parent) as directory:
         env = dict(os.environ, PORTAGE_TMPDIR=directory, KITTY_STANDARD="1")
+        env.pop("KITTY_SOURCE_BUILD_USE", None)
+        if test_only:
+            env["FEATURES"] = (env.get("FEATURES", "") + " test").strip()
+        flags = modification.get("build", {}).get("use", []) if modification else []
+        if flags:
+            preflight_use(env, portage.settings, source, cpv, repository, flags)
         subprocess.run(["ebuild", ebuild, "unpack", "prepare"], env=env, stdout=sys.stderr, check=True)
         package_dir = Path(directory) / "portage" / str(cpv)
         work = package_dir / "work"
@@ -242,12 +289,11 @@ def prepare(atom, workspace, modification=None, available=False, test_only=False
                 patch = modification["patch"]["unified"]
                 git(work, "apply", "--check", "--index", "-", patch=patch)
                 git(work, "apply", "--index", "-", patch=patch)
-            from _emerge.kat_modifications import build_environment
+            from _emerge.kat_modifications import build_environment, record_build_metadata
             env.update(build_environment(modification.get("build", {}), portage.settings))
             # Keep Git metadata outside the ebuild work tree during packaging.
             (work / ".git").rename(Path(directory) / "source-git")
             if test_only:
-                env["FEATURES"] = (env.get("FEATURES", "") + " test").strip()
                 subprocess.run(["ebuild", ebuild, "compile", "test"], env=env, check=True)
                 if not (package_dir / ".tested").is_file():
                     raise ValueError("Portage skipped the test phase")
@@ -255,9 +301,12 @@ def prepare(atom, workspace, modification=None, available=False, test_only=False
                 return
             workspace.mkdir()
             env.update(PKGDIR=str(workspace), BINPKG_FORMAT="gpkg")
-            subprocess.run(["ebuild", ebuild, "compile", "test", "install", "package"],
+            subprocess.run(["ebuild", ebuild, "compile", "test", "install"],
                            env=env, check=True)
-            record_bundle(workspace, f"={cpv}::{repository}")
+            provenance = record_build_metadata(package_dir / "build-info",
+                                               [(modification, modification_hash)])
+            subprocess.run(["ebuild", ebuild, "package"], env=env, check=True)
+            record_bundle(workspace, f"={cpv}::{repository}", provenance)
             print(workspace)
             return
         (work / ".git/kitty-source.json").write_text(json.dumps(metadata, indent=2) + "\n")
@@ -309,6 +358,56 @@ def write_document(document, path):
         stream.write(text)
     print(path)
 
+
+def combine(paths, workspace, output, name):
+    documents = [load(path) for path in paths]
+    first = documents[0]["package"]
+    identity = ("atom", "version", "repository", "baseline")
+    if any(tuple(doc["package"][key] for key in identity) != tuple(first[key] for key in identity)
+           for doc in documents[1:]):
+        raise ValueError("Modifications must target the same version, repository and baseline")
+    baseline = git(workspace, "rev-parse", "HEAD^{tree}").strip()
+    if git(workspace, "status", "--porcelain") or baseline != first["baseline"]:
+        raise ValueError("Combine requires a clean workspace at the exact baseline")
+    build, hashes = {}, {}
+    for path, doc in zip(paths, documents):
+        for destination, values in ((build, doc.get("build", {})),
+                                    (hashes, doc["package"].get("source_sha256", {}))):
+            for key, value in values.items():
+                if destination is build and key == "use":
+                    combined = {flag.lstrip("-"): flag for flag in build.get(key, [])}
+                    for flag in value:
+                        target = flag.lstrip("-")
+                        if target in combined and combined[target] != flag:
+                            raise ValueError(f"{path.name} conflicts on USE flag {target}")
+                        combined[target] = flag
+                    build[key] = list(combined.values())
+                    continue
+                if key in destination and destination[key] != value:
+                    raise ValueError(f"{path.name} conflicts on {key}")
+                destination[key] = value
+    with tempfile.TemporaryDirectory(prefix="kitty-combine-") as directory:
+        env = dict(os.environ, GIT_INDEX_FILE=str(Path(directory) / "index"))
+        git(workspace, "read-tree", baseline, env=env)
+        for path, doc in zip(paths, documents):
+            if "patch" in doc:
+                try:
+                    git(workspace, "apply", "--cached", "-", patch=doc["patch"]["unified"], env=env)
+                except subprocess.CalledProcessError as error:
+                    raise ValueError(f"{path.name} conflicts: {error.stderr.strip()}") from error
+        patch = git(workspace, "diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-renames",
+                    baseline, "--", env=env)
+    package = {key: first[key] for key in identity}
+    if hashes:
+        package["source_sha256"] = hashes
+    result = {"kat": {"format": 1, "name": name}, "package": package}
+    if patch:
+        result["patch"] = {"unified": patch}
+    if build:
+        result["build"] = build
+    write_document(result, output)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subcommands = parser.add_subparsers(dest="action", required=True)
@@ -340,19 +439,28 @@ def main():
     for name in ("enable", "disable", "list"):
         command = enable if name == "enable" else subcommands.add_parser(name)
         command.add_argument("--registry", type=Path, default=Path("/etc/portage/kitty-modifications"))
+        if name != "list":
+            command.add_argument("--order", type=int, metavar="1..9999")
         if name == "disable":
             command.add_argument("atom")
     inspect = subcommands.add_parser("inspect")
     inspect.add_argument("file", type=Path)
+    series = subcommands.add_parser("combine")
+    series.add_argument("files", type=Path, nargs="+")
+    series.add_argument("--workspace", type=Path, required=True)
+    series.add_argument("--output", type=Path, required=True)
+    series.add_argument("--name", default="Combined modifications")
     export = subcommands.add_parser("export")
     export.add_argument("atom")
     export.add_argument("--version", required=True)
     export.add_argument("--repository", required=True)
+    export.add_argument("--name")
     export.add_argument("--workspace", required=True, type=Path)
     export.add_argument("--jobs", type=int)
     export.add_argument("--compiler", choices=("gcc", "clang"))
     export.add_argument("--optimization", choices=("0", "1", "2", "3", "s", "g"))
     export.add_argument("--linker", choices=("bfd", "lld"))
+    export.add_argument("--use", action="append", metavar="FLAG")
     export.add_argument("--output", required=True, type=Path)
     apply = subcommands.add_parser("import")
     apply.add_argument("file", type=Path)
@@ -360,26 +468,47 @@ def main():
     apply.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     try:
+        if args.action == "combine":
+            if len(args.files) < 2:
+                raise ValueError("Supply at least two modification files")
+            combine(args.files, args.workspace, args.output, args.name)
+            return 0
         if args.action in ("enable", "disable", "list"):
             if args.action == "list":
                 for path in sorted(args.registry.glob("*/*.kat")):
                     print(path.relative_to(args.registry).with_suffix(""))
+                for path in sorted(args.registry.glob("*/*.kat.d/[0-9][0-9][0-9][0-9].kat")):
+                    category, directory, filename = path.relative_to(args.registry).parts
+                    print(f"{category}/{directory.removesuffix('.kat.d')} order={filename[:-4]} {load(path)['kat']['name']}")
                 return 0
+            if args.order is not None and not 1 <= args.order <= 9999:
+                raise ValueError("Modification order must be between 1 and 9999")
             if args.action == "enable":
-                document = load(args.file)
-                destination = args.registry / (document["package"]["atom"] + ".kat")
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                with destination.open("xb") as stream:
-                    stream.write(args.file.read_bytes())
-                print(destination)
+                document, contents = read_document(args.file)
+                atom = document["package"]["atom"]
             else:
                 if not ATOM.fullmatch(args.atom) or any(
                     part in (".", "..") for part in args.atom.split("/")
                 ):
                     raise ValueError("Invalid package atom")
-                path = args.registry / (args.atom + ".kat")
+                atom = args.atom
+            path = args.registry / (atom + ".kat")
+            if args.order is not None:
+                path = path.with_suffix(".kat.d") / f"{args.order:04}.kat"
+            if args.action == "enable":
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with tempfile.NamedTemporaryFile(dir=path.parent) as stream:
+                    stream.write(contents)
+                    stream.flush()
+                    os.link(stream.name, path)
+                print(path)
+            else:
                 disabled = path.with_suffix(".kat.disabled")
-                os.link(path, disabled, follow_symlinks=False)
+                try:
+                    os.link(path, disabled, follow_symlinks=False)
+                except FileExistsError:
+                    disabled = path.with_suffix(f".kat.{secrets.token_hex(6)}.disabled")
+                    os.link(path, disabled, follow_symlinks=False)
                 path.unlink()
                 print(disabled)
             return 0
@@ -387,8 +516,9 @@ def main():
             activate(args.bundle, getattr(args, "backup_dir", None), args.yes)
             return 0
         if args.action == "build":
-            modification = load(args.file)
-            prepare(modification["package"]["atom"], args.output_dir, modification)
+            modification, contents = read_document(args.file)
+            prepare(modification["package"]["atom"], args.output_dir, modification,
+                    modification_hash=hashlib.sha256(contents).hexdigest())
             return 0
         if args.action == "test":
             modification = load(args.file)
@@ -429,7 +559,7 @@ def main():
             patch = git(args.workspace, "diff", "--no-ext-diff", "--no-textconv", "--no-renames", "HEAD", "--")
             baseline = git(args.workspace, "rev-parse", "HEAD^{tree}").strip()
             document = {
-                "kat": {"format": 1, "name": args.atom},
+                "kat": {"format": 1, "name": args.name or args.atom},
                 "package": {"atom": args.atom, "version": args.version,
                             "repository": args.repository, "baseline": baseline},
             }
@@ -438,6 +568,7 @@ def main():
             build = {key: value for key, value in (
                 ("make_jobs", args.jobs), ("compiler", args.compiler),
                 ("optimization", args.optimization), ("linker", args.linker),
+                ("use", args.use),
             ) if value is not None}
             if build:
                 document["build"] = build

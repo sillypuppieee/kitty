@@ -1,0 +1,34 @@
+{
+  "id": "SOURCE-012",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "kitty/package-manager/source/lib/_emerge/kat_modifications.py",
+    "kitty/package-manager/source/lib/portage/package/ebuild/config.py",
+    "kitty/package-manager/tests/staged-modification-use.sh",
+    "kitty/source/kitty-source",
+    "scripts/testing/portage-stage"
+  ],
+  "configuration_symbols": [
+    "USE",
+    "KITTY_SOURCE_BUILD_USE"
+  ],
+  "original": "Package tweaks supported the compiler, optimisation, linker and compile jobs.",
+  "replacement": "Resolve requested USE flags for the exact source package. For an isolated build, check the dependency plan before running build phases.",
+  "technical_explanation": "Resolve requested USE flags for the exact source package. For an isolated build, check the dependency plan before running build phases.",
+  "reason": "Support dependency-affecting package tweaks through native resolution.",
+  "expected_benefit": "Support dependency-affecting package tweaks through native resolution.",
+  "compatibility": "An opposing administrator decision or ignored flag is reported as a conflict.",
+  "dependencies": [
+    "Installed downstream Portage",
+    "Disposable Gentoo stage"
+  ],
+  "validation": {
+    "command": "scripts/testing/portage-stage modification-use",
+    "result": "The resolver installed the conditional dependency. Direct builds waited for it, rejected opposing policy, and kept make.conf byte-identical.",
+    "raw_evidence": "evidence/kat-final-source/use.log"
+  },
+  "git_reference": [
+    "25f66479350c9d86cd1ff57e18f3316b26d2997c"
+  ],
+  "rollback": "Revert the project change and reinstall the previous downstream payload."
+}

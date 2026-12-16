@@ -50,7 +50,7 @@ src_install() {
     doins "$T/marker" "$S/fixture.txt"
 }
 EBUILD
-if [[ "${1:-}" == source || "${1:-}" == registry || "${1:-}" == restore || "${1:-}" == stock-restore ]]; then
+if [[ "${1:-}" == source || "${1:-}" == registry || "${1:-}" == series || "${1:-}" == restore || "${1:-}" == stock-restore ]]; then
     cat >> "$repo/app-test/$name/$name-1.ebuild" <<'EBUILD'
 
 src_compile() {
@@ -67,6 +67,7 @@ src_install() {
     printf '%s\n' 'Kitty transaction fixture' > "$T/marker"
     doins "$T/marker" "$S/fixture.txt"
     doins "$T/jobs.txt" "$T/toolchain.txt"
+    if [[ -f "$S/addon.txt" ]]; then doins "$S/addon.txt"; fi
     dobin kitty-source-check
 }
 EBUILD
@@ -93,12 +94,20 @@ if [[ "${1:-}" == ambiguity ]]; then
     kat "${options[@]}" --pretend --oneshot "$name"
     exit
 fi
+if [[ "${1:-}" == series ]]; then
+    series_registry="/etc/portage/kitty-modifications/$atom.kat.d"
+    stale=$(mktemp -d /scratch/kitty-series-previous.XXXXXX)
+    for order in 0010 0020 0030; do
+        path="$series_registry/$order.kat"
+        if [[ -f "$path" ]]; then mv -- "$path" "$stale/"; fi
+    done
+fi
 if [[ "${1:-}" == cleanup ]]; then
     emerge "${options[@]}" --unmerge "$atom"
     test ! -e "$marker"
     exit
 fi
-if [[ ( "${1:-}" == source || "${1:-}" == registry || "${1:-}" == restore || "${1:-}" == stock-restore ) && -e "$marker" ]]; then
+if [[ ( "${1:-}" == source || "${1:-}" == registry || "${1:-}" == series || "${1:-}" == restore || "${1:-}" == stock-restore ) && -e "$marker" ]]; then
     emerge "${options[@]}" --unmerge "$atom"
 fi
 test ! -e "$marker"
@@ -188,7 +197,7 @@ KITTY_EVENT_FD=3 "$manager" "${options[@]}" --oneshot "$request"
 grep -Fx 'Kitty transaction fixture' "$marker"
 portageq has_version / "$atom"
 
-if [[ "${1:-}" == source || "${1:-}" == registry || "${1:-}" == restore || "${1:-}" == stock-restore ]]; then
+if [[ "${1:-}" == source || "${1:-}" == registry || "${1:-}" == series || "${1:-}" == restore || "${1:-}" == stock-restore ]]; then
     export PATH="/scratch:$PATH"
     workspace=$(mktemp -d /scratch/kitty-source-test.XXXXXX)
     if [[ "${1:-}" == source ]]; then
@@ -214,6 +223,22 @@ if [[ "${1:-}" == source || "${1:-}" == registry || "${1:-}" == restore || "${1:
         [[ $(kitty-source-check) == "prepared fixture" ]]
     fi
     /scratch/kitty-source build "$workspace/fixture.kat" --output-dir "$workspace/binpkgs"
+    if [[ "${1:-}" == series ]]; then
+        python - "$workspace/binpkgs" "$workspace/fixture.kat" <<'PYTHON'
+import hashlib, json, sys
+from pathlib import Path
+import portage
+from portage.gpkg import gpkg
+
+directory, tweak = map(Path, sys.argv[1:])
+receipt = json.loads((directory / "kitty-source-bundle.json").read_text())
+package = directory / receipt["file"]
+provenance = json.loads(gpkg(portage.settings, gpkg_file=str(package)).get_metadata("KITTY_MODIFICATIONS"))
+assert provenance == receipt["build_provenance"], provenance
+assert provenance["modifications"][0]["sha256"] == hashlib.sha256(tweak.read_bytes()).hexdigest()
+print(provenance)
+PYTHON
+    fi
     grep -Fx 'prepared fixture' "/usr/share/$name/fixture.txt"
     /scratch/kitty-source apply "$workspace/binpkgs" --backup-dir "$workspace/backup" --yes
     grep -Fx 'patched fixture' "/usr/share/$name/fixture.txt"
@@ -246,6 +271,57 @@ if [[ "${1:-}" == source || "${1:-}" == registry || "${1:-}" == restore || "${1:
     fi
     grep -Fx 'prepared fixture' "/usr/share/$name/fixture.txt"
     test "$(kitty-source-check)" = "prepared fixture"
+    if [[ "${1:-}" == series ]]; then
+        cp -a "$workspace/prepared" "$workspace/addition"
+        git -C "$workspace/addition" reset --hard HEAD
+        printf "%s\n" "second modification" > "$workspace/addition/addon.txt"
+        git -C "$workspace/addition" add addon.txt
+        /scratch/kitty-source export "$atom" --name "Add marker" --version 1 --repository "$repository" \
+            --workspace "$workspace/addition" --output "$workspace/addition.kat"
+        cp -a "$workspace/prepared" "$workspace/conflict"
+        git -C "$workspace/conflict" reset --hard HEAD
+        printf "%s\n" "conflicting edit" > "$workspace/conflict/fixture.txt"
+        /scratch/kitty-source export "$atom" --name "Conflicting edit" --version 1 --repository "$repository" \
+            --workspace "$workspace/conflict" --output "$workspace/conflict.kat"
+        /scratch/kitty-source enable "$workspace/fixture.kat" --order 10
+        /scratch/kitty-source enable "$workspace/addition.kat" --order 20
+        /scratch/kitty-source list | grep -F "order=0020 Add marker"
+        FEATURES="$FEATURES buildpkg" BINPKG_FORMAT=gpkg PKGDIR="$workspace/native-binpkgs" \
+            kat "${options[@]}" --oneshot "$atom"
+        python - "$workspace/native-binpkgs" "$workspace/fixture.kat" "$workspace/addition.kat" <<'PYTHON'
+import hashlib, json, sys
+from pathlib import Path
+import portage
+from portage.gpkg import gpkg
+
+directory, *tweaks = map(Path, sys.argv[1:])
+package, = directory.rglob("*.gpkg.tar")
+provenance = json.loads(gpkg(portage.settings, gpkg_file=str(package)).get_metadata("KITTY_MODIFICATIONS"))
+expected = [hashlib.sha256(tweak.read_bytes()).hexdigest() for tweak in tweaks]
+assert [entry["sha256"] for entry in provenance["modifications"]] == expected, provenance
+installed = Path("/var/db/pkg/app-test/kitty-staged-test-1/KITTY_MODIFICATIONS")
+assert json.loads(installed.read_text()) == provenance
+print(provenance)
+PYTHON
+        test "$(kitty-source-check)" = "patched fixture"
+        grep -Fx "second modification" "/usr/share/$name/addon.txt"
+        /scratch/kitty-source enable "$workspace/conflict.kat" --order 30
+        if kat "${options[@]}" --oneshot "$atom"; then
+            echo "Overlapping modification unexpectedly installed" >&2
+            exit 1
+        fi
+        test "$(kitty-source-check)" = "patched fixture"
+        /scratch/kitty-source disable "$atom" --order 30
+        /scratch/kitty-recover restore "$workspace/backup" --archive-dir "$workspace/recovery" --yes
+        archive=("$workspace/recovery/"*)
+        cmp "$workspace/fixture.kat" "${archive[0]}/modifications/0010.kat"
+        cmp "$workspace/addition.kat" "${archive[0]}/modifications/0020.kat"
+        test "$(kitty-source-check)" = "prepared fixture"
+        test ! -e "/usr/share/$name/addon.txt"
+        if /scratch/kitty-source list | grep -F "$atom"; then
+            exit 1
+        fi
+    fi
     if [[ "${1:-}" == registry ]]; then
         /scratch/kitty-source enable "$workspace/fixture.kat"
         /scratch/kitty-source list

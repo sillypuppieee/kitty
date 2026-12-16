@@ -37,3 +37,29 @@ if "$tool" import "$scratch/demo.kat" --workspace "$scratch/wrong-baseline" --dr
 fi
 test -z "$(git -C "$scratch/wrong-baseline" status --porcelain)"
 
+"$tool" export app-test/demo --version 1 --repository fixture --jobs 4 \
+    --workspace "$scratch/wrong-baseline" --output "$scratch/override.kat"
+sed 's@atom = "app-test/demo"@atom = "../demo"@' "$scratch/override.kat" > "$scratch/unsafe-override.kat"
+if "$tool" enable "$scratch/unsafe-override.kat" --registry "$scratch/registry"; then
+    exit 1
+fi
+test ! -e "$scratch/registry"
+git clone -q "$scratch/source" "$scratch/combine-base"
+git clone -q "$scratch/source" "$scratch/combine-other"
+printf 'second tweak\n' > "$scratch/combine-other/addon.txt"
+git -C "$scratch/combine-other" add addon.txt
+"$tool" export app-test/demo --version 1 --repository fixture \
+    --workspace "$scratch/combine-other" --output "$scratch/other.kat"
+"$tool" combine "$scratch/demo.kat" "$scratch/other.kat" \
+    --workspace "$scratch/combine-base" --output "$scratch/combined.kat"
+test -z "$(git -C "$scratch/combine-base" status --porcelain)"
+"$tool" import "$scratch/combined.kat" --workspace "$scratch/combine-base"
+grep -Fx 'second tweak' "$scratch/combine-base/addon.txt"
+grep -Fx 'new value' "$scratch/combine-base/demo.txt"
+git -C "$scratch/combine-base" reset --hard HEAD
+if "$tool" combine "$scratch/demo.kat" "$scratch/demo.kat" \
+    --workspace "$scratch/combine-base" --output "$scratch/conflicted.kat"; then
+    exit 1
+fi
+test ! -e "$scratch/conflicted.kat"
+test -z "$(git -C "$scratch/combine-base" status --porcelain)"

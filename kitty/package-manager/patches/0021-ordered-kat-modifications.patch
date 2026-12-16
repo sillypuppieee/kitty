@@ -1,0 +1,195 @@
+From ea3d4499aa04d74d712341dde1115ff896771342 Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Wed, 16 Dec 2026 13:57:28 +0000
+Subject: [PATCH] Apply ordered KAT modifications through an isolated Git index
+
+---
+ lib/_emerge/kat_modifications.py | 134 +++++++++++++++++++++----------
+ 1 file changed, 90 insertions(+), 44 deletions(-)
+
+diff --git a/lib/_emerge/kat_modifications.py b/lib/_emerge/kat_modifications.py
+index 59ca7b0..03a729b 100644
+--- a/lib/_emerge/kat_modifications.py
++++ b/lib/_emerge/kat_modifications.py
+@@ -18,20 +18,29 @@ from portage.versions import cpv_getversion
+ _LIMIT = 8 * 1024 * 1024
+ 
+ 
+-def modification_path(settings, cp):
++def modification_paths(settings, cp):
+     if os.environ.get("KITTY_STANDARD") == "1":
+-        return None
++        return ()
+     if not re.fullmatch(r"[\w+.-]+/[\w+.-]+", cp) or any(
+         part in (".", "..") for part in cp.split("/")
+     ):
+-        return None
++        return ()
+     base = Path(settings["PORTAGE_CONFIGROOT"]) / USER_CONFIG_PATH / "kitty-modifications"
+     path = base / (cp + ".kat")
+-    return path if path.exists() or path.is_symlink() else None
++    standalone = (path,) if path.exists() or path.is_symlink() else ()
++    series = path.with_suffix(".kat.d")
++    if series.is_symlink() or (series.exists() and not series.is_dir()):
++        return (*standalone, series)
++    return (*standalone, *sorted(series.glob("[0-9][0-9][0-9][0-9].kat")))
++
++
++def modification_path(settings, cp):
++    return next(iter(modification_paths(settings, cp)), None)
+ 
+ 
+ def _read(path):
+-    for entry in (path.parent.parent, path.parent, path):
++    parents = path.parents[:3] if path.parent.name.endswith(".kat.d") else path.parents[:2]
++    for entry in (*reversed(parents), path):
+         info = entry.lstat()
+         acceptable = (stat.S_ISREG(info.st_mode) if entry == path else stat.S_ISDIR(info.st_mode))
+         if not acceptable or info.st_uid != os.geteuid() or info.st_mode & 0o022:
+@@ -88,44 +97,99 @@ def build_environment(build, settings):
+     return result
+ 
+ 
++def _series(paths):
++    documents = []
++    options = {}
++    for path in paths:
++        try:
++            document, digest = _read(path)
++            if documents and document["package"]["baseline"] != documents[0][1]["package"]["baseline"]:
++                raise ValueError("registered modifications require the same prepared baseline")
++            for key, value in document.get("build", {}).items():
++                if key in options and options[key] != value:
++                    raise ValueError(f"active modifications have conflicting {key} overrides")
++                options[key] = value
++        except (KeyError, TypeError, ValueError, OSError) as error:
++            raise ValueError(f"{path.name}: {error}") from error
++        documents.append((path, document, digest))
++    return documents, options
++
++
+ def check_plan(mergelist):
+     for pkg in mergelist:
+         if getattr(pkg, "operation", None) != "merge":
+             continue
+         settings = pkg.root_config.settings
+-        path = modification_path(settings, pkg.cp)
+-        if path is None:
++        paths = modification_paths(settings, pkg.cp)
++        if not paths:
+             continue
+         try:
+-            document, digest = _read(path)
+-            target = document["package"]
+-            if pkg.type_name != "ebuild" or target["atom"] != pkg.cp or (
+-                target["version"] != cpv_getversion(pkg.cpv) or target["repository"] != pkg.repo
+-            ):
+-                raise ValueError("selected version or repository differs from the active modification")
+-            build = document.get("build", {})
++            documents, build = _series(paths)
++            for path, document, _ in documents:
++                target = document["package"]
++                if pkg.type_name != "ebuild" or target["atom"] != pkg.cp or (
++                    target["version"] != cpv_getversion(pkg.cpv) or target["repository"] != pkg.repo
++                ):
++                    raise ValueError(f"{path.name}: selected version or repository differs from the active modification")
+             build_environment(build, settings)
+         except (KeyError, TypeError, ValueError, OSError) as error:
+             raise ValueError(f"KAT modification conflict for {pkg.cpv}: {error}") from error
+-        emit_progress("local_modification", package=str(pkg.cpv), sha256=digest, build=build)
+-        override = "".join(f", {key}={value}" for key, value in sorted(build.items()))
+-        yield f"KAT local modification: {pkg.cpv} ({digest[:12]}{override})"
++        for path, document, digest in documents:
++            build = document.get("build", {})
++            name = document["kat"].get("name", path.name)
++            emit_progress("local_modification", package=str(pkg.cpv), sha256=digest, build=build, name=name)
++            override = "".join(f", {key}={value}" for key, value in sorted(build.items()))
++            yield f"KAT local modification: {pkg.cpv} · {name} ({digest[:12]}{override})"
+ 
+ 
+ def registered_build_environment(settings, cp):
+-    path = modification_path(settings, cp)
+-    if path is None:
+-        return {}
+-    document, _digest = _read(path)
+-    return build_environment(document.get("build", {}), settings)
++    _, build = _series(modification_paths(settings, cp))
++    return build_environment(build, settings)
+ 
+ 
+ def apply_prepared(settings):
+     cp = f"{settings['CATEGORY']}/{settings['PN']}"
+-    path = modification_path(settings, cp)
+-    if path is None:
++    paths = modification_paths(settings, cp)
++    if not paths:
+         return
+-    document, digest = _read(path)
++    documents, _ = _series(paths)
++    patches = [(path, _validated_patch(document, settings, cp)) for path, document, _ in documents]
++    baseline = documents[0][1]["package"]["baseline"]
++    work = Path(settings["WORKDIR"])
++    # Apply the series to a private index before writing any source changes.
++    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
++    env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null")
++    with tempfile.TemporaryDirectory(prefix="kat-index-", dir=settings["T"]) as temporary:
++        git = ["git", "-c", "core.hooksPath=/dev/null", "--git-dir", temporary, "--work-tree", str(work)]
++
++        def run(*args, data=None):
++            return subprocess.run(
++                [*git, *args], cwd=work, env=env, text=True, input=data,
++                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
++            ).stdout
++
++        run("init", "--quiet", "--template=")
++        run("add", "--force", "--", ".")
++        if run("write-tree").strip() != baseline:
++            raise ValueError(f"KAT prepared source differs from the registered baseline for {cp}")
++        for path, patch in patches:
++            if patch:
++                try:
++                    run("apply", "--cached", "-", data=patch)
++                except subprocess.CalledProcessError as error:
++                    raise ValueError(f"Modification {path.name} conflicts: {error.stderr.strip()}") from error
++        combined = run("diff", "--cached", "--no-ext-diff", "--no-renames", baseline, "--")
++        if combined:
++            try:
++                run("apply", "--check", "-", data=combined)
++                run("apply", "-", data=combined)
++            except subprocess.CalledProcessError as error:
++                raise ValueError(f"Prepared source changed during modification: {error.stderr.strip()}") from error
++    for _, document, digest in documents:
++        emit_progress("local_modification_applied", package=cp, sha256=digest, name=document["kat"].get("name"))
++
++
++def _validated_patch(document, settings, cp):
+     target = document["package"]
+     if (target["atom"] != cp or target["version"] != settings["PF"][len(settings["PN"]) + 1:]
+             or target["repository"] != settings["PORTAGE_REPO_NAME"]):
+@@ -142,22 +206,4 @@ def apply_prepared(settings):
+         r"(new file|deleted file) mode (?!100644$))", patch
+     )):
+         raise ValueError("Unsupported active patch")
+-    work = Path(settings["WORKDIR"])
+-    # Use a private index and ignore Git environment inherited from the caller.
+-    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+-    env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL="/dev/null")
+-    with tempfile.TemporaryDirectory(prefix="kat-index-", dir=settings["T"]) as temporary:
+-        git = ["git", "-c", "core.hooksPath=/dev/null", "--git-dir", temporary, "--work-tree", str(work)]
+-        def run(*args, data=None):
+-            return subprocess.run(
+-                [*git, *args], cwd=work, env=env, text=True, input=data,
+-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
+-            ).stdout
+-        run("init", "--quiet", "--template=")
+-        run("add", "--force", "--", ".")
+-        if run("write-tree").strip() != target["baseline"]:
+-            raise ValueError(f"KAT prepared source differs from the registered baseline for {cp}")
+-        if patch:
+-            run("apply", "--index", "--check", "-", data=patch)
+-            run("apply", "--index", "-", data=patch)
+-    emit_progress("local_modification_applied", package=cp, sha256=digest)
++    return patch
+-- 
+2.56.1
+
