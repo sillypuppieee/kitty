@@ -70,6 +70,31 @@ case "${1:-}" in
             --ro-bind "$PWD/kitty/package-manager/tests/staged-self-customisation.sh" /scratch/self-customisation.sh \
             -- /bin/bash /scratch/self-customisation.sh
         ;;
+    benchmark-dataset)
+        dataset=${2:?Provide an exported benchmark dataset}
+        expected=${3:?Provide its independent SHA-256 pin}
+        "${sandbox[@]}" --ro-bind "$stage/root" / "${mounts[@]}" \
+            --ro-bind "$(realpath -- "$dataset")" /scratch/peer-timing.sqlite \
+            -- /usr/bin/python3 - "$expected" <<'PYTHON'
+import json
+import sys
+
+import portage
+from _emerge.kitty_build_history import read_source_estimates
+
+settings = portage.config(clone=portage.settings)
+settings["EROOT"] = "/scratch/kitty-no-local-samples/"
+settings["MAKEOPTS"] = "-j4"
+settings["KITTY_BUILD_HISTORY_DATASETS"] = "/scratch/peer-timing.sqlite@" + sys.argv[1]
+results = read_source_estimates(settings)
+sample, = (value for (cpv, repo, _), value in results.items()
+           if cpv == "app-test/kitty-zlib-timing-1.4" and repo == "kitty-real-timing")
+assert sample["samples"] == 5 and sample["basis"] == "inferred", sample
+print(json.dumps(sample))
+settings["KITTY_BUILD_HISTORY_DATASETS"] = "/scratch/peer-timing.sqlite@" + "0" * 64
+assert not read_source_estimates(settings)
+PYTHON
+        ;;
     real-timing)
         "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" --ro-bind /sys /sys \
             --ro-bind "$PWD/sources/base/zlib/zlib-v1.4.tar.gz" /scratch/zlib-v1.4.tar.gz \
@@ -82,6 +107,26 @@ case "${1:-}" in
             --ro-bind "$PWD/kitty/source/kitty-source" /scratch/kitty-source \
             --ro-bind "$PWD/kitty/package-manager/tests/staged-modification-use.sh" /scratch/modification-use.sh \
             -- /bin/bash /scratch/modification-use.sh
+        ;;
+    completions-zsh)
+        "${sandbox[@]}" --ro-bind "$stage/root" / "${mounts[@]}" \
+            --ro-bind "$PWD/sources/base/zsh/zsh-5.9.2.tar.xz" /scratch/zsh-5.9.2.tar.xz \
+            -- /bin/bash -exo pipefail -c '
+                test "$(sha512sum /scratch/zsh-5.9.2.tar.xz | cut -d" " -f1)" = 40bb5eb2cf217e6bcff342fcc9314f082a5d8975abcb56897e86eba5839ddf0ec1ac3feed1e797d4c68cea22228197342916f14bb87309bbcc026a87622bc015
+                work=$(mktemp -d /scratch/kitty-zsh.XXXXXX)
+                tar -xJf /scratch/zsh-5.9.2.tar.xz --no-same-owner -C "$work"
+                cd "$work/zsh-5.9.2"
+                ./configure --disable-dynamic
+                make -j3
+                Src/zsh --version
+                Src/zsh -fc "
+                    fpath=(/usr/share/zsh/site-functions \$fpath)
+                    autoload -Uz _kat
+                    compadd() { print -rl -- \$@; }
+                    PREFIX=--kitty-progress=das
+                    _kat
+                " | grep -Fx -- --kitty-progress=dashboard
+            '
         ;;
     completions)
         "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" -- /bin/bash -exo pipefail -c '
@@ -124,6 +169,22 @@ case "${1:-}" in
         ;;
     providers)
         "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" --ro-bind "$PWD/kitty/package-manager/tests/staged-providers.sh" /scratch/providers.sh -- /bin/bash /scratch/providers.sh
+        ;;
+    providers-online)
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" \
+            --ro-bind /etc/resolv.conf /etc/resolv.conf -- /bin/bash -exo pipefail -c '
+                config=/etc/portage/kitty-providers.toml
+                test ! -e "$config"
+                trap "rm -f -- \"$config\"" EXIT
+                printf "[aur]\nonline = true\n" > "$config"
+                output=$(mktemp /scratch/kitty-aur-online.XXXXXX)
+                if kat --ignore-default-opts --pretend --oneshot paru > "$output" 2>&1; then
+                    cat "$output"
+                    exit 1
+                fi
+                cat "$output"
+                grep -F "https://aur.archlinux.org/packages/paru" "$output"
+            '
         ;;
     license-policy)
         "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" --ro-bind "$PWD/kitty/package-manager/tests/staged-license-policy.sh" /scratch/license-policy.sh -- /bin/bash /scratch/license-policy.sh
@@ -183,7 +244,7 @@ case "${1:-}" in
             '
         ;;
     *)
-        echo "Usage: $0 build|verify|transaction|recovery|config|stock-engine|use-policy|providers|license-policy|pinned-repo|adaptive|generate-ebuild|self-customisation|ninja-progress|completions|modification-use|real-timing" >&2
+        echo "Usage: $0 build|verify|transaction|recovery|config|stock-engine|use-policy|providers|providers-online|license-policy|pinned-repo|adaptive|generate-ebuild|self-customisation|ninja-progress|completions|completions-zsh|modification-use|real-timing|benchmark-dataset" >&2
         exit 2
         ;;
 esac

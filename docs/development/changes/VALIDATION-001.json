@@ -1,0 +1,36 @@
+{
+  "id": "VALIDATION-001",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "scripts/testing/kitty-iso",
+    "scripts/testing/portage-stage"
+  ],
+  "configuration_symbols": [
+    "KITTY_VM_CPU",
+    "KITTY_ISO_PACKAGE_PAYLOAD"
+  ],
+  "original": "The prior checks used the default QEMU CPU model and an offline AUR fixture.",
+  "replacement": "Run an EPYC UEFI boot, live AUR discovery, downstream source replay and artifact checksum verification.",
+  "technical_explanation": "Use the tested live image, native AUR adapter and exact upstream and downstream Git trees.",
+  "reason": "Validate the current revision across independently reproducible build and runtime entry points.",
+  "expected_benefit": "Concrete evidence for the package and image candidates.",
+  "compatibility": "VM CPU validation covers guest startup and package ownership. Physical peripherals are tested separately.",
+  "dependencies": [
+    "QEMU UEFI",
+    "EPYC-v3 TCG model",
+    "AUR public API",
+    "stage3",
+    "Git"
+  ],
+  "validation": {
+    "result": "passed",
+    "raw_evidence": [
+      "evidence/kat-patch-replay/replay.log",
+      "evidence/kitty-iso-epyc/serial.log",
+      "evidence/kitty-live-providers/native.log",
+      "evidence/kitty-release-integrity/iso.log"
+    ]
+  },
+  "git_reference": "25f66479350c9d86cd1ff57e18f3316b26d2997c",
+  "rollback": "The checks are read-only against packaged artifacts. Revert the test runner changes to restore the previous test selection."
+}

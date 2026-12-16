@@ -14,8 +14,9 @@ import time
 root = Path(__file__).resolve().parents[2]
 image = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / "releases/iso/kitty-development-amd64.iso"
 firmware = Path("/usr/share/edk2/OvmfX64/OVMF_CODE.fd")
+cpu = os.environ.get("KITTY_VM_CPU", "max")
 command = [
-    "qemu-system-x86_64", "-machine", "q35,accel=tcg", "-cpu", "max", "-smp", "2",
+    "qemu-system-x86_64", "-machine", "q35,accel=tcg", "-cpu", cpu, "-smp", "2",
     "-m", "2304", "-drive", f"if=pflash,format=raw,readonly=on,file={firmware}",
     "-cdrom", str(image), "-boot", "d", "-display", "none", "-serial", "stdio",
     "-monitor", "none", "-nic", "none", "-no-reboot",

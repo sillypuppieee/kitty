@@ -1,0 +1,25 @@
++ config=/etc/portage/kitty-providers.toml
++ test '!' -e /etc/portage/kitty-providers.toml
++ trap 'rm -f -- "/etc/portage/kitty-providers.toml"' EXIT
++ printf '[aur]\nonline = true\n'
+++ mktemp /scratch/kitty-aur-online.XXXXXX
++ output=/scratch/kitty-aur-online.24PRHT
++ kat --ignore-default-opts --pretend --oneshot paru
++ cat /scratch/kitty-aur-online.24PRHT
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 0.41 s (backtrack: 0/20).
+
+
+emerge: there are no ebuilds to satisfy "paru".
+
+emerge: searching for similar names...
+emerge: Maybe you meant any of these: app-text/par, dev-perl/PAR, dev-php/pear, sci-mathematics/pari?
+KAT external metadata: paru 2.2.1-1 (aur) https://aur.archlinux.org/packages/paru
++ grep -F https://aur.archlinux.org/packages/paru /scratch/kitty-aur-online.24PRHT
+KAT external metadata: paru 2.2.1-1 (aur) https://aur.archlinux.org/packages/paru
++ rm -f -- /etc/portage/kitty-providers.toml
+Filesystem       1B-blocks        Used  Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 84765372416 7301812224  93% /

@@ -1,0 +1,5 @@
+kat-25f66479350c9d86cd1ff57e18f3316b26d2997c.tar.gz: OK
+kat-a17e1ed68dce8326575180a500fd8ede727fb106.tar.gz: OK
+kat-installed.tar.gz: OK
+exclude-from-stage3: OK
+package: OK

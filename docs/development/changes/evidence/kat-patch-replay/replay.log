@@ -1,0 +1,39 @@
+++ mktemp -d /tmp/kitty-patch-replay.XXXXXX
++ checkout=/tmp/kitty-patch-replay.0wwJR5
++ trap 'rm -rf -- "$checkout"' EXIT
++ git clone --shared --no-checkout upstream/portage /tmp/kitty-patch-replay.0wwJR5
+Cloning into '/tmp/kitty-patch-replay.0wwJR5'...
++ git -C /tmp/kitty-patch-replay.0wwJR5 checkout --detach d7b29f0a71bf3f61e34e64adfbf8695662c1dc8f
+HEAD is now at d7b29f0 isolated-functions.sh: restore the __repo_attr() function
++ git -C /tmp/kitty-patch-replay.0wwJR5 -c 'user.name=Kitty Maintainers' -c user.email=maintainers@kitty.invalid am /home/lillie/Projects/kitty/kitty/package-manager/patches/0001-emerge-transaction-events.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0002-install-kitty-events-through-meson.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0003-live-kitty-emerge-progress.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0004-approved-overlay-resolution.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0005-package-modes-and-install-plans.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0006-interactive-binary-plans.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0007-hardware-benchmarks-and-scoped-recovery.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0008-native-kat-identity.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0009-active-kat-modifications.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0010-kat-package-make-jobs.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0011-kat-ambiguous-selection.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0012-kat-toolchain-overrides.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0013-approved-use-repair.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0014-approved-external-provider-metadata.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0015-approved-license-keywords.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0016-pinned-optional-repositories.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0017-native-dashboard.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0018-adaptive-source-jobs.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0019-approved-compiler-recovery.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0020-ninja-compile-progress.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0021-ordered-kat-modifications.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0022-kat-package-provenance.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0023-kat-shell-completions.patch /home/lillie/Projects/kitty/kitty/package-manager/patches/0024-kat-use-overrides.patch
+Applying: Expose optional emerge lifecycle events on a dedicated descriptor
+Applying: Install Kitty emerge events through Meson
+Applying: Expose live Kitty progress from the resolver and scheduler
+Applying: Resolve missing package atoms from approved local overlays
+Applying: Add native source and binary modes with resolved install plans
+Applying: Prompt for compatible binaries with measured source build estimates
+Applying: Estimate source builds by hardware and resume memory failures with scoped settings
+Applying: Install native KAT and preserve the shared emerge engine
+Applying: Apply registered exact-baseline modifications in native KAT builds
+Applying: Scope registered KAT build concurrency to its package
+Applying: Offer explicit selection for ambiguous KAT package names
+Applying: Validate scoped compiler optimization and linker selections
+Applying: Re-resolve administrator-approved package USE corrections
+Applying: Discover approved external metadata for missing native packages
+Applying: Apply approved exact licence and testing keyword changes
+Applying: Fetch pinned optional overlays only for approved missing packages
+Applying: Show live native KAT progress and measured job completion
+Applying: Guard parallel source scheduling with live host resource pressure
+Applying: Retry a confirmed compiler failure with an approved alternate toolchain
+Applying: Report observed Ninja compile steps in the native dashboard
+Applying: Apply ordered KAT modifications through an isolated Git index
+Applying: Embed local modification identity in package build metadata
+Applying: Install native Fish, Bash and Zsh KAT completions
+Applying: Resolve registered package-scoped USE modifiers through Portage
+++ git -C kitty/package-manager/source rev-parse 'HEAD^{tree}'
++ source_tree=0da7e263595a763bc1c8f0ed641b86ffc66e327b
+++ git -C /tmp/kitty-patch-replay.0wwJR5 rev-parse 'HEAD^{tree}'
++ rebuilt_tree=0da7e263595a763bc1c8f0ed641b86ffc66e327b
++ test 0da7e263595a763bc1c8f0ed641b86ffc66e327b = 0da7e263595a763bc1c8f0ed641b86ffc66e327b
++ git -C /tmp/kitty-patch-replay.0wwJR5 diff --check d7b29f0a71bf3f61e34e64adfbf8695662c1dc8f HEAD
+++ rm -rf -- /tmp/kitty-patch-replay.0wwJR5
