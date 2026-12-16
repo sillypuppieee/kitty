@@ -15,18 +15,32 @@ END = "# END kitty-config"
 RECOVERY = ("disabled", "manual", "assisted", "automatic", "unattended")
 PROGRESS = ("raw", "minimal", "verbose")
 MODE = ("source", "binary", "auto", "ask")
+TOGGLE = ("no", "yes")
+COMPILER = ("disabled", "gcc", "clang")
 
 
 def managed_block(old, settings):
     if old.count(START) != old.count(END) or old.count(START) > 1:
         raise ValueError("Existing Kitty preference block is malformed")
+    if START in old:
+        pattern = rf"(?m)^{re.escape(START)}\n(.*?)^{re.escape(END)}(?=\n|$)"
+        match = re.search(pattern, old, flags=re.DOTALL)
+        if match is None:
+            raise ValueError("Existing Kitty preference block is malformed")
+        for line in match[1].splitlines():
+            entry = re.fullmatch(r'([A-Z_]+)="([a-zA-Z0-9_=. -]*)"', line)
+            if entry is None:
+                raise ValueError("Unrecognised line in the managed Kitty preference block")
+            key, value = entry.groups()
+            if key == "KAT_DEFAULT_OPTS" and key in settings:
+                cli = {option.partition("=")[0]: option for option in value.split()}
+                cli.update((option.partition("=")[0], option) for option in settings[key].split())
+                settings[key] = " ".join(cli.values())
+            else:
+                settings.setdefault(key, value)
     block = "\n".join([START, *(f'{key}="{value}"' for key, value in settings.items()), END])
     if START in old:
-        pattern = rf"(?m)^{re.escape(START)}\n.*?^{re.escape(END)}(?=\n|$)"
-        updated, count = re.subn(pattern, lambda _: block, old, flags=re.DOTALL)
-        if count != 1:
-            raise ValueError("Existing Kitty preference block is malformed")
-        return updated
+        return old[:match.start()] + block + old[match.end():]
     return old.rstrip("\n") + ("\n\n" if old else "") + block + "\n"
 
 
@@ -72,28 +86,60 @@ def choose(label, values, default):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wizard", action="store_true")
+    parser.add_argument("--advanced", action="store_true", help="ask for build resource and compiler preferences")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--config-root", type=Path, default=Path("/"))
-    parser.add_argument("--progress", choices=PROGRESS, default="raw")
-    parser.add_argument("--package-mode", choices=MODE, default="ask")
-    parser.add_argument("--recovery", choices=RECOVERY, default="assisted")
-    parser.add_argument("--binary-threshold", type=int, default=600)
+    parser.add_argument("--progress", choices=PROGRESS)
+    parser.add_argument("--package-mode", choices=MODE)
+    parser.add_argument("--recovery", choices=RECOVERY)
+    parser.add_argument("--binary-threshold", type=int)
+    parser.add_argument("--adaptive-jobs", choices=TOGGLE)
+    parser.add_argument("--memory-reserve-mib", type=int)
+    parser.add_argument("--cpu-limit-c", type=int)
+    parser.add_argument("--recovery-compiler", choices=COMPILER)
     args = parser.parse_args()
     try:
         if args.wizard:
-            args.progress = choose("KAT progress", PROGRESS, args.progress)
-            args.package_mode = choose("Package selection", MODE, args.package_mode)
-            args.recovery = choose("Failure recovery", RECOVERY, args.recovery)
-            response = input(f"Binary prompt threshold in seconds [{args.binary_threshold}]: ").strip()
-            if response:
-                args.binary_threshold = int(response)
-        if args.binary_threshold < 1:
-            raise ValueError("Binary threshold must be a positive number of seconds")
-        settings = {
-            "KAT_DEFAULT_OPTS": f"--kitty-progress={args.progress} --kitty-package-mode={args.package_mode}",
-            "KITTY_RECOVERY": args.recovery,
-            "KITTY_BINARY_ASK_MIN_SECONDS": str(args.binary_threshold),
-        }
+            args.progress = choose("KAT progress", PROGRESS, args.progress or "raw")
+            args.package_mode = choose("Package selection", MODE, args.package_mode or "ask")
+            args.recovery = choose("Failure recovery", RECOVERY, args.recovery or "assisted")
+            threshold = args.binary_threshold or 600
+            args.binary_threshold = int(input(f"Binary prompt threshold in seconds [{threshold}]: ").strip() or threshold)
+        if args.advanced:
+            args.adaptive_jobs = choose("Adaptive source scheduling", TOGGLE, args.adaptive_jobs or "no")
+            reserve = args.memory_reserve_mib if args.memory_reserve_mib is not None else 1024
+            args.memory_reserve_mib = int(input(f"Memory reserve in MiB [{reserve}]: ").strip() or reserve)
+            limit = args.cpu_limit_c or 90
+            args.cpu_limit_c = int(input(f"CPU limit in Celsius [{limit}]: ").strip() or limit)
+            args.recovery_compiler = choose("Approved recovery compiler", COMPILER, args.recovery_compiler or "disabled")
+        for name, value, low, high in (
+            ("Binary threshold", args.binary_threshold, 1, 604800),
+            ("Memory reserve", args.memory_reserve_mib, 0, 1048576),
+            ("CPU limit", args.cpu_limit_c, 40, 120),
+        ):
+            if value is not None and not low <= value <= high:
+                raise ValueError(f"{name} must be between {low} and {high}")
+        cli = [
+            f"--kitty-{flag}={value}"
+            for flag, value in (("progress", args.progress), ("package-mode", args.package_mode))
+            if value is not None
+        ]
+        settings = {key: str(value) for key, value in (
+            ("KITTY_RECOVERY", args.recovery),
+            ("KITTY_BINARY_ASK_MIN_SECONDS", args.binary_threshold),
+            ("KITTY_ADAPTIVE_JOBS", args.adaptive_jobs),
+            ("KITTY_MEMORY_RESERVE_MIB", args.memory_reserve_mib),
+            ("KITTY_CPU_LIMIT_C", args.cpu_limit_c),
+            ("KITTY_RECOVERY_COMPILER", args.recovery_compiler),
+        ) if value is not None}
+        if cli:
+            settings["KAT_DEFAULT_OPTS"] = " ".join(cli)
+        if not settings:
+            settings = {
+                "KAT_DEFAULT_OPTS": "--kitty-progress=raw --kitty-package-mode=ask",
+                "KITTY_RECOVERY": "assisted",
+                "KITTY_BINARY_ASK_MIN_SECONDS": "600",
+            }
         path = args.config_root / "etc/portage/make.conf"
         if path.is_dir() and not path.is_symlink():
             path /= "90-kitty-config"

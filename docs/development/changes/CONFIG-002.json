@@ -1,0 +1,32 @@
+{
+  "id": "CONFIG-002",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "kitty/config/kitty-config",
+    "scripts/testing/portage-stage"
+  ],
+  "configuration_symbols": [
+    "KITTY_ADAPTIVE_JOBS",
+    "KITTY_MEMORY_RESERVE_MIB",
+    "KITTY_CPU_LIMIT_C",
+    "KITTY_RECOVERY_COMPILER",
+    "KAT_DEFAULT_OPTS"
+  ],
+  "original": "The wizard exposed package mode, output style and recovery mode. A partial update reset other managed values.",
+  "replacement": "An advanced prompt sets memory, temperature and compiler recovery preferences. A partial update merges explicit options.",
+  "technical_explanation": "An advanced prompt sets memory, temperature and compiler recovery preferences. A partial update merges explicit options.",
+  "reason": "Keep optional automation independently configurable.",
+  "expected_benefit": "Keep optional automation independently configurable.",
+  "compatibility": "Configuration continues to use the existing managed make.conf block.",
+  "dependencies": [
+    "Native KAT",
+    "portageq"
+  ],
+  "validation": {
+    "command": "scripts/testing/portage-stage config",
+    "result": "Portage read the new settings and retained the existing package mode, recovery and binary prompt threshold.",
+    "raw_evidence": "evidence/kitty-config-resources/transaction.log"
+  },
+  "git_reference": "Project history commit containing this record.",
+  "rollback": "Revert the project commit that introduced this record."
+}

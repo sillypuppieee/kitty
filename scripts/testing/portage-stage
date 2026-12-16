@@ -127,6 +127,15 @@ case "${1:-}" in
                 test "$(PORTAGE_CONFIGROOT="$root" portageq envvar KITTY_RECOVERY)" = automatic
                 test "$(PORTAGE_CONFIGROOT="$root" portageq envvar KAT_DEFAULT_OPTS)" = "--kitty-progress=verbose --kitty-package-mode=auto"
                 /scratch/kitty-config --apply --config-root "$root" --progress=minimal
+                test "$(PORTAGE_CONFIGROOT="$root" portageq envvar KAT_DEFAULT_OPTS)" = "--kitty-progress=minimal --kitty-package-mode=auto"
+                test "$(PORTAGE_CONFIGROOT="$root" portageq envvar KITTY_RECOVERY)" = automatic
+                printf "%s\n" yes 512 85 gcc |
+                    /scratch/kitty-config --advanced --apply --config-root "$root"
+                test "$(PORTAGE_CONFIGROOT="$root" portageq envvar KITTY_ADAPTIVE_JOBS)" = yes
+                test "$(PORTAGE_CONFIGROOT="$root" portageq envvar KITTY_MEMORY_RESERVE_MIB)" = 512
+                test "$(PORTAGE_CONFIGROOT="$root" portageq envvar KITTY_CPU_LIMIT_C)" = 85
+                test "$(PORTAGE_CONFIGROOT="$root" portageq envvar KITTY_RECOVERY_COMPILER)" = gcc
+                test "$(PORTAGE_CONFIGROOT="$root" portageq envvar KITTY_BINARY_ASK_MIN_SECONDS)" = 900
                 test "$(grep -c "^# BEGIN kitty-config$" "$root/etc/portage/make.conf")" = 1
             '
         ;;
