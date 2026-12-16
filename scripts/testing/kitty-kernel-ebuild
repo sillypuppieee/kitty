@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+variant=${1:-ebuild-001}
+[[ $variant =~ ^ebuild-[a-z0-9-]+$ ]]
+work="$PWD/build/kernel/$variant"
+source="$PWD/kernel/source/linux-7.3.8"
+stage="$PWD/build/portage/migration-001/root"
+package="$PWD/repositories/official/sys-kernel/kitty-kernel"
+ebuild="/var/db/repos/kitty/sys-kernel/kitty-kernel/kitty-kernel-7.3.8-r2.ebuild"
+builddir=/var/tmp/portage/sys-kernel/kitty-kernel-7.3.8-r2
+df -B1 --output=avail .
+printf '%s\n' 'Estimated peak for the source overlay and package configuration: 128 MiB.'
+available=$(df -B1 --output=avail . | tail -1)
+(( available >= 5 * 1024 ** 3 + 128 * 1024 ** 2 ))
+test -d "$stage"
+test -z "$(git -C "$source" status --porcelain)"
+test ! -e "$work"
+tools/kitty-clean --claim "build/kernel/$variant" --subsystem kernel --kind intermediate
+exec 8>build/storage-registry/active.lock
+flock -s 8
+cmp kernel/patches/diagnostics/0001-boot-release-marker.patch "$package/files/0001-boot-release-marker.patch"
+cmp kernel/patches/branding/0002-kitty-boot-identity.patch "$package/files/0002-kitty-boot-identity.patch"
+printf '%s  %s\n' b57719fd16077f9a26d7cff2c09a2ed175b59817ff6c0f11c45101ae04a2861d \
+    "repositories/official/sys-kernel/kitty-kernel/files/thinkpad-7.3.8.config" | sha256sum --check --strict
+
+# Reuse the authenticated source checkout without extracting another full tree.
+# The two affected files are overlaid with their signed import versions.
+mkdir -p "$work/pristine/init"
+git -C "$source" diff --name-only HEAD^ HEAD > "$work/downstream-files"
+printf 'init/Kconfig\ninit/main.c\n' | cmp - "$work/downstream-files"
+while IFS= read -r path; do
+    git -C "$source" show "HEAD^:$path" > "$work/pristine/$path"
+done < "$work/downstream-files"
+mkdir -m 700 "$work/key-export"
+gpg --no-options --batch --homedir "$work/key-export" --no-default-keyring \
+    --keyring "$PWD/kernel/keys/gregkh.gpg" --armor --export > "$work/kernel.org.asc"
+
+bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv \
+    --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root \
+    --setenv KITTY_TEST_EBUILD "$ebuild" --setenv KITTY_TEST_BUILD_DIR "$builddir" \
+    --overlay-src "$stage" --tmp-overlay / --dev /dev --proc /proc --tmpfs /tmp \
+    --ro-bind "$PWD/upstream/gentoo" /var/db/repos/gentoo \
+    --ro-bind "$PWD/repositories/official" /var/db/repos/kitty \
+    --ro-bind "$PWD/sources/kernel" /distfiles \
+    --ro-bind "$work/pristine" /pristine \
+    --ro-bind "$work/kernel.org.asc" /usr/share/openpgp-keys/kernel.org.asc \
+    --ro-bind /usr/bin/bc /usr/bin/bc \
+    --ro-bind /usr/bin/pahole /usr/bin/pahole \
+    --ro-bind /usr/lib64/libdwarves.so.1 /usr/lib64/libdwarves.so.1 \
+    --ro-bind /usr/lib64/libdwarves_emit.so.1 /usr/lib64/libdwarves_emit.so.1 \
+    --ro-bind /usr/lib64/libdwarves_reorganize.so.1 /usr/lib64/libdwarves_reorganize.so.1 \
+    --overlay-src "$source" --tmp-overlay "$builddir/work/linux-7.3.8" \
+    --tmpfs "$builddir/work/linux-7.3.8/.git" \
+    -- /bin/bash -euxo pipefail -c '
+    mkdir -p /etc/portage/repos.conf
+    printf "[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n" > /etc/portage/repos.conf/kitty.conf
+    export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news noauto"
+    export DISTDIR=/distfiles MAKEOPTS=-j2 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
+    ebuild "$KITTY_TEST_EBUILD" setup
+    src="$KITTY_TEST_BUILD_DIR/work/linux-7.3.8"
+    cp /pristine/init/{Kconfig,main.c} "$src/init/"
+    cp "$KITTY_TEST_EBUILD" /tmp/kernel-unpack.ebuild
+    T=$(mktemp -d)
+    PV=7.3.8
+    BROOT=
+    WORKDIR="$KITTY_TEST_BUILD_DIR/work"
+    FILESDIR="${KITTY_TEST_EBUILD%/*}/files"
+    inherit() { :; }
+    ver_cut() { printf "%s\n" 7; }
+    die() { printf "%s\n" "$*" >&2; exit 1; }
+    unpack() { test "$1" = linux-7.3.8.tar.xz; }
+    (source /tmp/kernel-unpack.ebuild; src_unpack)
+    cp -r "${KITTY_TEST_EBUILD%/*}/files" "$KITTY_TEST_BUILD_DIR/"
+    touch "$KITTY_TEST_BUILD_DIR/.unpacked"
+    mkdir -p /etc/kernel/config.d
+    printf "CONFIG_LOCALVERSION=\"-fixture\"\nCONFIG_LOCALVERSION_AUTO=y\n" > /etc/kernel/config.d/99-fixture.config
+    ebuild "$KITTY_TEST_EBUILD" prepare
+    ebuild "$KITTY_TEST_EBUILD" configure
+    prepared="$KITTY_TEST_BUILD_DIR/work/modprep"
+    test "$(cat "$prepared/include/config/kernel.release")" = 7.3.8
+    grep -Fx "CONFIG_LOCALVERSION=\"\"" "$prepared/.config"
+    grep -Fx "# CONFIG_LOCALVERSION_AUTO is not set" "$prepared/.config"
+    grep -Fx "CONFIG_DEFAULT_HOSTNAME=\"kitty\"" "$prepared/.config"
+    grep -Fx -e CONFIG_KITTY_BRANDING=y -e CONFIG_KITTY_BOOT_DIAGNOSTICS=y \
+        -e CONFIG_BT_HCIBTUSB=y -e CONFIG_MT7921E=y -e CONFIG_DRM_AMDGPU=m \
+        -e CONFIG_MODULE_SIG=y -e CONFIG_MODULE_SIG_FORCE=y -e CONFIG_DEBUG_INFO_BTF=y "$prepared/.config" |
+        tee /tmp/asserted-config
+    test "$(wc -l </tmp/asserted-config)" = 8
+    printf "Kitty ebuild configured kernel %s\n" "$(cat "$prepared/include/config/kernel.release")"
+'
+df -B1 --output=avail .

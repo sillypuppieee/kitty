@@ -1,0 +1,11 @@
+# KERNEL-PKG-001 Align the native source recipe with the ThinkPad release
+
+Recorded on 16 December 2026 at 21:15 UTC. The official repository now selects `sys-kernel/kitty-kernel-7.3.8-r2`. The earlier revision prepared x86 default settings, added `-kitty.1`, and applied the diagnostic patch. Revision 2 uses the exact released ThinkPad configuration as its baseline, applies the Kitty boot banner, and enforces a numerical release for image and module directories.
+
+Portage merges its signing configuration, saved settings, and administrator overrides before the recipe clears `CONFIG_LOCALVERSION` and disables `CONFIG_LOCALVERSION_AUTO`. Kbuild receives an explicitly empty `LOCALVERSION` and the Kitty build identity. Portage's `modules-sign` option defaults to enabled and uses the eclass's signature enforcement. An external module needs a trusted signing certificate under that policy. An administrator can configure key handling through the existing Gentoo eclass. The generated signing key is discarded by default.
+
+The recipe dearmors the installed kernel.org public certificate bundle into its private temporary directory before verifying the original detached signature and matching the pinned release signer. The patch copies match the canonical series byte for byte. The package adds build dependencies for pahole and xxHash.
+
+`scripts/testing/kitty-kernel-ebuild ebuild-004` verified the two Manifest entries, the upstream signature, patch application, actual Portage configuration, and Kbuild module preparation in the disposable Gentoo root. It injected a conflicting suffix and confirmed `include/config/kernel.release` was exactly `7.3.8`. Assertions covered branding, diagnostics, module signing, BTF, built-in MediaTek Wi-Fi and Bluetooth USB, and modular AMDGPU. The test reused the authenticated source tree through a disposable overlay. Full ebuild compilation, package merge and boot through its install hooks are pending. [Raw terminal output](evidence/kitty-kernel-ebuild/configuration.log)
+
+Retrieve the commit with `git log -1 --format=%H -- docs/development/changes/KERNEL-PKG-001.md`. Revert that commit to restore the previous recipe. Leave the existing boot entry available before testing a separately built kernel.

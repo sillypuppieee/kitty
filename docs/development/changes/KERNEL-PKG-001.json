@@ -1,0 +1,50 @@
+{
+  "id": "KERNEL-PKG-001",
+  "recorded_at": "2026-12-16T21:15:00Z",
+  "files": [
+    "repositories/official/sys-kernel/kitty-kernel/kitty-kernel-7.3.8-r1.ebuild",
+    "repositories/official/sys-kernel/kitty-kernel/kitty-kernel-7.3.8-r2.ebuild",
+    "repositories/official/sys-kernel/kitty-kernel/files/0002-kitty-boot-identity.patch",
+    "repositories/official/sys-kernel/kitty-kernel/files/thinkpad-7.3.8.config",
+    "scripts/testing/kitty-kernel-ebuild",
+    "docs/development/V1-CHECKPOINT.md"
+  ],
+  "configuration_symbols": [
+    "CONFIG_LOCALVERSION",
+    "CONFIG_LOCALVERSION_AUTO",
+    "CONFIG_KITTY_BOOT_DIAGNOSTICS",
+    "CONFIG_KITTY_BRANDING",
+    "CONFIG_DEFAULT_HOSTNAME",
+    "CONFIG_MODULE_SIG",
+    "CONFIG_MODULE_SIG_FORCE"
+  ],
+  "original": {
+    "release": "7.3.8-kitty.1",
+    "baseline": "x86_64 defconfig",
+    "diagnostics": true,
+    "branding_patch": false,
+    "module_signing": "opt-in",
+    "keyring": "armored input passed directly to gpgv"
+  },
+  "replacement": {
+    "release": "7.3.8",
+    "baseline": "checked ThinkPad config b57719fd16077f9a26d7cff2c09a2ed175b59817ff6c0f11c45101ae04a2861d",
+    "diagnostics": true,
+    "branding_patch": true,
+    "module_signing": "enabled and enforced by default",
+    "keyring": "temporary binary keyring"
+  },
+  "technical_explanation": "Apply both Kitty patches to the signed source and merge the versioned ThinkPad config with eclass and administrator settings before enforcing an empty local version.",
+  "reason": "Bring the official package recipe into line with the released downstream ThinkPad kernel.",
+  "expected_benefit": "Consistent image and module release names, the tested hardware baseline, release signature verification, and ordinary native Portage configuration.",
+  "compatibility": "The kernel's Linux UTS name is retained. With modules-sign enabled, external modules require a trusted certificate. This recipe's signing policy is stricter than that of the standalone archive.",
+  "dependencies": ["signed Linux 7.3.8 source", "Gentoo kernel-build and kernel-install eclasses", "GnuPG", "pahole", "xxHash", "disposable amd64 Gentoo root"],
+  "validation": {
+    "command": "scripts/testing/kitty-kernel-ebuild ebuild-004",
+    "result": "pass: Manifest validation, detached signature, patches, Portage configuration and modules_prepare, numerical release and expected settings",
+    "log": "evidence/kitty-kernel-ebuild/configuration.log",
+    "pending": ["full ebuild compilation", "native merge", "boot from ebuild-installed kernel"]
+  },
+  "git_reference": "git log -1 --format=%H -- docs/development/changes/KERNEL-PKG-001.md",
+  "rollback": "Revert the commit containing this record to restore the original source ebuild."
+}
