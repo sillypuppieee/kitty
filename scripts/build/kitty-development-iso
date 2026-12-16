@@ -75,8 +75,7 @@ RELEASE
     printf 'Kitty\n' > "$overlay/etc/issue"
     mkdir -p "$overlay/etc/fastfetch" "$overlay/usr/share/kitty"
     install -m 0644 branding/kitty-mascot.txt "$overlay/usr/share/kitty/"
-    sed 's#"[^"]*/kitty-mascot\.txt"#"/usr/share/kitty/kitty-mascot.txt"#' \
-        branding/fastfetch.jsonc > "$overlay/etc/fastfetch/config.jsonc"
+    install -m 0644 branding/fastfetch.jsonc "$overlay/etc/fastfetch/config.jsonc"
     cat > "$overlay/init" <<'INIT'
 #!/bin/bash
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin

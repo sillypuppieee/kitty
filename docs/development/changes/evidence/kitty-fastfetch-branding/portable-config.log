@@ -1,0 +1,7 @@
++ git show HEAD:branding/fastfetch.jsonc
++ sed 's#"[^"]*/kitty-mascot\.txt"#"/usr/share/kitty/kitty-mascot.txt"#'
++ cmp - branding/fastfetch.jsonc
++ python -m json.tool branding/fastfetch.jsonc
++ bash -n scripts/build/kitty-development-iso
++ sha256sum branding/fastfetch.jsonc
+69e6ef756f3244993959abbb3d70c55de37f1c8e787af74d478241c2e2e0db3d  branding/fastfetch.jsonc

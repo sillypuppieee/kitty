@@ -1,0 +1,19 @@
+{
+  "id": "BRAND-002",
+  "recorded_at": "2026-12-16T21:18:00Z",
+  "files": ["branding/fastfetch.jsonc", "scripts/build/kitty-development-iso", "docs/development/FASTFETCH-BRANDING.md"],
+  "configuration_symbols": ["logo.source", "logo.type"],
+  "original": "Workspace location rewritten at ISO build time.",
+  "replacement": "The canonical logo.source is /usr/share/kitty/kitty-mascot.txt.",
+  "technical_explanation": "Use the exact previously installed configuration as the portable source file and install it unchanged.",
+  "reason": "Share one configuration between the boot image and native packaging without exposing a developer's source path.",
+  "expected_benefit": "The same mascot path works across installed systems.",
+  "compatibility": "The configuration bytes on a rebuilt ISO match the previous transform. A local development preview can set an explicit logo path.",
+  "dependencies": ["Fastfetch config search", "Installed Kitty mascot"],
+  "validation": {
+    "result": "pass: byte comparison against previous builder transformation, JSON and Bash syntax",
+    "log": "evidence/kitty-fastfetch-branding/portable-config.log"
+  },
+  "git_reference": "git log -1 --format=%H -- docs/development/changes/BRAND-002.md",
+  "rollback": "Revert the commit containing this record to restore the old build-time transformation."
+}
