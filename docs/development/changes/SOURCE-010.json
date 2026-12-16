@@ -1,0 +1,28 @@
+{
+  "id": "SOURCE-010",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "kitty/source/kitty-source",
+    "kitty/package-manager/tests/staged-transaction.sh"
+  ],
+  "configuration_symbols": [
+    "XDG_STATE_HOME"
+  ],
+  "original": "Package preparation required a separate command and an explicit directory.",
+  "replacement": "Resolve installed names and executable ownership through Portage and reopen the same version-specific workspace.",
+  "technical_explanation": "Resolve installed names and executable ownership through Portage and reopen the same version-specific workspace.",
+  "reason": "Enable source editing directly from an installed executable.",
+  "expected_benefit": "Enable source editing directly from an installed executable.",
+  "compatibility": "The explicit --workspace workflow still accepts existing Git trees. Ambiguous ownership stops with an error.",
+  "dependencies": [
+    "Portage installed-package database",
+    "Git"
+  ],
+  "validation": {
+    "command": "scripts/testing/portage-stage transaction source",
+    "result": "The executable path and the package name both resolved to the same prepared workspace. The source test, build, activation and restoration passed.",
+    "raw_evidence": "evidence/kitty-source-owner/transaction.log"
+  },
+  "git_reference": "Project history commit containing this record.",
+  "rollback": "Revert the project commit that introduced this record."
+}

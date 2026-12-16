@@ -191,7 +191,15 @@ portageq has_version / "$atom"
 if [[ "${1:-}" == source || "${1:-}" == registry || "${1:-}" == restore || "${1:-}" == stock-restore ]]; then
     export PATH="/scratch:$PATH"
     workspace=$(mktemp -d /scratch/kitty-source-test.XXXXXX)
-    /scratch/kitty-source prepare "$name" --workspace "$workspace/prepared"
+    if [[ "${1:-}" == source ]]; then
+        export XDG_STATE_HOME="$workspace/state"
+        prepared=$(/scratch/kitty-source open /usr/bin/kitty-source-check)
+        [[ $prepared == "$XDG_STATE_HOME/kitty/source/$atom-1" ]]
+        [[ $(/scratch/kitty-source open "$name") == "$prepared" ]]
+        mv "$prepared" "$workspace/prepared"
+    else
+        /scratch/kitty-source prepare "$name" --workspace "$workspace/prepared"
+    fi
     grep -Fx 'prepared fixture' "$workspace/prepared/fixture.txt"
     cp -a "$workspace/prepared" "$workspace/target"
     printf '%s\n' 'patched fixture' > "$workspace/prepared/fixture.txt"

@@ -154,10 +154,29 @@ def activate(directory, backup, yes):
     subprocess.run([*command, selector], env=dict(os.environ, PKGDIR=str(directory)), check=True)
 
 
+def installed_cpv(package, installed):
+    from portage.dbapi.dep_expand import dep_expand
+    from portage.exception import AmbiguousPackageName
+
+    if package.startswith("/"):
+        path = Path(package)
+        paths = {str(path), str(path.resolve())}
+        matches = {owner.mycpv for owner in installed._owners.get_owners(paths)}
+    else:
+        if not re.fullmatch(r"(?:[A-Za-z0-9+_.-]+/)?[A-Za-z0-9+_.-]+", package):
+            raise ValueError("Supply a package name, category/package or absolute installed path")
+        try:
+            matches = installed.match(dep_expand(package, mydb=installed))
+        except AmbiguousPackageName as error:
+            raise ValueError(f"Ambiguous package name {package!r}. Use category/package.") from error
+    if len(matches) != 1:
+        raise ValueError(f"Expected one installed version for {package!r}. Found {len(matches)}.")
+    return next(iter(matches))
+
+
 def prepare(atom, workspace, modification=None, available=False, test_only=False):
     """Re-run the current repository ebuild's preparation phases for an installed package."""
     import portage
-    from portage.dbapi.dep_expand import dep_expand
 
     workspace = workspace.absolute()
     if workspace.exists() or workspace.is_symlink():
@@ -169,8 +188,6 @@ def prepare(atom, workspace, modification=None, available=False, test_only=False
             raise ValueError("Available preparation needs an exact versioned atom") from error
         if requested.operator != "=" or requested.blocker or requested.use:
             raise ValueError("Available preparation needs an exact versioned atom")
-    elif not re.fullmatch(r"(?:[A-Za-z0-9+_.-]+/)?[A-Za-z0-9+_.-]+", atom):
-        raise ValueError("Supply a package name or category/package")
     trees = portage.db[portage.settings["EROOT"]]
     installed = trees["vartree"].dbapi
     source = trees["porttree"].dbapi
@@ -182,13 +199,7 @@ def prepare(atom, workspace, modification=None, available=False, test_only=False
         repository = cpv.repo
         installed_use = ""
     else:
-        try:
-            matches = installed.match(dep_expand(atom, mydb=installed))
-        except portage.exception.AmbiguousPackageName as error:
-            raise ValueError(f"Ambiguous package name {atom!r}. Use category/package.") from error
-        if len(matches) != 1:
-            raise ValueError(f"Expected one installed version for {atom!r}. Found {len(matches)}.")
-        cpv = matches[0]
+        cpv = installed_cpv(atom, installed)
         repository, installed_use = installed.aux_get(cpv, ["repository", "USE"])
     ebuild = source.findname(cpv, myrepo=repository) if repository else None
     if not ebuild:
@@ -203,7 +214,7 @@ def prepare(atom, workspace, modification=None, available=False, test_only=False
     workspace.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".kitty-prepare-", dir=workspace.parent) as directory:
         env = dict(os.environ, PORTAGE_TMPDIR=directory, KITTY_STANDARD="1")
-        subprocess.run(["ebuild", ebuild, "unpack", "prepare"], env=env, check=True)
+        subprocess.run(["ebuild", ebuild, "unpack", "prepare"], env=env, stdout=sys.stderr, check=True)
         package_dir = Path(directory) / "portage" / str(cpv)
         work = package_dir / "work"
         if not work.is_dir() or not (package_dir / ".prepared").is_file():
@@ -257,7 +268,30 @@ def prepare(atom, workspace, modification=None, available=False, test_only=False
         except OSError:
             workspace.rmdir()
             raise
-    print(workspace)
+
+
+def source_workspace(package, workspace):
+    if package is None:
+        if workspace is None:
+            raise ValueError("Supply a package or --workspace")
+        return workspace
+    import portage
+
+    installed = portage.db[portage.settings["EROOT"]]["vartree"].dbapi
+    cpv = installed_cpv(package, installed)
+    repository, = installed.aux_get(cpv, ["repository"])
+    if workspace is None:
+        state = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local/state")
+        workspace = Path(state) / "kitty/source" / str(cpv)
+    if not workspace.exists():
+        prepare(package, workspace)
+    provenance = Path(git(
+        workspace, "rev-parse", "--path-format=absolute", "--git-path", "kitty-source.json"
+    ).strip())
+    data = json.loads(provenance.read_text())
+    if (data["cpv"], data["repository"]) != (cpv, repository):
+        raise ValueError("The workspace belongs to a different package version or repository")
+    return workspace
 
 
 def write_document(document, path):
@@ -280,7 +314,8 @@ def main():
     subcommands = parser.add_subparsers(dest="action", required=True)
     for name in ("open", "edit", "diff", "status"):
         workspace_command = subcommands.add_parser(name)
-        workspace_command.add_argument("--workspace", required=True, type=Path)
+        workspace_command.add_argument("package", nargs="?")
+        workspace_command.add_argument("--workspace", type=Path)
     preparation = subcommands.add_parser("prepare")
     preparation.add_argument("package")
     preparation.add_argument("--workspace", required=True, type=Path)
@@ -363,9 +398,11 @@ def main():
             return 0
         if args.action == "prepare":
             prepare(args.package, args.workspace, available=args.available)
+            print(args.workspace.absolute())
             return 0
         if args.action in ("open", "edit", "diff", "status"):
-            workspace = Path(git(args.workspace, "rev-parse", "--show-toplevel").strip())
+            source = source_workspace(args.package, args.workspace)
+            workspace = Path(git(source, "rev-parse", "--show-toplevel").strip())
             if args.action == "open":
                 print(workspace)
             elif args.action == "edit":
