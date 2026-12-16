@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Boot the Kitty ISO through UEFI and check its interactive live shell."""
 
+import base64
 import json
 import os
 from pathlib import Path
@@ -22,6 +23,12 @@ command = [
     "-monitor", "none", "-nic", "none", "-no-reboot",
 ]
 screen = os.environ.get("KITTY_VM_SCREENSHOT")
+repository = os.environ.get("KITTY_VM_REPOSITORY_DISK")
+if repository:
+    command += ["-blockdev", json.dumps({
+        "node-name": "kittyrepo", "driver": "raw", "read-only": True,
+        "file": {"driver": "file", "filename": str(Path(repository).resolve(strict=True))},
+    }), "-device", "virtio-blk-pci,drive=kittyrepo"]
 temporary = tempfile.TemporaryDirectory(prefix="kitty-qemu-")
 if screen:
     qmp = Path(temporary.name) / "qmp"
@@ -56,14 +63,52 @@ def screenshot():
                         break
 
 
+repository_test = rb"""
+set -euxo pipefail
+mkdir -p /var/db/repos/gentoo
+mount -o ro /dev/vda /var/db/repos/gentoo
+test "$(cat /var/db/repos/gentoo/.kitty-repository-revision)" = ed2bff5fa42317729f08c98b8b4925611f09e16c
+portageq get_repo_path / gentoo
+test -f /var/db/repos/gentoo/sys-libs/zlib/Manifest
+repo=/var/db/repos/kitty-live-test
+mkdir -p "$repo"/{profiles,metadata,app-test/kitty-live-zlib}
+printf 'kitty-live-test\n' > "$repo/profiles/repo_name"
+printf 'app-test\n' > "$repo/profiles/categories"
+printf 'masters = gentoo\nthin-manifests = true\n' > "$repo/metadata/layout.conf"
+printf '[kitty-live-test]\nlocation = %s\nauto-sync = no\n' "$repo" > /etc/portage/repos.conf/kitty-live-test.conf
+cat > "$repo/app-test/kitty-live-zlib/kitty-live-zlib-1.ebuild" <<'EBUILD'
+EAPI=8
+DESCRIPTION="Live repository installation test"
+SLOT="0"
+KEYWORDS="amd64"
+DEPEND="sys-libs/zlib"
+RDEPEND="${DEPEND}"
+S="${WORKDIR}"
+src_compile() {
+    printf '#include <stdio.h>\n#include <zlib.h>\nint main(void) { puts(zlibVersion()); }\n' > live.c
+    "${CC:-cc}" live.c -lz -o kitty-live-zlib || die
+}
+src_install() {
+    dobin kitty-live-zlib
+}
+EBUILD
+kat --ignore-default-opts --package-moves=n --oneshot app-test/kitty-live-zlib
+portageq has_version / app-test/kitty-live-zlib::kitty-live-test
+kitty-live-zlib | grep -E '^[0-9]+\.[0-9]+'
+kat --ignore-default-opts --package-moves=n --unmerge app-test/kitty-live-zlib
+test ! -e /usr/bin/kitty-live-zlib
+"""
+
+
 with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                       stderr=subprocess.STDOUT) as guest, selectors.DefaultSelector() as selector:
     selector.register(guest.stdout, selectors.EVENT_READ)
-    deadline = time.monotonic() + 180
+    deadline = time.monotonic() + (600 if repository else 180)
     output = bytearray()
     first_boot_answered = False
     sent = False
     verified = re.compile(rb"(?:^|[\r\n])KITTY_SHELL_VERIFIED\r?\n")
+    failed = re.compile(rb"(?:^|[\r\n])KITTY_SHELL_FAILED\r?\n")
     try:
         while time.monotonic() < deadline:
             if not selector.select(timeout=1):
@@ -95,12 +140,19 @@ with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                     checks += (b"portageq has_version / sys-apps/portage::kitty && "
                                b"test ! -d /var/db/pkg/sys-apps/portage-3.0.83-r1 && "
                                b"portageq best_version / sys-apps/portage && ")
+                if repository:
+                    checks += (b"printf '%s' '" + base64.b64encode(repository_test)
+                               + b"' | base64 -d >/tmp/kitty-repository-test && "
+                               b"bash /tmp/kitty-repository-test && ")
                 if screen:
                     checks += (b"{ printf '\\033c'; cat /etc/os-release; uname -r; "
                                b"/sbin/openrc --version; kat --version; } >/dev/tty0 && ")
-                guest.stdin.write(checks + b"printf '%s%s\\n' KITTY_SHELL_ VERIFIED\n")
+                guest.stdin.write(checks + b"printf '%s%s\\n' KITTY_SHELL_ VERIFIED"
+                                  b" || printf '%s%s\\n' KITTY_SHELL_ FAILED\n")
                 guest.stdin.flush()
                 sent = True
+            if failed.search(output):
+                raise RuntimeError("A live shell acceptance check failed")
             if verified.search(output):
                 for value in (b"KAT ", b"OpenRC ", b"7.3.8"):
                     if value not in output:
