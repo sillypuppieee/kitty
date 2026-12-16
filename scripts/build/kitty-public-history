@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Export a review bundle with local development files removed from its history.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+output=${1:?Usage: kitty-public-history ABSOLUTE-BUNDLE-PATH}
+[[ $output == /* && ! -e $output ]]
+ref=$(git symbolic-ref --quiet HEAD)
+expected_tree=$(git rev-parse 'HEAD^{tree}')
+scratch=$(mktemp -d /tmp/kitty-public-history.XXXXXX)
+trap 'rm -rf -- "$scratch"' EXIT
+git clone --no-local --single-branch --branch "${ref#refs/heads/}" --bare . "$scratch/review.git"
+cat > "$scratch/filter.py" <<'PYTHON'
+from pathlib import PurePosixPath
+import fnmatch
+import os
+import subprocess
+import sys
+
+private_dirs = {
+    ".agents", ".aws", ".claude", ".codex", ".cursor", ".gnupg", ".ssh",
+    "briefs", "prompts",
+}
+private_names = {
+    "AGENTS.md", "CLAUDE.md", ".mcp.json", ".netrc",
+    "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519",
+}
+private_patterns = (
+    ".env", ".env.*", "megaprompt.*", "*.prompt.md", "*.prompt.txt",
+    "*.brief.md", "*.brief.txt", "*.pem", "*.key", "*.p12", "*.pfx", "*.jks", "*.keystore",
+)
+
+def private(path):
+    if not path:
+        return False
+    parts = PurePosixPath(os.fsdecode(path)).parts
+    return any(part in private_dirs for part in parts[:-1]) or parts[-1] in private_names or any(
+        fnmatch.fnmatchcase(parts[-1], pattern) for pattern in private_patterns
+    )
+
+listing = ["git", "ls-tree", "-rz", "--name-only", sys.argv[1]] if len(sys.argv) == 2 else ["git", "ls-files", "-z"]
+files = [path for path in subprocess.check_output(listing).split(b"\0") if private(path)]
+if not files:
+    sys.exit(0)
+if len(sys.argv) == 2:
+    sys.exit("Private paths remain in a commit selected for export")
+subprocess.run(["git", "update-index", "--force-remove", "-z", "--stdin"],
+               input=b"\0".join(files) + b"\0", check=True)
+PYTHON
+cd "$scratch/review.git"
+FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch --prune-empty \
+    --index-filter "python3 '$scratch/filter.py'" -- "$ref"
+test "$(git rev-parse "$ref^{tree}")" = "$expected_tree"
+while IFS= read -r commit; do
+    python3 "$scratch/filter.py" "$commit"
+done < <(git rev-list "$ref")
+credentials='BEGIN (OPENSSH |RSA |EC |DSA |PGP )?PRIVATE KEY|AKIA[A-Z0-9]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}'
+if [[ -n $(git log "$ref" --format=%H -G "$credentials" -- .) ]]; then
+    printf '%s\n' 'Potential credential signature detected in export history.' >&2
+    exit 1
+fi
+git bundle create "$output" "$ref"
+git bundle verify "$output"
+sha256sum -- "$output"

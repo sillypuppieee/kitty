@@ -1,0 +1,25 @@
+{
+  "id": "PRIVACY-001",
+  "recorded_at": "2026-12-16",
+  "files": [
+    ".gitignore",
+    "scripts/build/kitty-public-history"
+  ],
+  "configuration_symbols": [],
+  "original": "The current repository tracked the local instructions file in earlier commits.",
+  "replacement": "Keep local instructions and credential paths ignored and produce a separate history export with private paths filtered from every commit.",
+  "technical_explanation": "Keep local instructions and credential paths ignored and produce a separate history export with private paths filtered from every commit.",
+  "reason": "Make the project reviewable without publishing workspace-only development material.",
+  "expected_benefit": "Keep local instructions and credential paths ignored and produce a separate history export with private paths filtered from every commit.",
+  "compatibility": "The existing local branch keeps its commit history. The sanitized bundle preserves the current public tree and rewrites affected ancestry.",
+  "dependencies": [
+    "Kitty workspace and previously verified stage"
+  ],
+  "validation": {
+    "command": "scripts/build/kitty-public-history ABSOLUTE-BUNDLE-PATH",
+    "result": "The bundled branch reconstructed the exact public tree. The per-commit path scan and common credential-pattern audit passed.",
+    "raw_evidence": "evidence/kitty-public-history/preview.log"
+  },
+  "git_reference": "Project commit containing this record.",
+  "rollback": "Revert the project commit or use the preserved previous package and source."
+}
