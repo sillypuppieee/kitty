@@ -1,0 +1,207 @@
+From 71bb3cdb9c8908637fa52af36a6092f9f2ee0d05 Mon Sep 17 00:00:00 2001
+From: Kitty Maintainers <maintainers@kitty.invalid>
+Date: Wed, 16 Dec 2026 13:51:17 +0000
+Subject: [PATCH] Report observed Ninja compile steps in the native dashboard
+
+---
+ lib/_emerge/EbuildPhase.py           | 14 ++++++-
+ lib/_emerge/EbuildProcess.py         |  7 +++-
+ lib/_emerge/kitty_events.py          |  7 ++++
+ lib/_emerge/kitty_ninja_progress.py  | 60 ++++++++++++++++++++++++++++
+ lib/_emerge/meson.build              |  1 +
+ lib/portage/package/ebuild/config.py |  2 +
+ 6 files changed, 89 insertions(+), 2 deletions(-)
+ create mode 100644 lib/_emerge/kitty_ninja_progress.py
+
+diff --git a/lib/_emerge/EbuildPhase.py b/lib/_emerge/EbuildPhase.py
+index a4122c7..b343c7f 100644
+--- a/lib/_emerge/EbuildPhase.py
++++ b/lib/_emerge/EbuildPhase.py
+@@ -46,6 +46,8 @@ from _emerge.EbuildProcess import EbuildProcess
+ from _emerge.MiscFunctionsProcess import MiscFunctionsProcess
+ from _emerge.PackagePhase import PackagePhase
+ from _emerge.TaskSequence import TaskSequence
++from _emerge.kitty_events import compile_progress_enabled
++from _emerge.kitty_ninja_progress import NinjaProgress
+ 
+ 
+ async def _setup_locale(settings):
+@@ -370,16 +372,26 @@ class EbuildPhase(CompositeTask):
+                 # it's considered to be an error message.
+                 fd_pipes = {1: sys.__stderr__.fileno()}
+ 
++        logfile = self._get_log_path()
++        ninja = (
++            self.phase == "compile" and logfile and compile_progress_enabled()
++            and "NINJA_STATUS" not in self.settings
++        )
+         ebuild_process = EbuildProcess(
+             actionmap=self.actionmap,
+             background=self.background,
+             fd_pipes=fd_pipes,
+-            logfile=self._get_log_path(),
++            logfile=logfile,
++            ninja_progress=bool(ninja),
+             phase=self.phase,
+             scheduler=self.scheduler,
+             settings=self.settings,
+         )
+ 
++        if ninja:
++            progress = NinjaProgress(self.scheduler, logfile, str(self.settings.mycpv))
++            ebuild_process.addExitListener(progress.finish)
++            progress.start()
+         self._start_task(ebuild_process, self._ebuild_exit)
+ 
+     def _ebuild_exit(self, ebuild_process):
+diff --git a/lib/_emerge/EbuildProcess.py b/lib/_emerge/EbuildProcess.py
+index ed7a305..8d8a0bf 100644
+--- a/lib/_emerge/EbuildProcess.py
++++ b/lib/_emerge/EbuildProcess.py
+@@ -2,10 +2,11 @@
+ # Distributed under the terms of the GNU General Public License v2
+ 
+ from _emerge.AbstractEbuildProcess import AbstractEbuildProcess
++from _emerge.kitty_ninja_progress import STATUS
+ 
+ 
+ class EbuildProcess(AbstractEbuildProcess):
+-    __slots__ = ("actionmap",)
++    __slots__ = ("actionmap", "ninja_progress")
+ 
+     def _spawn(self, args, **kwargs):
+         from portage.package.ebuild.doebuild import _doebuild_spawn, _spawn_actionmap
+@@ -16,6 +17,8 @@ class EbuildProcess(AbstractEbuildProcess):
+ 
+         if self._dummy_pipe_fd is not None:
+             self.settings["PORTAGE_PIPE_FD"] = str(self._dummy_pipe_fd)
++        if self.ninja_progress:
++            self.settings["NINJA_STATUS"] = STATUS
+ 
+         try:
+             return _doebuild_spawn(
+@@ -23,3 +26,5 @@ class EbuildProcess(AbstractEbuildProcess):
+             )
+         finally:
+             self.settings.pop("PORTAGE_PIPE_FD", None)
++            if self.ninja_progress:
++                self.settings.pop("NINJA_STATUS", None)
+diff --git a/lib/_emerge/kitty_events.py b/lib/_emerge/kitty_events.py
+index 6dead49..94a75bf 100644
+--- a/lib/_emerge/kitty_events.py
++++ b/lib/_emerge/kitty_events.py
+@@ -53,6 +53,10 @@ def journal_enabled():
+     return _emit is not None
+ 
+ 
++def compile_progress_enabled():
++    return _owner == os.getpid() and (_emit is not None or _progress == "dashboard")
++
++
+ def _bar(completed, total, finished=False):
+     width = max(8, min(24, shutil.get_terminal_size((80, 24)).columns - 30))
+     percent = min(100 if finished else 99, (100 * completed) // max(total, 1))
+@@ -113,6 +117,9 @@ def emit_progress(event, **fields):
+         if _progress == "dashboard":
+             start = _jobs.get(fields["package"], time.monotonic())
+             message += f" · {int(time.monotonic() - start)}s" + _resources()
++    elif event == "compile_steps" and _progress == "dashboard":
++        completed, total = fields["completed"], fields["total"]
++        message = f"{fields['package']} · Ninja {completed}/{total} steps ({100 * completed // total}%)"
+     elif event == "transaction_finished" and _progress == "dashboard" and _total:
+         elapsed = int(fields["elapsed_seconds"])
+         if fields["exit_status"] == 0 and _completed == _total:
+diff --git a/lib/_emerge/kitty_ninja_progress.py b/lib/_emerge/kitty_ninja_progress.py
+new file mode 100644
+index 0000000..fa905b4
+--- /dev/null
++++ b/lib/_emerge/kitty_ninja_progress.py
+@@ -0,0 +1,60 @@
++# SPDX-License-Identifier: GPL-2.0-only
++"""Read measured Ninja step counts from the active compile log."""
++
++import os
++import re
++import stat
++
++from _emerge.kitty_events import emit_progress
++
++STATUS = "[kitty-ninja %f/%t] "
++_STEP = re.compile(rb"\[kitty-ninja ([0-9]{1,9})/([0-9]{1,9})\] ")
++_TAIL = 64 * 1024
++
++
++class NinjaProgress:
++    def __init__(self, scheduler, logfile, package):
++        self.scheduler = scheduler
++        self.logfile = logfile
++        self.package = package
++        self.last = None
++        self.handle = None
++        try:
++            info = os.stat(logfile, follow_symlinks=False)
++            self.origin = (info.st_ino, info.st_size)
++        except OSError:
++            self.origin = (None, 0)
++
++    def start(self):
++        self.handle = self.scheduler.call_later(1, self._tick)
++
++    def _tick(self):
++        self._read()
++        self.start()
++
++    def _read(self):
++        try:
++            fd = os.open(self.logfile, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
++            with os.fdopen(fd, "rb") as stream:
++                info = os.fstat(stream.fileno())
++                if not stat.S_ISREG(info.st_mode):
++                    return
++                origin_inode, origin_size = self.origin
++                if info.st_ino != origin_inode or info.st_size < origin_size:
++                    origin_size = 0
++                stream.seek(max(0, origin_size, info.st_size - _TAIL))
++                chunk = stream.read(_TAIL)
++        except OSError:
++            return
++        matches = _STEP.findall(chunk)
++        if matches:
++            completed, total = map(int, matches[-1])
++            if 0 < completed <= total and self.last != (completed, total):
++                self.last = completed, total
++                emit_progress("compile_steps", package=self.package, tool="ninja",
++                              completed=completed, total=total)
++
++    def finish(self, task):
++        if self.handle is not None:
++            self.handle.cancel()
++        self._read()
+diff --git a/lib/_emerge/meson.build b/lib/_emerge/meson.build
+index 9bad926..42e11e6 100644
+--- a/lib/_emerge/meson.build
++++ b/lib/_emerge/meson.build
+@@ -87,6 +87,7 @@ py.install_sources(
+         'is_valid_package_atom.py',
+         'kitty_build_history.py',
+         'kitty_events.py',
++        'kitty_ninja_progress.py',
+         'kat_identity.py',
+         'kat_modifications.py',
+         'kitty_repositories.py',
+diff --git a/lib/portage/package/ebuild/config.py b/lib/portage/package/ebuild/config.py
+index a506a34..a77e27f 100644
+--- a/lib/portage/package/ebuild/config.py
++++ b/lib/portage/package/ebuild/config.py
+@@ -3370,6 +3370,8 @@ class config:
+                 whitelist = []
+                 if "rpm" == phase:
+                     whitelist.append("RPMDIR")
++                elif phase == "compile":
++                    whitelist.append("NINJA_STATUS")
+                 for k in whitelist:
+                     v = self.get(k)
+                     if v is not None:
+-- 
+2.56.1
+

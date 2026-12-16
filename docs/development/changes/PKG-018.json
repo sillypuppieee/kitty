@@ -1,0 +1,38 @@
+{
+  "id": "PKG-018",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "kitty/package-manager/source/lib/_emerge/EbuildPhase.py",
+    "kitty/package-manager/source/lib/_emerge/EbuildProcess.py",
+    "kitty/package-manager/source/lib/_emerge/kitty_events.py",
+    "kitty/package-manager/source/lib/_emerge/kitty_ninja_progress.py",
+    "kitty/package-manager/source/lib/_emerge/meson.build",
+    "kitty/package-manager/source/lib/portage/package/ebuild/config.py",
+    "kitty/package-manager/patches/0020-ninja-compile-progress.patch",
+    "kitty/package-manager/tests/staged-ninja-progress.sh",
+    "scripts/testing/portage-stage"
+  ],
+  "configuration_symbols": [
+    "NINJA_STATUS",
+    "--kitty-progress",
+    "KITTY_EVENT_FD"
+  ],
+  "original": "The terminal reported ebuild phases and completed package jobs.",
+  "replacement": "Read actual completed and total steps from the active compile log when Ninja uses the scoped status prefix.",
+  "technical_explanation": "Read actual completed and total steps from the active compile log when Ninja uses the scoped status prefix.",
+  "reason": "Make the dashboard useful during long Ninja compilations.",
+  "expected_benefit": "Make the dashboard useful during long Ninja compilations.",
+  "compatibility": "User-supplied Ninja status takes precedence. Other build systems continue to report package phases.",
+  "dependencies": [
+    "Native staged KAT",
+    "Ninja",
+    "Portage compile log"
+  ],
+  "validation": {
+    "command": "scripts/testing/portage-stage ninja-progress",
+    "result": "The installed fixture produced real 1/3, 2/3 and 3/3 progress and passed the package merge.",
+    "raw_evidence": "evidence/kat-ninja/transaction.log"
+  },
+  "git_reference": "71bb3cdb9c8908637fa52af36a6092f9f2ee0d05",
+  "rollback": "Revert this project commit and use the previous verified payload."
+}

@@ -70,6 +70,11 @@ case "${1:-}" in
             --ro-bind "$PWD/kitty/package-manager/tests/staged-self-customisation.sh" /scratch/self-customisation.sh \
             -- /bin/bash /scratch/self-customisation.sh
         ;;
+    ninja-progress)
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" \
+            --ro-bind "$PWD/kitty/package-manager/tests/staged-ninja-progress.sh" /scratch/ninja-progress.sh \
+            -- /bin/bash /scratch/ninja-progress.sh
+        ;;
     recovery)
         "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" --ro-bind "$PWD/kitty/package-manager/tests/staged-recovery.sh" /scratch/recovery.sh -- /bin/bash /scratch/recovery.sh "${@:2}"
         ;;
@@ -137,10 +142,20 @@ case "${1:-}" in
                 test "$(PORTAGE_CONFIGROOT="$root" portageq envvar KITTY_RECOVERY_COMPILER)" = gcc
                 test "$(PORTAGE_CONFIGROOT="$root" portageq envvar KITTY_BINARY_ASK_MIN_SECONDS)" = 900
                 test "$(grep -c "^# BEGIN kitty-config$" "$root/etc/portage/make.conf")" = 1
+                configured=$(mktemp -d /scratch/kitty-config-first.XXXXXX)
+                printf "%s\n" y minimal source manual 1800 |
+                    /scratch/kitty-config --first-boot --config-root "$configured"
+                test -f "$configured/var/lib/kitty/first-boot"
+                test "$(PORTAGE_CONFIGROOT="$configured" portageq envvar KITTY_RECOVERY)" = manual
+                /scratch/kitty-config --first-boot --config-root "$configured" </dev/null
+                declined=$(mktemp -d /scratch/kitty-config-first.XXXXXX)
+                printf "n\n" | /scratch/kitty-config --first-boot --config-root "$declined"
+                test -f "$declined/var/lib/kitty/first-boot"
+                test ! -e "$declined/etc/portage/make.conf"
             '
         ;;
     *)
-        echo "Usage: $0 build|verify|transaction|recovery|config|stock-engine|use-policy|providers|license-policy|pinned-repo|adaptive|generate-ebuild|self-customisation" >&2
+        echo "Usage: $0 build|verify|transaction|recovery|config|stock-engine|use-policy|providers|license-policy|pinned-repo|adaptive|generate-ebuild|self-customisation|ninja-progress" >&2
         exit 2
         ;;
 esac
