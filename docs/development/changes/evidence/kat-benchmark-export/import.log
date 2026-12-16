@@ -1,0 +1,4 @@
+Kitty build history verification failed (/scratch/peer-timing.sqlite): SHA-256 mismatch
+{"atom": "app-test/kitty-zlib-timing", "seconds": 3.955162525177002, "samples": 5, "basis": "inferred", "confidence": "medium"}
+Filesystem       1B-blocks        Used  Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 84764721152 7302463488  93% /home/lillie/Projects/kitty

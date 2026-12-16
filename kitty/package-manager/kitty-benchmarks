@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
+"""Export selected local KAT build samples and verify pinned datasets."""
+
+import argparse
+from contextlib import closing
+import hashlib
+import json
+import os
+from pathlib import Path
+import sqlite3
+import sys
+import tempfile
+
+FIELDS = (
+    "atom", "cpv", "repo", "use_flags", "architecture", "cpu", "threads", "memory_gib",
+    "storage", "chost", "compiler", "compiler_version", "cflags", "cxxflags", "makeopts",
+    "cache_state", "score_suite", "single_score", "multi_score", "seconds",
+)
+
+
+def export(database, output, atoms):
+    database = database.resolve(strict=True)
+    columns = ", ".join(FIELDS)
+    placeholders = ", ".join("?" for _ in atoms)
+    with tempfile.NamedTemporaryFile(dir=output.parent) as temporary:
+        with closing(sqlite3.connect(temporary.name)) as result:
+            result.execute("PRAGMA trusted_schema=OFF")
+            result.execute("ATTACH DATABASE ? AS local", (database.as_uri() + "?mode=ro",))
+            result.execute(
+                f"CREATE TABLE source_samples AS SELECT {columns} FROM local.source_samples "
+                f"WHERE atom IN ({placeholders}) ORDER BY rowid", atoms,
+            )
+            if not result.execute("SELECT COUNT(*) FROM source_samples").fetchone()[0]:
+                raise ValueError("No local measurements matched the selected package atoms")
+            result.commit()
+        os.link(temporary.name, output)
+
+
+def inspect(dataset, expected):
+    if dataset.stat().st_size > 64 * 1024 * 1024:
+        raise ValueError("The dataset exceeds KAT's 64 MiB limit")
+    with dataset.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    if expected is not None and expected != digest:
+        raise ValueError("The dataset SHA-256 differs from the pinned digest")
+    with closing(sqlite3.connect(dataset.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        db.execute("PRAGMA trusted_schema=OFF")
+        if db.execute("PRAGMA quick_check").fetchone() != ("ok",):
+            raise ValueError("SQLite reported an integrity error")
+        db.execute(f"SELECT {', '.join(FIELDS)} FROM source_samples LIMIT 0")
+        samples = dict(db.execute("SELECT atom, COUNT(*) FROM source_samples GROUP BY atom"))
+    print(json.dumps({"file": str(dataset.resolve()), "sha256": digest, "samples": samples}, indent=2))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    bundle = commands.add_parser("export")
+    bundle.add_argument("--database", type=Path, default=Path("/var/cache/edb/kitty-build-history.sqlite"))
+    bundle.add_argument("--output", type=Path, required=True)
+    bundle.add_argument("--atom", action="append", required=True)
+    verify = commands.add_parser("verify")
+    verify.add_argument("dataset", type=Path)
+    verify.add_argument("--sha256", required=True)
+    args = parser.parse_args()
+    try:
+        if args.command == "export":
+            export(args.database, args.output, args.atom)
+            inspect(args.output, None)
+        else:
+            inspect(args.dataset, args.sha256)
+    except (OSError, ValueError, sqlite3.Error) as error:
+        print(f"kitty-benchmarks: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

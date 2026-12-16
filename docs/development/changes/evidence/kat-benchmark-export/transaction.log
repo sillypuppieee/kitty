@@ -1,0 +1,23 @@
++ output=/home/lillie/Projects/kitty/releases/portage/kat-1.0.0-dev/benchmarks/zlib-1.4-thinkpad.sqlite
++ kitty/package-manager/kitty-benchmarks export --database build/portage/staging-001/root/var/cache/edb/kitty-build-history.sqlite --atom app-test/kitty-zlib-timing --output /home/lillie/Projects/kitty/releases/portage/kat-1.0.0-dev/benchmarks/zlib-1.4-thinkpad.sqlite
+{
+  "file": "/home/lillie/Projects/kitty/releases/portage/kat-1.0.0-dev/benchmarks/zlib-1.4-thinkpad.sqlite",
+  "sha256": "70b77b6b1fd6c8711420c85c399ceef71c703a67f122b42d50172244e8f5958f",
+  "samples": {
+    "app-test/kitty-zlib-timing": 5
+  }
+}
+++ sha256sum /home/lillie/Projects/kitty/releases/portage/kat-1.0.0-dev/benchmarks/zlib-1.4-thinkpad.sqlite
+++ cut '-d ' -f1
++ expected=70b77b6b1fd6c8711420c85c399ceef71c703a67f122b42d50172244e8f5958f
++ kitty/package-manager/kitty-benchmarks verify /home/lillie/Projects/kitty/releases/portage/kat-1.0.0-dev/benchmarks/zlib-1.4-thinkpad.sqlite --sha256 70b77b6b1fd6c8711420c85c399ceef71c703a67f122b42d50172244e8f5958f
+{
+  "file": "/home/lillie/Projects/kitty/releases/portage/kat-1.0.0-dev/benchmarks/zlib-1.4-thinkpad.sqlite",
+  "sha256": "70b77b6b1fd6c8711420c85c399ceef71c703a67f122b42d50172244e8f5958f",
+  "samples": {
+    "app-test/kitty-zlib-timing": 5
+  }
+}
+++ printf %064d 0
++ kitty/package-manager/kitty-benchmarks verify /home/lillie/Projects/kitty/releases/portage/kat-1.0.0-dev/benchmarks/zlib-1.4-thinkpad.sqlite --sha256 0000000000000000000000000000000000000000000000000000000000000000
+kitty-benchmarks: The dataset SHA-256 differs from the pinned digest

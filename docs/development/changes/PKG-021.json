@@ -1,0 +1,27 @@
+{
+  "id": "PKG-021",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "kitty/package-manager/kitty-benchmarks",
+    "scripts/testing/portage-stage"
+  ],
+  "configuration_symbols": [
+    "KITTY_BUILD_HISTORY_DATASETS"
+  ],
+  "original": "Real timing samples existed in the staged local database.",
+  "replacement": "Export selected real samples to a shareable SQLite dataset, verify its SHA-256 and validate the data through native KAT.",
+  "technical_explanation": "Export selected real samples to a shareable SQLite dataset, verify its SHA-256 and validate the data through native KAT.",
+  "reason": "Make benchmark measurements portable while retaining package and build context.",
+  "expected_benefit": "Export selected real samples to a shareable SQLite dataset, verify its SHA-256 and validate the data through native KAT.",
+  "compatibility": "External measurements are inferred even when the hardware looks identical. The digest verifies dataset integrity.",
+  "dependencies": [
+    "Kitty workspace and previously verified stage"
+  ],
+  "validation": {
+    "command": "scripts/testing/portage-stage benchmark-dataset DATASET SHA256",
+    "result": "Five real source samples round-tripped into the verified dataset. With local data absent, native KAT returned an inferred estimate. A bad pin produced a diagnostic and yielded zero estimates.",
+    "raw_evidence": "evidence/kat-benchmark-export/import.log"
+  },
+  "git_reference": "Project commit containing this record.",
+  "rollback": "Revert the project commit or use the preserved previous package and source."
+}
