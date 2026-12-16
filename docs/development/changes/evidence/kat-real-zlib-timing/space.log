@@ -1,0 +1,5 @@
+Estimated peak for the small zlib source and staging workload: 128 MiB.
+Filesystem       1B-blocks        Used  Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 84757983232 7309201408  93% /home/lillie/Projects/kitty
+Filesystem       1B-blocks        Used  Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 84759724032 7307460608  93% /home/lillie/Projects/kitty

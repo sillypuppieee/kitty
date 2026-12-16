@@ -1,0 +1,26 @@
+{
+  "id": "PKG-020",
+  "recorded_at": "2026-12-16",
+  "files": [
+    "scripts/testing/portage-stage",
+    "kitty/package-manager/tests/staged-real-timing.sh"
+  ],
+  "configuration_symbols": [],
+  "original": "Timing coverage used controlled fixtures.",
+  "replacement": "Run the pinned zlib 1.4 source and tests five times through native KAT with the local reference ebuild.",
+  "technical_explanation": "Run the pinned zlib 1.4 source and tests five times through native KAT with the local reference ebuild.",
+  "reason": "Measure five real zlib source builds on the development ThinkPad",
+  "expected_benefit": "Run the pinned zlib 1.4 source and tests five times through native KAT with the local reference ebuild.",
+  "compatibility": "The measurements describe the reference ebuild and its exact settings and repository.",
+  "dependencies": [
+    "Installed staged KAT",
+    "Verified development artifacts"
+  ],
+  "validation": {
+    "command": "scripts/testing/portage-stage real-timing",
+    "result": "The estimator reported five measured samples, a median of 3.96 seconds and high confidence for the exact staged package. Hardware detection identified NVMe storage.",
+    "raw_evidence": "evidence/kat-real-zlib-timing/transaction.log"
+  },
+  "git_reference": "25f66479350c9d86cd1ff57e18f3316b26d2997c",
+  "rollback": "Revert the project commit and use the preserved earlier stage or release."
+}

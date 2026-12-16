@@ -70,6 +70,34 @@ case "${1:-}" in
             --ro-bind "$PWD/kitty/package-manager/tests/staged-self-customisation.sh" /scratch/self-customisation.sh \
             -- /bin/bash /scratch/self-customisation.sh
         ;;
+    real-timing)
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" --ro-bind /sys /sys \
+            --ro-bind "$PWD/sources/base/zlib/zlib-v1.4.tar.gz" /scratch/zlib-v1.4.tar.gz \
+            --ro-bind "$PWD/kitty/package-manager/tests/staged-real-timing.sh" /scratch/real-timing.sh \
+            -- /bin/bash /scratch/real-timing.sh
+        ;;
+    modification-use)
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" \
+            --ro-bind "$(command -v git)" /scratch/git \
+            --ro-bind "$PWD/kitty/source/kitty-source" /scratch/kitty-source \
+            --ro-bind "$PWD/kitty/package-manager/tests/staged-modification-use.sh" /scratch/modification-use.sh \
+            -- /bin/bash /scratch/modification-use.sh
+        ;;
+    completions)
+        "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" -- /bin/bash -exo pipefail -c '
+            kat-complete --kitty-package-mode=b | grep -Fx -- --kitty-package-mode=binary
+            kat-complete sys-libs/zl | grep -Fx sys-libs/zlib
+            kat-complete sys-libs/zlib::gen | grep -Fx sys-libs/zlib::gentoo
+            kat-complete @sys | grep -Fx @system
+            source /usr/share/bash-completion/completions/kat
+            COMP_WORDS=(kat sys-libs/zl)
+            COMP_CWORD=1
+            _kitty_kat_completion
+            printf "%s\n" "${COMPREPLY[@]}" | grep -Fx sys-libs/zlib
+            test -f /usr/share/zsh/site-functions/_kat
+        '
+        PATH="$scratch/payload/usr/bin:$PATH" fish -N -c             'source "$argv[1]"; complete -C "kat --kitty-progress=das"'             "$scratch/payload/usr/share/fish/vendor_completions.d/kat.fish" | grep -Fx -- --kitty-progress=dashboard
+        ;;
     ninja-progress)
         "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" \
             --ro-bind "$PWD/kitty/package-manager/tests/staged-ninja-progress.sh" /scratch/ninja-progress.sh \
@@ -155,7 +183,7 @@ case "${1:-}" in
             '
         ;;
     *)
-        echo "Usage: $0 build|verify|transaction|recovery|config|stock-engine|use-policy|providers|license-policy|pinned-repo|adaptive|generate-ebuild|self-customisation|ninja-progress" >&2
+        echo "Usage: $0 build|verify|transaction|recovery|config|stock-engine|use-policy|providers|license-policy|pinned-repo|adaptive|generate-ebuild|self-customisation|ninja-progress|completions|modification-use|real-timing" >&2
         exit 2
         ;;
 esac
