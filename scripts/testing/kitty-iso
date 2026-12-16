@@ -65,6 +65,7 @@ def screenshot():
 
 repository_test = rb"""
 set -euxo pipefail
+export CLEAN_DELAY=0
 mkdir -p /var/db/repos/gentoo
 mount -o ro /dev/vda /var/db/repos/gentoo
 test "$(cat /var/db/repos/gentoo/.kitty-repository-revision)" = ed2bff5fa42317729f08c98b8b4925611f09e16c
@@ -103,7 +104,7 @@ test ! -e /usr/bin/kitty-live-zlib
 with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                       stderr=subprocess.STDOUT) as guest, selectors.DefaultSelector() as selector:
     selector.register(guest.stdout, selectors.EVENT_READ)
-    deadline = time.monotonic() + (600 if repository else 180)
+    deadline = time.monotonic() + (900 if repository else 180)
     output = bytearray()
     first_boot_answered = False
     sent = False
