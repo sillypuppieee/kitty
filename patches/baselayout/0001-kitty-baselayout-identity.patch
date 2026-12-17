@@ -1,0 +1,48 @@
+--- a/baselayout-2.18-r1.ebuild
++++ b/baselayout-2.18-r100.ebuild
+@@ -1,14 +1,24 @@
+ # Copyright 1999-2026 Gentoo Authors
++# Copyright 2026 Kitty contributors
+ # Distributed under the terms of the GNU General Public License v2
+ 
+ EAPI=8
+ 
+-# Default to baselayout's PV as the OS version.
+-: "${BRANDING_OS_VERSION:=${PV}}"
+-: "${BRANDING_OS_VERSION_ID:=${PV}}"
++# Kitty's distribution version is independent of the base-layout version.
++: "${BRANDING_OS_NAME:=Kitty}"
++: "${BRANDING_OS_ID:=kitty}"
++: "${BRANDING_OS_ID_LIKE:=gentoo}"
++: "${BRANDING_OS_PRETTY_NAME:=Kitty}"
++: "${BRANDING_OS_VERSION:=1.0 development}"
++: "${BRANDING_OS_VERSION_ID:=1.0-dev}"
+ 
+ inherit branding multilib prefix
+ 
++# Omit upstream project support URLs until Kitty has its own endpoints.
++[[ ${BRANDING_OS_HOME_URL} != https://www.gentoo.org/ ]] || BRANDING_OS_HOME_URL=
++[[ ${BRANDING_OS_SUPPORT_URL} != https://www.gentoo.org/support/ ]] || BRANDING_OS_SUPPORT_URL=
++[[ ${BRANDING_OS_BUG_REPORT_URL} != https://bugs.gentoo.org/ ]] || BRANDING_OS_BUG_REPORT_URL=
++
+ DESCRIPTION="Filesystem baselayout and init scripts"
+ HOMEPAGE="https://wiki.gentoo.org/wiki/No_homepage"
+ if [[ ${PV} = 9999 ]]; then
+@@ -16,7 +26,7 @@
+ 	inherit git-r3
+ else
+ 	SRC_URI="https://gitweb.gentoo.org/proj/${PN}.git/snapshot/${P}.tar.bz2"
+-	KEYWORDS="~alpha amd64 arm arm64 ~hppa ~loong ~m68k ~mips ppc ppc64 ~riscv ~s390 ~sparc x86 ~arm64-macos ~x64-macos ~x64-solaris"
++	KEYWORDS="~amd64"
+ fi
+ 
+ LICENSE="GPL-2"
+@@ -252,6 +262,8 @@
+ 		install
+ 
+ 	insinto /etc
++	newins - issue <<< "${BRANDING_OS_NAME}"
++	newins - issue.logo <<< "${BRANDING_OS_NAME}"
+ 	newins - gentoo-release <<-EOF
+ 	${BRANDING_OS_NAME} Base System release ${PV}
+ 	EOF

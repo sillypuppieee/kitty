@@ -1,0 +1,28 @@
+{
+  "id": "BRAND-003",
+  "recorded_at": "2026-12-17T13:44:00Z",
+  "files": [
+    "repositories/official/sys-apps/baselayout/baselayout-2.18-r100.ebuild",
+    "repositories/official/sys-apps/baselayout/Manifest",
+    "patches/baselayout/0001-kitty-baselayout-identity.patch",
+    "patches/baselayout/series",
+    "scripts/testing/kitty-baselayout"
+  ],
+  "configuration_symbols": ["BRANDING_OS_NAME", "BRANDING_OS_ID", "BRANDING_OS_ID_LIKE", "BRANDING_OS_PRETTY_NAME", "BRANDING_OS_VERSION", "BRANDING_OS_VERSION_ID"],
+  "original": {"NAME": "Gentoo", "PRETTY_NAME": "Gentoo Linux", "ID": "gentoo", "VERSION_ID": "2.18"},
+  "replacement": {"NAME": "Kitty", "PRETTY_NAME": "Kitty", "ID": "kitty", "ID_LIKE": "gentoo", "VERSION_ID": "1.0-dev"},
+  "technical_explanation": "Use upstream branding variables and native baselayout ownership to generate identity metadata and login issue files.",
+  "reason": "Provide a tracked distribution identity change for existing Gentoo installations.",
+  "expected_benefit": "Consistent user-facing identity and native package rollback with existing file ownership.",
+  "compatibility": "Preserves baselayout's package atom, library and init layouts, os-release symlink and compatibility release path. The ID_LIKE value aids distribution-aware software.",
+  "dependencies": ["Gentoo baselayout 2.18 source and pinned repository Manifest", "branding eclass", "Portage and quickpkg"],
+  "validation": {
+    "command": "scripts/testing/kitty-baselayout baselayout-003",
+    "result": "pass: native source merge, metadata and login issue identity, original native GPKG rollback, identity restoration and unchanged system configuration files",
+    "log": "evidence/kitty-baselayout/verified-transaction.log",
+    "source_sha256": "fb3bafbef9b82288ffbb9017eb3a03931914363e6a62135f5257eadbf08439d5",
+    "upstream_repository_commit": "ed2bff5fa42317729f08c98b8b4925611f09e16c"
+  },
+  "git_reference": "git log -1 --format=%H -- docs/development/changes/BRAND-003.md",
+  "rollback": "Restore the checksummed stock baselayout GPKG captured with --include-config=y. Revert this commit to remove the downstream recipe."
+}

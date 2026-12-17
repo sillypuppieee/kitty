@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+variant=${1:-baselayout-001}
+[[ $variant =~ ^baselayout-[a-z0-9-]+$ ]]
+work="$PWD/build/portage/$variant"
+stage="$PWD/build/portage/migration-001/root"
+archive="$PWD/sources/base/baselayout"
+test -d "$stage"
+test ! -e "$work"
+df -B1 --output=avail .
+printf '%s\n' 'Estimated peak for native baselayout installation and rollback: 128 MiB.'
+available=$(df -B1 --output=avail . | tail -1)
+(( available >= 5 * 1024 ** 3 + 128 * 1024 ** 2 ))
+tools/kitty-clean --claim "build/portage/$variant" --subsystem portage --kind intermediate
+exec 8>build/storage-registry/active.lock
+flock -s 8
+mkdir -m 700 "$work/rollback"
+printf '%s\n' 'Gentoo baselayout source SHA-256'
+(cd "$archive" && sha256sum baselayout-2.18.tar.bz2)
+printf '%s\n' 'Checking the downstream recipe against its upstream patch'
+patch -s -o - upstream/gentoo/sys-apps/baselayout/baselayout-2.18-r1.ebuild \
+    < patches/baselayout/0001-kitty-baselayout-identity.patch |
+    cmp - repositories/official/sys-apps/baselayout/baselayout-2.18-r100.ebuild
+bwrap --die-with-parent --unshare-user --unshare-pid --unshare-uts --hostname kitty-stage --uid 0 --gid 0 --clearenv \
+    --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root \
+    --overlay-src "$stage" --tmp-overlay / --dev /dev --proc /proc --tmpfs /tmp \
+    --ro-bind "$PWD/upstream/gentoo" /var/db/repos/gentoo \
+    --ro-bind "$PWD/repositories/official" /var/db/repos/kitty \
+    --ro-bind "$archive" /distfiles --bind "$work/rollback" /rollback \
+    -- /bin/bash -euxo pipefail -c '
+    mkdir -p /etc/portage/repos.conf /etc/portage/package.accept_keywords
+    printf "[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n" > /etc/portage/repos.conf/kitty.conf
+    printf "=sys-apps/baselayout-2.18-r100::kitty ~amd64\n" > /etc/portage/package.accept_keywords/kitty-baselayout
+    export DISTDIR=/distfiles CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
+    export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news"
+    options=(--ignore-default-opts --package-moves=n --oneshot)
+    original=$(portageq best_version / sys-apps/baselayout)
+    test "$original" = sys-apps/baselayout-2.18-r1
+    sha256sum /etc/portage/make.conf /etc/fstab /etc/passwd /etc/group /etc/shadow > /tmp/system.sha
+    sha256sum /usr/lib/os-release > /tmp/original-release.sha
+    cp /etc/issue /tmp/original-issue
+    PKGDIR=/rollback BINPKG_FORMAT=gpkg quickpkg --include-config=y "=$original"
+    (cd /rollback && find . -type f -name "*.gpkg.tar" -exec sha256sum {} \; > SHA256SUMS && test -s SHA256SUMS)
+    emerge "${options[@]}" sys-apps/baselayout::kitty
+    portageq has_version / sys-apps/baselayout::kitty
+    test "$(readlink /etc/os-release)" = ../usr/lib/os-release
+    grep -F "obj /usr/lib/os-release " /var/db/pkg/sys-apps/baselayout-2.18-r100/CONTENTS
+    cat /etc/os-release
+    (source /etc/os-release; test "$NAME" = Kitty; test "$PRETTY_NAME" = Kitty; test "$ID" = kitty; test "$ID_LIKE" = gentoo)
+    grep -Fx Kitty /etc/issue
+    grep -Fx Kitty /etc/issue.logo
+    sha256sum --check --quiet /tmp/system.sha
+    (cd /rollback && sha256sum --strict -c SHA256SUMS)
+    PKGDIR=/rollback emerge "${options[@]}" --getbinpkg=n --usepkgonly "=$original::gentoo"
+    portageq has_version / "=$original::gentoo"
+    sha256sum --check --quiet /tmp/original-release.sha
+    cmp /etc/issue /tmp/original-issue
+    sha256sum --check /tmp/system.sha
+'
+df -B1 --output=avail .
