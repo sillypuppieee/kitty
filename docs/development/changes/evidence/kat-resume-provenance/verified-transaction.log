@@ -1,0 +1,328 @@
++ export PATH=/scratch:/usr/bin:/bin
++ PATH=/scratch:/usr/bin:/bin
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false CLEAN_DELAY=0
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ CLEAN_DELAY=0
++ opts=(--ignore-default-opts --package-moves=n --color=n)
++ portageq has_version / app-test/kitty-pinned-resume
+++ mktemp -d /scratch/kitty-pinned-repo.XXXXXX
++ scratch=/scratch/kitty-pinned-repo.Jza3SS
++ source=/scratch/kitty-pinned-repo.Jza3SS/repo
++ catalog=/etc/portage/kitty-repositories.toml
++ active_config=/etc/portage/repos.conf/kitty-pinned-fallback.conf
++ test '!' -e /etc/portage/kitty-repositories.toml
++ test '!' -e /etc/portage/repos.conf/kitty-pinned-fallback.conf
++ trap 'rm -f -- "$catalog" "$active_config"' EXIT
++ mkdir -p /scratch/kitty-pinned-repo.Jza3SS/repo/profiles /scratch/kitty-pinned-repo.Jza3SS/repo/metadata /scratch/kitty-pinned-repo.Jza3SS/repo/app-test/kitty-pinned-fixture /scratch/kitty-pinned-repo.Jza3SS/repo/app-test/kitty-pinned-resume
++ printf '%s\n' kitty-pinned-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ cat
++ cat
++ git init --template= /scratch/kitty-pinned-repo.Jza3SS/repo
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: will change to "main" in Git 3.0. To configure the initial branch name
+hint: to use in all of your new repositories, which will suppress this warning,
+hint: call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+hint:
+hint: Disable this message with "git config set advice.defaultBranchName false"
+Initialized empty Git repository in /scratch/kitty-pinned-repo.Jza3SS/repo/.git/
++ git -C /scratch/kitty-pinned-repo.Jza3SS/repo add .
++ git -C /scratch/kitty-pinned-repo.Jza3SS/repo -c user.name=Fixture -c user.email=fixture@kitty.invalid commit -m Fixture
+[master (root-commit) 59569b8] Fixture
+ 5 files changed, 21 insertions(+)
+ create mode 100644 app-test/kitty-pinned-fixture/kitty-pinned-fixture-1.ebuild
+ create mode 100644 app-test/kitty-pinned-resume/kitty-pinned-resume-1.ebuild
+ create mode 100644 metadata/layout.conf
+ create mode 100644 profiles/categories
+ create mode 100644 profiles/repo_name
+++ git -C /scratch/kitty-pinned-repo.Jza3SS/repo rev-parse HEAD
++ revision=59569b8fdebcbcb9d32eb08c15419b14776166e7
++ cat
++ exec
++ KITTY_EVENT_FD=3
++ kat --ignore-default-opts --package-moves=n --color=n app-test/kitty-pinned-fixture
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.35 s (backtrack: 0/20).
+
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) app-test/kitty-pinned-fixture-1::kitty-pinned-fixture
+
+>>> Install app-test/kitty-pinned-fixture-1 into /var/tmp/portage/app-test/kitty-pinned-fixture-1/image
+>>> Completed installing app-test/kitty-pinned-fixture-1 into /var/tmp/portage/app-test/kitty-pinned-fixture-1/image
+
+ [32m*[0m Final size of build directory: 4 KiB
+ [32m*[0m Final size of installed tree:  4 KiB
+
+
+>>> Installing (1 of 1) app-test/kitty-pinned-fixture-1::kitty-pinned-fixture
+
+>>> Recording app-test/kitty-pinned-fixture in "world" favorites file...
+
+>>> Completed (1 of 1) app-test/kitty-pinned-fixture-1::kitty-pinned-fixture
+
+ * GNU info directory index is up-to-date.
++ grep -F '"event":"repository_synced"' /scratch/kitty-pinned-repo.Jza3SS/install.jsonl
+{"schema":1,"event":"repository_synced","transaction":"7f1a809dba544a87ab1d71de10485c20","timestamp":1797515847.01933,"repository":"kitty-pinned-fixture","revision":"59569b8fdebcbcb9d32eb08c15419b14776166e7"}
++ mv /scratch/kitty-pinned-repo.Jza3SS/repo /scratch/kitty-pinned-repo.Jza3SS/unavailable
++ exec
++ KITTY_EVENT_FD=3
++ kat --ignore-default-opts --package-moves=n --color=n --pretend app-test/kitty-pinned-fixture
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 0.31 s (backtrack: 0/20).
+
+[ebuild   R    ] app-test/kitty-pinned-fixture-1 
++ grep -F '"event":"repository_cache_hit"' /scratch/kitty-pinned-repo.Jza3SS/cache.jsonl
+{"schema":1,"event":"repository_cache_hit","transaction":"bd0c582ec8b7481fb658e538de8404b0","timestamp":1797515849.0632992,"repository":"kitty-pinned-fixture","revision":"59569b8fdebcbcb9d32eb08c15419b14776166e7"}
++ fallback=/scratch/kitty-pinned-repo.Jza3SS/fallback
++ mkdir -p /scratch/kitty-pinned-repo.Jza3SS/fallback/app-test
++ cp -a /scratch/kitty-pinned-repo.Jza3SS/unavailable/profiles /scratch/kitty-pinned-repo.Jza3SS/unavailable/metadata /scratch/kitty-pinned-repo.Jza3SS/fallback/
++ cp -a /scratch/kitty-pinned-repo.Jza3SS/unavailable/app-test/kitty-pinned-fixture /scratch/kitty-pinned-repo.Jza3SS/fallback/app-test/
++ printf 'kitty-pinned-fallback\n'
++ mkdir -p /etc/portage/repos.conf
++ printf '[kitty-pinned-fallback]\nlocation = %s\nauto-sync = no\n' /scratch/kitty-pinned-repo.Jza3SS/fallback
++ exec
++ KITTY_EVENT_FD=3
++ kat --ignore-default-opts --package-moves=n --color=n --pretend --update @selected
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 0.36 s (backtrack: 0/20).
+
++ grep -F '"event":"repository_activated"' /scratch/kitty-pinned-repo.Jza3SS/update-plan.jsonl
++ grep -F '"repository":"kitty-pinned-fixture"'
+{"schema":1,"event":"repository_activated","transaction":"5c7c72cd6b144519bbe8cd211a9c4b39","timestamp":1797515849.8880465,"repository":"kitty-pinned-fixture","package":"app-test/kitty-pinned-fixture"}
++ mv /scratch/kitty-pinned-repo.Jza3SS/unavailable /scratch/kitty-pinned-repo.Jza3SS/repo
++ cp /scratch/kitty-pinned-repo.Jza3SS/repo/app-test/kitty-pinned-fixture/kitty-pinned-fixture-1.ebuild /scratch/kitty-pinned-repo.Jza3SS/repo/app-test/kitty-pinned-fixture/kitty-pinned-fixture-2.ebuild
++ git -C /scratch/kitty-pinned-repo.Jza3SS/repo add .
++ git -C /scratch/kitty-pinned-repo.Jza3SS/repo -c user.name=Fixture -c user.email=fixture@kitty.invalid commit -m Update
+[master 9c04105] Update
+ 1 file changed, 5 insertions(+)
+ create mode 100644 app-test/kitty-pinned-fixture/kitty-pinned-fixture-2.ebuild
+++ git -C /scratch/kitty-pinned-repo.Jza3SS/repo rev-parse HEAD
++ new_revision=9c0410505d1193b2d83118e0f4c62dc99d4cfa73
++ sed -i s/59569b8fdebcbcb9d32eb08c15419b14776166e7/9c0410505d1193b2d83118e0f4c62dc99d4cfa73/ /etc/portage/kitty-repositories.toml
++ exec
++ KITTY_EVENT_FD=3
++ kat --ignore-default-opts --package-moves=n --color=n --update --oneshot app-test/kitty-pinned-fixture
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.80 s (backtrack: 0/20).
+
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) app-test/kitty-pinned-fixture-2::kitty-pinned-fixture
+
+>>> Install app-test/kitty-pinned-fixture-2 into /var/tmp/portage/app-test/kitty-pinned-fixture-2/image
+>>> Completed installing app-test/kitty-pinned-fixture-2 into /var/tmp/portage/app-test/kitty-pinned-fixture-2/image
+
+ [32m*[0m Final size of build directory: 4 KiB
+ [32m*[0m Final size of installed tree:  4 KiB
+
+
+>>> Installing (1 of 1) app-test/kitty-pinned-fixture-2::kitty-pinned-fixture
+
+>>> Completed (1 of 1) app-test/kitty-pinned-fixture-2::kitty-pinned-fixture
+
+ * GNU info directory index is up-to-date.
++ grep -F '"event":"repository_synced"' /scratch/kitty-pinned-repo.Jza3SS/update-install.jsonl
+{"schema":1,"event":"repository_synced","transaction":"24f00656caa0472a81b580d7dfa8cb3c","timestamp":1797515850.8323798,"repository":"kitty-pinned-fixture","revision":"9c0410505d1193b2d83118e0f4c62dc99d4cfa73"}
+++ portageq best_version / app-test/kitty-pinned-fixture
++ test app-test/kitty-pinned-fixture-2 = app-test/kitty-pinned-fixture-2
++ portageq has_version / =app-test/kitty-pinned-fixture-2::kitty-pinned-fixture
++ mv /scratch/kitty-pinned-repo.Jza3SS/repo /scratch/kitty-pinned-repo.Jza3SS/unavailable
++ exec
++ KITTY_EVENT_FD=3
++ kat --ignore-default-opts --package-moves=n --color=n --pretend --update @world
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 1.00 s (backtrack: 0/20).
+
+[ebuild     U  ] app-admin/eselect-1.4.32-r1 [1.4.32]
++ grep -F '"event":"repository_activated"' /scratch/kitty-pinned-repo.Jza3SS/world-plan.jsonl
++ grep -F '"repository":"kitty-pinned-fixture"'
+{"schema":1,"event":"repository_activated","transaction":"7f1a14f1a22d4a5f8436a2bb44e9e283","timestamp":1797515853.9742668,"repository":"kitty-pinned-fixture","package":"app-test/kitty-pinned-fixture"}
++ kat --ignore-default-opts --package-moves=n --color=n --unmerge app-test/kitty-pinned-fixture
+ * This action can remove important packages! In order to be safer, use
+ * `emerge -pv --depclean <atom>` to check for reverse dependencies before
+ * removing packages.
+
+ app-test/kitty-pinned-fixture
+    selected: 2 
+   protected: none 
+     omitted: none 
+
+All selected packages: =app-test/kitty-pinned-fixture-2
+
+>>> 'Selected' packages are slated for removal.
+>>> 'Protected' and 'omitted' packages will not be removed.
+
+>>> Unmerging (1 of 1) app-test/kitty-pinned-fixture-2...
+
+ * GNU info directory index is up-to-date.
++ KITTY_RECOVERY=disabled
++ kat --ignore-default-opts --package-moves=n --color=n --oneshot app-test/kitty-pinned-resume
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.34 s (backtrack: 0/20).
+
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) app-test/kitty-pinned-resume-1::kitty-pinned-fixture
+>>> Unpacking source...
+>>> Source unpacked in /var/tmp/portage/app-test/kitty-pinned-resume-1/work
+>>> Preparing source in /var/tmp/portage/app-test/kitty-pinned-resume-1/work ...
+>>> Source prepared.
+>>> Configuring source in /var/tmp/portage/app-test/kitty-pinned-resume-1/work ...
+>>> Source configured.
+>>> Compiling source in /var/tmp/portage/app-test/kitty-pinned-resume-1/work ...
+ [31;01m*[0m ERROR: app-test/kitty-pinned-resume-1::kitty-pinned-fixture failed (compile phase):
+ [31;01m*[0m   Controlled interruption
+ [31;01m*[0m 
+ [31;01m*[0m Call stack:
+ [31;01m*[0m     ebuild.sh, line 161:  Called src_compile
+ [31;01m*[0m   environment, line 161:  Called die
+ [31;01m*[0m The specific snippet of code:
+ [31;01m*[0m       [[ -f "/scratch/kitty-pinned-repo.Jza3SS/resume-ready" ]] || die "Controlled interruption"
+ [31;01m*[0m 
+ [31;01m*[0m If you need support, post the output of `emerge --info '=app-test/kitty-pinned-resume-1::kitty-pinned-fixture'`,
+ [31;01m*[0m the complete build log and the output of `emerge -pqv '=app-test/kitty-pinned-resume-1::kitty-pinned-fixture'`.
+ [31;01m*[0m The complete build log is located at '/var/tmp/portage/app-test/kitty-pinned-resume-1/temp/build.log'.
+ [31;01m*[0m The ebuild environment file is located at '/var/tmp/portage/app-test/kitty-pinned-resume-1/temp/environment'.
+ [31;01m*[0m Working directory: '/var/tmp/portage/app-test/kitty-pinned-resume-1/work'
+ [31;01m*[0m S: '/var/tmp/portage/app-test/kitty-pinned-resume-1/work'
+
+>>> Failed to emerge app-test/kitty-pinned-resume-1, Log file:
+
+>>>  '/var/tmp/portage/app-test/kitty-pinned-resume-1/temp/build.log'
+
+ * Messages for package app-test/kitty-pinned-resume-1:
+
+ * ERROR: app-test/kitty-pinned-resume-1::kitty-pinned-fixture failed (compile phase):
+ *   Controlled interruption
+ * Call stack:
+ *     ebuild.sh, line 161:  Called src_compile
+ *   environment, line 161:  Called die
+ * The specific snippet of code:
+ *       [[ -f "/scratch/kitty-pinned-repo.Jza3SS/resume-ready" ]] || die "Controlled interruption"
+ * If you need support, post the output of `emerge --info '=app-test/kitty-pinned-resume-1::kitty-pinned-fixture'`,
+ * the complete build log and the output of `emerge -pqv '=app-test/kitty-pinned-resume-1::kitty-pinned-fixture'`.
+ * The complete build log is located at '/var/tmp/portage/app-test/kitty-pinned-resume-1/temp/build.log'.
+ * The ebuild environment file is located at '/var/tmp/portage/app-test/kitty-pinned-resume-1/temp/environment'.
+ * Working directory: '/var/tmp/portage/app-test/kitty-pinned-resume-1/work'
+ * S: '/var/tmp/portage/app-test/kitty-pinned-resume-1/work'
+Kitty diagnosis for app-test/kitty-pinned-resume-1: unknown (unknown).
+Build log: /var/tmp/portage/app-test/kitty-pinned-resume-1/temp/build.log
++ mkdir -p /scratch/kitty-pinned-repo.Jza3SS/fallback/app-test/kitty-pinned-resume
++ cat
++ sed -i s/9c0410505d1193b2d83118e0f4c62dc99d4cfa73/59569b8fdebcbcb9d32eb08c15419b14776166e7/ /etc/portage/kitty-repositories.toml
++ KITTY_RECOVERY=disabled
++ kat --ignore-default-opts --package-moves=n --color=n --resume
++ cat /scratch/kitty-pinned-repo.Jza3SS/revision-refusal.log
+Calculating dependencies ... done!
+Dependency resolution took 0.23 s.
+
+ * An expected package is not available: app-test/kitty-pinned-resume-1::kitty-pinned-fixture at approved revision 9c0410505d1193b2d83118e0f4c62dc99d4cfa73
+ * 
+ * The resume checkpoint has been retained. Restore the recorded source
+ * repository and revision, then resume the transaction.
++ grep -F 'approved revision 9c0410505d1193b2d83118e0f4c62dc99d4cfa73' /scratch/kitty-pinned-repo.Jza3SS/revision-refusal.log
+ * An expected package is not available: app-test/kitty-pinned-resume-1::kitty-pinned-fixture at approved revision 9c0410505d1193b2d83118e0f4c62dc99d4cfa73
++ sed -i s/59569b8fdebcbcb9d32eb08c15419b14776166e7/9c0410505d1193b2d83118e0f4c62dc99d4cfa73/ /etc/portage/kitty-repositories.toml
++ touch /scratch/kitty-pinned-repo.Jza3SS/resume-ready
++ exec
++ KITTY_EVENT_FD=3
++ kat --ignore-default-opts --package-moves=n --color=n --resume
+Calculating dependencies ... done!
+Dependency resolution took 0.30 s.
+
+*** Resuming merge...
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) app-test/kitty-pinned-resume-1::kitty-pinned-fixture
+>>> Unpacking source...
+>>> Source unpacked in /var/tmp/portage/app-test/kitty-pinned-resume-1/work
+>>> Preparing source in /var/tmp/portage/app-test/kitty-pinned-resume-1/work ...
+>>> Source prepared.
+>>> Configuring source in /var/tmp/portage/app-test/kitty-pinned-resume-1/work ...
+>>> Source configured.
+>>> Compiling source in /var/tmp/portage/app-test/kitty-pinned-resume-1/work ...
+>>> Source compiled.
+>>> Test phase [not enabled]: app-test/kitty-pinned-resume-1
+
+>>> Install app-test/kitty-pinned-resume-1 into /var/tmp/portage/app-test/kitty-pinned-resume-1/image
+>>> Completed installing app-test/kitty-pinned-resume-1 into /var/tmp/portage/app-test/kitty-pinned-resume-1/image
+
+ [32m*[0m Final size of build directory:  8 KiB
+ [32m*[0m Final size of installed tree:  16 KiB
+
+
+>>> Installing (1 of 1) app-test/kitty-pinned-resume-1::kitty-pinned-fixture
+
+>>> Completed (1 of 1) app-test/kitty-pinned-resume-1::kitty-pinned-fixture
+
+ * GNU info directory index is up-to-date.
++ grep -F '"event":"repository_cache_hit"' /scratch/kitty-pinned-repo.Jza3SS/resume.jsonl
+{"schema":1,"event":"repository_cache_hit","transaction":"64f5a390513f4a26a539b38f21d080f9","timestamp":1797515858.145756,"repository":"kitty-pinned-fixture","revision":"9c0410505d1193b2d83118e0f4c62dc99d4cfa73"}
++ portageq has_version / app-test/kitty-pinned-resume::kitty-pinned-fixture
++ kitty-pinned-resume
++ grep -Fx resumed
+resumed
++ kat --ignore-default-opts --package-moves=n --color=n --unmerge app-test/kitty-pinned-resume
+ * This action can remove important packages! In order to be safer, use
+ * `emerge -pv --depclean <atom>` to check for reverse dependencies before
+ * removing packages.
+
+ app-test/kitty-pinned-resume
+    selected: 1 
+   protected: none 
+     omitted: none 
+
+All selected packages: =app-test/kitty-pinned-resume-1
+
+>>> 'Selected' packages are slated for removal.
+>>> 'Protected' and 'omitted' packages will not be removed.
+
+>>> Unmerging (1 of 1) app-test/kitty-pinned-resume-1...
+
+ * GNU info directory index is up-to-date.
++ rm -f -- /etc/portage/kitty-repositories.toml /etc/portage/repos.conf/kitty-pinned-fallback.conf
+Filesystem       1B-blocks        Used  Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 85910917120 6156267520  94% /home/lillie/Projects/kitty

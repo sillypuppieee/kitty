@@ -1,0 +1,261 @@
+From 0afb8a15e52dbfbce7db0ede32532b37e8eecfd1 Mon Sep 17 00:00:00 2001
+From: svizidal-dev <301703984+svizidal-dev@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 13:55:59 +0000
+Subject: [PATCH] Require original source repository and approved revision when
+ resuming
+
+---
+ lib/_emerge/Scheduler.py          | 12 +++++++
+ lib/_emerge/actions.py            | 21 ++++++++----
+ lib/_emerge/depgraph.py           | 31 ++++++++++++++----
+ lib/_emerge/kitty_repositories.py | 53 ++++++++++++++++++++++++++++---
+ 4 files changed, 99 insertions(+), 18 deletions(-)
+
+diff --git a/lib/_emerge/Scheduler.py b/lib/_emerge/Scheduler.py
+index 7d76a4e..b2b71ef 100644
+--- a/lib/_emerge/Scheduler.py
++++ b/lib/_emerge/Scheduler.py
+@@ -67,6 +67,7 @@ from _emerge.JobStatusDisplay import JobStatusDisplay
+ from _emerge.kitty_build_history import record_source_job
+ from _emerge.kitty_events import emit_progress
+ from _emerge.kitty_recovery import diagnose
++from _emerge.kitty_repositories import pinned_repository_revision
+ from _emerge.kitty_resources import ResourceGate
+ from _emerge.MergeListItem import MergeListItem
+ from _emerge.Package import Package
+@@ -2800,6 +2801,14 @@ class Scheduler(PollScheduler):
+             for x in self._mergelist
+             if isinstance(x, Package) and x.operation == "merge"
+         ]
++        mtimedb["resume"]["kitty_ebuild_repositories"] = [
++            [
++                x.root, str(x.cpv), x.repo,
++                pinned_repository_revision(x.root_config.settings, x.repo),
++            ]
++            for x in self._mergelist
++            if isinstance(x, Package) and x.type_name == "ebuild" and x.operation == "merge"
++        ]
+         # Store binpkgs using the same keys as $PKGDIR/Packages plus EROOT.
+         mtimedb["resume"]["binpkgs"] = [
+             {
+@@ -2850,6 +2859,9 @@ class Scheduler(PollScheduler):
+                 myparams,
+                 self._spinner,
+             )
++        except portage.exception.PackageNotFound as exc:
++            eerror(f"An expected package is not available: {exc}")
++            return False
+         except depgraph.UnsatisfiedResumeDep as exc:
+             # rename variable to avoid python-3.0 error:
+             # SyntaxError: can not delete variable 'e' referenced in nested
+diff --git a/lib/_emerge/actions.py b/lib/_emerge/actions.py
+index bf16c9e..035d812 100644
+--- a/lib/_emerge/actions.py
++++ b/lib/_emerge/actions.py
+@@ -79,6 +79,7 @@ from _emerge import _depgraph_fork
+ from _emerge.kitty_build_history import configuration_key, format_duration, read_source_estimates
+ from _emerge.kitty_events import emit_progress, journal_enabled
+ from _emerge.kitty_recovery import confirm_recovery, recovery_event
++from _emerge.kitty_repositories import ResumeSourceUnavailable
+ from _emerge._run_in_child import ForkFailed, run_in_child
+ from _emerge.clear_caches import clear_caches
+ from _emerge.create_depgraph_params import create_depgraph_params
+@@ -725,11 +726,13 @@ def action_build(
+ 
+         success = False
+         mydepgraph = None
++        preserve_resume = False
+         try:
+             success, mydepgraph, dropped_tasks = resume_depgraph(
+                 settings, trees, mtimedb, myopts, myparams, spinner
+             )
+         except (portage.exception.PackageNotFound, depgraph.UnsatisfiedResumeDep) as e:
++            preserve_resume = isinstance(e, ResumeSourceUnavailable)
+             if isinstance(e, depgraph.UnsatisfiedResumeDep):
+                 mydepgraph = e.depgraph
+ 
+@@ -781,12 +784,16 @@ def action_build(
+             elif isinstance(e, portage.exception.PackageNotFound):
+                 out.eerror("An expected package is " + f"not available: {e!s}")
+                 out.eerror("")
+-                msg = (
+-                    "The resume list contains one or more "
+-                    + "packages that are no longer "
+-                    + "available. Please restart/continue "
+-                    + "the operation manually."
+-                )
++                if preserve_resume:
++                    msg = ("The resume checkpoint has been retained. Restore the recorded "
++                           "source repository and revision, then resume the transaction.")
++                else:
++                    msg = (
++                        "The resume list contains one or more "
++                        + "packages that are no longer "
++                        + "available. Please restart/continue "
++                        + "the operation manually."
++                    )
+                 for line in textwrap.wrap(msg, 72):
+                     out.eerror(line)
+ 
+@@ -816,7 +823,7 @@ def action_build(
+         else:
+             if mydepgraph is not None:
+                 mydepgraph.display_problems()
+-            if not (ask or pretend):
++            if not (ask or pretend or preserve_resume):
+                 # delete the current list and also the backup
+                 # since it's probably stale too.
+                 for k in ("resume", "resume_backup"):
+diff --git a/lib/_emerge/depgraph.py b/lib/_emerge/depgraph.py
+index 9c9eab1..6e7308e 100644
+--- a/lib/_emerge/depgraph.py
++++ b/lib/_emerge/depgraph.py
+@@ -12511,11 +12511,18 @@ class depgraph:
+         will raise a PackageNotFound exception if a package is not available.
+         """
+ 
++        from _emerge.kitty_repositories import (
++            pinned_repository_revision,
++            resume_repository_sources,
++            ResumeSourceUnavailable,
++        )
++
+         self._load_vdb()
+ 
+         if not isinstance(resume_data, dict):
+             return False
+ 
++        repository_sources = resume_repository_sources(resume_data)
+         mergelist = resume_data.get("mergelist")
+         if not isinstance(mergelist, list):
+             mergelist = []
+@@ -12558,11 +12565,21 @@ class depgraph:
+             # Use the resume "favorites" list to see if a repo was specified
+             # for this package.
+             depgraph_sets = self._dynamic_config.sets[root_config.root]
+-            repo = None
+-            for atom in depgraph_sets.atoms.getAtoms():
+-                if atom.repo and portage.dep.match_from_list(atom, [pkg_key]):
+-                    repo = atom.repo
+-                    break
++            recorded = repository_sources.get((myroot, pkg_key)) if pkg_type == "ebuild" else None
++            if recorded:
++                repo, revision = recorded
++                if revision is not None and pinned_repository_revision(
++                    root_config.settings, repo
++                ) != revision:
++                    raise ResumeSourceUnavailable(
++                        f"{pkg_key}::{repo} at approved revision {revision}"
++                    )
++            else:
++                repo = None
++                for atom in depgraph_sets.atoms.getAtoms():
++                    if atom.repo and portage.dep.match_from_list(atom, [pkg_key]):
++                        repo = atom.repo
++                        break
+ 
+             atom = "=" + pkg_key
+             if repo:
+@@ -12599,10 +12616,12 @@ class depgraph:
+ 
+             if pkg is None:
+                 # It does no exist or it is corrupt.
++                if recorded:
++                    raise ResumeSourceUnavailable(str(atom))
+                 if skip_missing:
+                     # TODO: log these somewhere
+                     continue
+-                raise portage.exception.PackageNotFound(pkg_key)
++                raise portage.exception.PackageNotFound(str(atom))
+ 
+             if (
+                 "merge" == pkg.operation
+diff --git a/lib/_emerge/kitty_repositories.py b/lib/_emerge/kitty_repositories.py
+index ddcf4e6..32e839c 100644
+--- a/lib/_emerge/kitty_repositories.py
++++ b/lib/_emerge/kitty_repositories.py
+@@ -14,10 +14,14 @@ from urllib.parse import urlsplit
+ from _emerge.kitty_events import emit_progress
+ from portage.const import CACHE_PATH, USER_CONFIG_PATH
+ from portage.dep import Atom
+-from portage.exception import InvalidAtom
++from portage.exception import InvalidAtom, PackageNotFound
+ from portage.versions import catpkgsplit, cpv_getkey
+ 
+ 
++class ResumeSourceUnavailable(PackageNotFound):
++    """The recorded source can become available again without losing the checkpoint."""
++
++
+ def _missing_atoms(arguments, portdb):
+     for argument in arguments:
+         try:
+@@ -58,22 +62,61 @@ def _installed_atoms(config, catalog, active):
+             yield Atom(f"{cp}::{repository}", allow_repo=True)
+ 
+ 
++def pinned_repository_revision(settings, repository):
++    """Return the immutable revision encoded by an approved cache location."""
++    try:
++        location = Path(settings.repositories[repository].location)
++    except (KeyError, TypeError):
++        return None
++    cache = Path(settings["EROOT"]) / CACHE_PATH / "kitty-repos"
++    if location.parent != cache:
++        return None
++    match = re.fullmatch(re.escape(repository) + r"-([0-9a-f]{40})", location.name)
++    return match[1] if match else None
++
++
++def resume_repository_sources(resume):
++    """Read optional source provenance without changing Portage's resume format."""
++    sources = {}
++    rows = resume.get("kitty_ebuild_repositories")
++    if isinstance(rows, list):
++        for row in rows:
++            if not isinstance(row, list) or len(row) != 4:
++                continue
++            root, cpv, repository, revision = row
++            if (
++                all(isinstance(value, str) for value in (root, cpv, repository))
++                and re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_-]*", repository)
++                and (
++                    revision is None
++                    or isinstance(revision, str) and re.fullmatch(r"[0-9a-f]{40}", revision)
++                )
++            ):
++                sources[(root, cpv)] = repository, revision
++    return sources
++
++
+ def _resume_arguments(config):
+     for key in ("resume", "resume_backup"):
+         resume = config.target_config.mtimedb.get(key)
+-        if not isinstance(resume, dict):
++        if not isinstance(resume, dict) or not isinstance(resume.get("mergelist"), list):
+             continue
+         favorites = resume.get("favorites")
+         if isinstance(favorites, list):
+             yield from (favorite for favorite in favorites if isinstance(favorite, str))
+         mergelist = resume.get("mergelist")
+         if isinstance(mergelist, list):
++            sources = resume_repository_sources(resume)
+             for row in mergelist:
+                 if isinstance(row, (list, tuple)) and len(row) == 4:
+                     kind, root, cpv, operation = row
+-                    if (kind == "ebuild" and operation == "merge"
+-                            and root == config.target_config.root and isinstance(cpv, str)):
+-                        yield "=" + cpv
++                    if (
++                        kind == "ebuild" and operation == "merge"
++                        and root == config.target_config.root and isinstance(cpv, str)
++                    ):
++                        recorded = sources.get((root, cpv))
++                        yield "=" + cpv + ("::" + recorded[0] if recorded else "")
++        return
+ 
+ 
+ def _pinned_checkout(settings, name, config, missing, allow_fetch):
+-- 
+2.56.1
+

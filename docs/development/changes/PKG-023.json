@@ -1,0 +1,32 @@
+{
+  "id": "PKG-023",
+  "recorded_at": "2026-12-17T13:59:00Z",
+  "files": [
+    "kitty/package-manager/source/lib/_emerge/Scheduler.py",
+    "kitty/package-manager/source/lib/_emerge/actions.py",
+    "kitty/package-manager/source/lib/_emerge/depgraph.py",
+    "kitty/package-manager/source/lib/_emerge/kitty_repositories.py",
+    "kitty/package-manager/patches/0026-resume-source-provenance.patch",
+    "kitty/package-manager/tests/staged-pinned-repository.sh",
+    "repositories/official/sys-apps/portage/portage-3.0.84-r103.ebuild",
+    "repositories/official/sys-apps/portage/Manifest",
+    "scripts/build/kitty-kat-distfile",
+    "scripts/testing/kitty-migration"
+  ],
+  "configuration_symbols": ["kitty_ebuild_repositories", "--resume", "kitty-repositories.toml"],
+  "original": "Portage stores source CPVs and optional repository restrictions inferred from explicit favorites.",
+  "replacement": "New source jobs record their actual repository and approved immutable revision. A temporarily unavailable recorded source preserves the pending resume checkpoint.",
+  "technical_explanation": "Add source provenance alongside the standard four-item resume records, resolve a pending source against its original repository and pin, and preserve the list when that source is unavailable.",
+  "reason": "Avoid silently resuming a pending build from a competing or changed source.",
+  "expected_benefit": "Reproducible interrupted-build recovery with explicit diagnostics and retained checkpoints.",
+  "compatibility": "Existing resume records without the added metadata use the original Portage behavior. Native dependency, visibility and digest checks remain active.",
+  "dependencies": ["Portage MtimeDB", "approved repository catalogue", "Git"],
+  "validation": {
+    "commands": ["scripts/testing/portage-stage build", "scripts/testing/portage-stage verify", "scripts/testing/portage-stage pinned-repo", "scripts/testing/portage-stage recovery", "KITTY_MEDIA_EXPORT=1 scripts/testing/kitty-migration migration-001"],
+    "result": "pass: competing source refused, changed pin refused with checkpoint retained, restored exact source resumed, staged recovery regressions passed, r103 native migration and rollback passed",
+    "logs": ["evidence/kat-resume-provenance/verified-transaction.log", "evidence/kat-resume-provenance/recovery.log", "evidence/kat-resume-provenance/native-migration.log"],
+    "distfile_sha256": "90a7f354f2a0ff84800bee3710734d014677d89de3651e6d27c171625830c6da"
+  },
+  "git_reference": "0afb8a15e52dbfbce7db0ede32532b37e8eecfd1",
+  "rollback": "Use the retained r102 package and revert the patch. Standard Portage resume records remain compatible."
+}

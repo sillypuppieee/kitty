@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
-set -euxo pipefail
+set -euo pipefail
 cd "$(dirname "$0")/../.."
 archive="$PWD/releases/stage3/stage3-amd64-openrc-20261206T170153Z.tar.xz"
 checks="$PWD/releases/checksums"
@@ -8,7 +8,7 @@ stage="$PWD/build/portage/staging-001"
 variant=${1:-migration-001}
 [[ $variant =~ ^migration-[a-z0-9-]+$ ]]
 work="$PWD/build/portage/$variant"
-df -B1 .
+df -B1 --output=avail .
 printf '%s\n' 'Estimated peak for the migration stage, source build and rollback package: 3 GiB.'
 available=$(df -B1 --output=avail . | tail -1)
 (( available >= 5 * 1024 ** 3 ))
@@ -26,7 +26,7 @@ if [[ ! -f "$work/.extracted" ]]; then
     touch "$work/.extracted"
 fi
 mkdir -p "$work/root/var/cache/distfiles" "$work/scratch"
-scripts/build/kitty-kat-distfile "$work/root/var/cache/distfiles"
+scripts/build/kitty-kat-distfile "$work/root/var/cache/distfiles" >/dev/null
 bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv \
     --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root \
     --overlay-src "$work/root" --tmp-overlay / --dev /dev --proc /proc --tmpfs /tmp \
@@ -57,9 +57,9 @@ bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv 
     /scratch/migrate --verify
     test "$(sha256sum /etc/portage/make.conf)" = "$digest"
     portageq has_version / sys-apps/portage::kitty
-    test "$(portageq best_version / sys-apps/portage)" = sys-apps/portage-3.0.84-r102
+    test "$(portageq best_version / sys-apps/portage)" = sys-apps/portage-3.0.84-r103
     if [[ $KITTY_MEDIA_EXPORT == 1 ]]; then
-        /scratch/media-payload "$before" "$old_contents" sys-apps/portage-3.0.84-r102 /scratch/media-r102
+        /scratch/media-payload "$before" "$old_contents" sys-apps/portage-3.0.84-r103 /scratch/media-r103
     fi
     printf "#!/bin/sh\nexit 91\n" > /usr/local/bin/kitty-failed-engine
     chmod +x /usr/local/bin/kitty-failed-engine
@@ -84,4 +84,4 @@ bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv 
     if command -v kat; then exit 1; fi
     grep -Fx "rolled back" /var/lib/kitty/migration/status
 '
-df -B1 .
+df -B1 --output=avail .

@@ -96,6 +96,28 @@ kat "${opts[@]}" --unmerge app-test/kitty-pinned-fixture
 if KITTY_RECOVERY=disabled kat "${opts[@]}" --oneshot app-test/kitty-pinned-resume; then
     exit 1
 fi
+# Make the exact same CPV available from a competing active source only after
+# the approved repository's build has failed.
+mkdir -p "$fallback/app-test/kitty-pinned-resume"
+cat > "$fallback/app-test/kitty-pinned-resume/kitty-pinned-resume-1.ebuild" <<'EBUILD'
+EAPI=8
+DESCRIPTION="Competing optional repository resume fixture"
+KEYWORDS="amd64"
+SLOT="0"
+S="${WORKDIR}"
+src_install() {
+    printf '#!/bin/sh\nprintf "wrong repository\\n"\n' > kitty-pinned-resume
+    dobin kitty-pinned-resume
+}
+EBUILD
+sed -i "s/$new_revision/$revision/" "$catalog"
+if KITTY_RECOVERY=disabled kat "${opts[@]}" --resume > "$scratch/revision-refusal.log" 2>&1; then
+    cat "$scratch/revision-refusal.log"
+    exit 1
+fi
+cat "$scratch/revision-refusal.log"
+grep -F "approved revision $new_revision" "$scratch/revision-refusal.log"
+sed -i "s/$revision/$new_revision/" "$catalog"
 touch "$scratch/resume-ready"
 exec 3>"$scratch/resume.jsonl"
 KITTY_EVENT_FD=3 kat "${opts[@]}" --resume
