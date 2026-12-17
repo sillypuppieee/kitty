@@ -1,2 +1,2 @@
-# Serial evidence includes the guest's original CRLF bytes.
-docs/development/changes/evidence/*-serial.log -text
+# Terminal evidence preserves the original output bytes and line endings.
+docs/development/changes/evidence/**/*.log -text

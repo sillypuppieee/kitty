@@ -1,7 +1,7 @@
 {
   "id": "REPO-002",
   "recorded_at": "2026-12-16",
-  "files": ["scripts/testing/kitty-iso"],
+  "files": ["scripts/testing/kitty-iso", ".gitattributes", "docs/development/LIVE-REPOSITORY.md", "docs/development/V1-CHECKPOINT.md"],
   "configuration_symbols": ["KITTY_VM_REPOSITORY_DISK", "CLEAN_DELAY"],
   "original": "The live installation test allowed 600 seconds and used the ordinary removal countdown.",
   "replacement": "Allow 900 seconds for the repository test and skip the countdown in its disposable guest.",
@@ -10,7 +10,7 @@
   "expected_benefit": "Leave sufficient TCG time to verify guest package removal after installation.",
   "compatibility": "The default ISO smoke test keeps its 180-second deadline.",
   "dependencies": ["Kitty V1 stage 004 ISO", "Pinned Gentoo companion", "QEMU UEFI"],
-  "validation": {"result": "install and execution passed; removal rerun pending", "log": "evidence/kitty-live-repository/install-serial.log"},
+  "validation": {"result": "pass: complete UEFI live shell, read-only repository, installation, executable result 1.4, native ownership, removal and final KITTY_SHELL_VERIFIED marker", "log": "evidence/kitty-live-repository/serial.log", "initial_log": "evidence/kitty-live-repository/install-serial.log", "install_elapsed_seconds": 454},
   "git_reference": "Project commit containing this record.",
   "rollback": "Revert the harness change to restore the previous test timing."
 }

@@ -27,4 +27,4 @@ KITTY_VM_REPOSITORY_DISK="$PWD/releases/iso/kitty-gentoo-repository-ed2bff5fa423
   scripts/testing/kitty-iso releases/iso/kitty-development-amd64-v1-stage-004.iso
 ```
 
-The first resolver run mounted the expected revision and reached dependency resolution before the VM test timeout. The current harness exercises a local source build linked against the installed zlib, with the real Gentoo repository and profiles attached. [Initial VM transcript](changes/evidence/kitty-live-repository/third-serial.log)
+The complete harness passed under UEFI. It mounted the pinned repository read-only, built and installed a package linked against the installed zlib, confirmed native ownership, ran the executable, and removed the package. [Complete VM transcript](changes/evidence/kitty-live-repository/serial.log)
