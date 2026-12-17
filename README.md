@@ -485,7 +485,7 @@ The goal is to allow an existing Gentoo installation to adopt KAT while preservi
 
 A genuine downstream replacement for the Portage package identity and its supported CLI/Python interfaces is preferred over pretending a dependency is installed. The migration must support verified backup, staged compatibility checks, controlled replacement and independent rollback.
 
-The package-manager migration has passed installation and independent rollback in a disposable Gentoo root. The native Kitty tools package makes the same script available as `kitty-migrate` and installs the development tools and Fastfetch configuration. Kernel installation, boot entry selection and the full system identity transition require separate staged acceptance. [Migration scope and prerequisites](docs/development/GENTOO-MIGRATION.md)
+The package-manager and optional system identity migration have passed installation and independent rollback in a disposable Gentoo root. The native Kitty tools package provides development tools, Fastfetch defaults and a migration command. Kernel installation and boot entry selection remain separate acceptance work. [Migration scope and prerequisites](docs/development/GENTOO-MIGRATION.md)
 
 See the [ISO tooling evidence](docs/development/changes/ISO-002.md), [bootstrap status](docs/development/BOOTSTRAP-STATUS.md) and [package manager feature matrix](docs/development/PACKAGE-MANAGER-FEATURES.md).
 

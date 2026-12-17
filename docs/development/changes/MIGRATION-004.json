@@ -1,0 +1,23 @@
+{
+  "id": "MIGRATION-004",
+  "recorded_at": "2026-12-17T13:50:00Z",
+  "files": ["scripts/portage-to-cat.sh", "scripts/testing/kitty-system-migration", "README.md", "docs/development/GENTOO-MIGRATION.md", "docs/development/V1-CHECKPOINT.md"],
+  "configuration_symbols": ["--system", "--plan", "--apply", "--rollback", "CONFIG_PROTECT"],
+  "original": "Migrate the package-manager package alone and archive its previous native GPKG.",
+  "replacement": "The optional system path includes the native Kitty baselayout and utilities and snapshots the affected original packages with protected baselayout configuration.",
+  "technical_explanation": "Use the ordinary Portage dependency plan, checksummed native GPKG backups, package ownership, a staged system verification and independent rollback. Remove newly introduced tools through targeted dependency-aware cleanup.",
+  "reason": "Extend the functioning standard Gentoo migration to the distribution identity and installed Kitty tools.",
+  "expected_benefit": "A reviewable userspace migration and recovery path with retained original system configuration.",
+  "compatibility": "The package-manager-only command remains the default. The system path requires the approved testing keyword and licence policies for its native packages. Existing kernel and boot entries are retained.",
+  "dependencies": ["Kitty KAT, baselayout and utilities packages", "Gentoo native Git package", "independent Portage engine and quickpkg", "signed staged Gentoo root"],
+  "validation": {
+    "command": "scripts/testing/kitty-system-migration system-migration-002 build/portage/system-migration-001/git-packages",
+    "result": "pass: three native package installations, identity and configuration verification, controlled engine failure, independent native restoration and dependency-aware tools removal",
+    "raw_evidence": ["evidence/kitty-system-migration/first-transaction.log", "evidence/kitty-system-migration/second-transaction.log"],
+    "git_source_sha256": "3cd8fee86f69a949cb610fee8cd9264e6873d07fa58411f6060b3d62729ed7c5",
+    "git_manpages_sha256": "23186deddb3083bbaa9eb947cde26a5c7322d7fdb75bb4b3d60795db38221ac5",
+    "pending": "Install and boot the numerical kernel from a permanent target root."
+  },
+  "git_reference": "git log -1 --format=%H -- docs/development/changes/MIGRATION-004.md",
+  "rollback": "Use the script's --rollback path with its private state and independent tools, or revert this commit to remove the optional system migration."
+}

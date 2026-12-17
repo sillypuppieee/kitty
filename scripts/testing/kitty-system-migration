@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+variant=${1:-system-migration-001}
+[[ $variant =~ ^system-migration-[a-z0-9-]+$ ]]
+work="$PWD/build/portage/$variant"
+stage="$PWD/build/portage/migration-001/root"
+stock="$PWD/build/portage/staging-001"
+test -d "$stage"
+test ! -e "$work"
+df -B1 --output=avail .
+printf '%s\n' 'Estimated peak for the disposable Git build, KAT migration, identity and rollback: 512 MiB filesystem, 1.5 GiB transient memory.'
+available=$(df -B1 --output=avail . | tail -1)
+(( available >= 5 * 1024 ** 3 + 512 * 1024 ** 2 ))
+tools/kitty-clean --claim "build/portage/$variant" --subsystem portage --kind intermediate
+exec 8>build/storage-registry/active.lock
+flock -s 8
+exec 9>"$stock/staging.lock"
+flock -s 9
+mkdir -m 700 "$work/state" "$work/distfiles" "$work/git-packages"
+scripts/build/kitty-kat-distfile "$work/distfiles" >/dev/null
+cp sources/base/baselayout/baselayout-2.18.tar.bz2 "$work/distfiles/"
+cp sources/base/git/git{,-manpages}-2.52.0.tar.xz "$work/distfiles/"
+cp releases/portage/kitty-tools-1.0_pre2/kitty-tools-1.0_pre2.tar.gz "$work/distfiles/"
+if [[ -n ${2:-} ]]; then
+    prior=$(realpath -- "$2")
+    (cd "$prior" && sha256sum --strict -c SHA256SUMS)
+    cp -a "$prior/." "$work/git-packages/"
+fi
+bwrap --die-with-parent --unshare-user --unshare-pid --unshare-uts --hostname kitty-stage --uid 0 --gid 0 --clearenv \
+    --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root \
+    --overlay-src "$stage" --tmp-overlay / --dev /dev --proc /proc --tmpfs /tmp \
+    --ro-bind "$PWD/upstream/gentoo" /var/db/repos/gentoo \
+    --ro-bind "$PWD/repositories/official" /var/db/repos/kitty \
+    --ro-bind "$work/distfiles" /distfiles --bind "$work/state" /var/lib/kitty \
+    --bind "$work/git-packages" /git-packages \
+    --ro-bind "$stock/scratch/stock-prefix" /scratch/stock-prefix \
+    --ro-bind "$PWD/scripts/portage-to-cat.sh" /tmp/migrate \
+    -- /bin/bash -euxo pipefail -c '
+    mkdir -p /etc/portage/repos.conf /etc/portage/package.accept_keywords /etc/portage/package.license
+    printf "[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n" > /etc/portage/repos.conf/kitty.conf
+    printf "=sys-apps/baselayout-2.18-r100::kitty ~amd64\n=sys-apps/kitty-tools-1.0_pre2::kitty ~amd64\n" > /etc/portage/package.accept_keywords/kitty-migration
+    printf "=sys-apps/kitty-tools-1.0_pre2::kitty all-rights-reserved\n" > /etc/portage/package.license/kitty-migration
+    export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs"
+    export DISTDIR=/distfiles MAKEOPTS=-j4 CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
+    USE="-perl -nls -tk -doc -keyring -rust -cgi -cvs -subversion -perforce -webdav -test" \
+        PKGDIR=/git-packages BINPKG_FORMAT=gpkg emerge --ignore-default-opts --package-moves=n --oneshot \
+        --buildpkg --usepkg --getbinpkg=n =dev-vcs/git-2.52.0::gentoo
+    portageq has_version / =dev-vcs/git-2.52.0::gentoo
+    git --version
+    (cd /git-packages && find . -type f -name "*.gpkg.tar" -exec sha256sum {} \; > SHA256SUMS && test -s SHA256SUMS)
+    before=$(portageq best_version / sys-apps/portage)
+    original_base=$(portageq best_version / sys-apps/baselayout)
+    test -z "$(portageq best_version / sys-apps/kitty-tools || true)"
+    mkdir -p /etc/fastfetch
+    printf "{\"logo\":{\"type\":\"none\"}}\n" > /etc/fastfetch/config.jsonc
+    sha256sum /etc/portage/make.conf /etc/fstab /etc/passwd /etc/group /etc/shadow /etc/fastfetch/config.jsonc > /tmp/retained.sha
+    sha256sum /usr/lib/os-release /etc/issue /etc/issue.logo > /tmp/identity.sha
+    /tmp/migrate --plan --system
+    test ! -e /var/lib/kitty/migration
+    /tmp/migrate --apply --system --yes
+    /tmp/migrate --verify
+    portageq has_version / sys-apps/portage::kitty
+    portageq has_version / sys-apps/baselayout::kitty
+    portageq has_version / sys-apps/kitty-tools::kitty
+    sha256sum --check /tmp/retained.sha
+    (cd /var/lib/kitty/migration && sha256sum --strict -c SHA256SUMS)
+    mv /usr/bin/emerge /tmp/broken-downstream-emerge
+    printf "#!/bin/sh\nexit 91\n" > /usr/bin/emerge
+    chmod +x /usr/bin/emerge
+    site=$(python3 -c "import portage; print(portage.__file__)")
+    printf "raise RuntimeError(\"controlled KAT module failure\")\n" > "$site"
+    if kat --version; then exit 1; fi
+    printf "#!/bin/sh\nPYTHONPATH=/scratch/stock-prefix/lib/python3.14/site-packages exec /scratch/stock-prefix/bin/emerge \"\$@\"\n" > /tmp/stock-emerge
+    printf "#!/bin/sh\nPYTHONPATH=/scratch/stock-prefix/lib/python3.14/site-packages exec /scratch/stock-prefix/bin/quickpkg \"\$@\"\n" > /tmp/stock-quickpkg
+    chmod +x /tmp/stock-emerge /tmp/stock-quickpkg
+    /tmp/migrate --rollback --yes --engine /tmp/stock-emerge --snapshot-tool /tmp/stock-quickpkg
+    test "$(portageq best_version / sys-apps/portage)" = "$before"
+    test "$(portageq best_version / sys-apps/baselayout)" = "$original_base"
+    portageq has_version / sys-apps/baselayout::gentoo
+    test -z "$(portageq best_version / sys-apps/kitty-tools || true)"
+    test ! -e /usr/bin/kitty-source
+    test ! -e /usr/bin/kat
+    sha256sum --check /tmp/identity.sha
+    sha256sum --check /tmp/retained.sha
+    grep -Fx "rolled back" /var/lib/kitty/migration/status
+'
+df -B1 --output=avail .

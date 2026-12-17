@@ -4,7 +4,7 @@ Updated 17 December 2026. The current development ISO, kitty-development-amd64-v
 
 | V1 area | Evidence | Remaining work |
 | --- | --- | --- |
-| KAT and Portage compatibility | KAT and emerge share one engine. Stock Gentoo installed the tracked KAT package and independently rolled back after a controlled engine failure. [Migration](changes/MIGRATION-002.md) | The validated migration package and live image now carry the current downstream KAT revision. |
+| KAT and Portage compatibility | KAT and emerge share one engine. The combined migration installed tracked KAT, Kitty tools and baselayout identity, then independently restored stock Portage and Gentoo identity after a controlled engine failure. [Migration](changes/MIGRATION-004.md) | Permanent kernel and boot-entry installation acceptance. |
 | Package policy, timing and recovery | Compatible binary selection, approved policy and temporary recovery passed staged tests. Five actual zlib source builds validated the local timing library. [Feature matrix](PACKAGE-MANAGER-FEATURES.md) | The live AUR adapter passed. Gather comparable measurements from more machines and broaden provider coverage. |
 | Kitty Source and native tweaks | Prepared workspaces, explicit tests, ordered changes, conflict rejection, rebase and package recovery passed stage checks. [Format and workflow](KAT-FORMAT.md) | Exercise compatible updates on real applications and expand build-system settings with scoped tests. |
 | System and source comparisons | Versioned inventory and Git and tweak comparisons passed. [Kitty Diff](changes/DIFF-001.md) | The baseline now also tracks kernel releases, installed package build settings and registered tweaks. |
