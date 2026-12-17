@@ -22,7 +22,7 @@ mkdir -m 700 "$work/state" "$work/distfiles" "$work/git-packages"
 scripts/build/kitty-kat-distfile "$work/distfiles" >/dev/null
 cp sources/base/baselayout/baselayout-2.18.tar.bz2 "$work/distfiles/"
 cp sources/base/git/git{,-manpages}-2.52.0.tar.xz "$work/distfiles/"
-cp releases/portage/kitty-tools-1.0_pre2/kitty-tools-1.0_pre2.tar.gz "$work/distfiles/"
+cp releases/portage/kitty-tools-1.0_pre3/kitty-tools-1.0_pre3.tar.gz "$work/distfiles/"
 if [[ -n ${2:-} ]]; then
     prior=$(realpath -- "$2")
     (cd "$prior" && sha256sum --strict -c SHA256SUMS)
@@ -40,8 +40,8 @@ bwrap --die-with-parent --unshare-user --unshare-pid --unshare-uts --hostname ki
     -- /bin/bash -euxo pipefail -c '
     mkdir -p /etc/portage/repos.conf /etc/portage/package.accept_keywords /etc/portage/package.license
     printf "[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n" > /etc/portage/repos.conf/kitty.conf
-    printf "=sys-apps/baselayout-2.18-r100::kitty ~amd64\n=sys-apps/kitty-tools-1.0_pre2::kitty ~amd64\n" > /etc/portage/package.accept_keywords/kitty-migration
-    printf "=sys-apps/kitty-tools-1.0_pre2::kitty all-rights-reserved\n" > /etc/portage/package.license/kitty-migration
+    printf "=sys-apps/baselayout-2.18-r100::kitty ~amd64\n=sys-apps/kitty-tools-1.0_pre3::kitty ~amd64\n" > /etc/portage/package.accept_keywords/kitty-migration
+    printf "=sys-apps/kitty-tools-1.0_pre3::kitty all-rights-reserved\n" > /etc/portage/package.license/kitty-migration
     export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs"
     export DISTDIR=/distfiles MAKEOPTS=-j4 CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
     USE="-perl -nls -tk -doc -keyring -rust -cgi -cvs -subversion -perforce -webdav -test" \
@@ -60,7 +60,7 @@ bwrap --die-with-parent --unshare-user --unshare-pid --unshare-uts --hostname ki
     /tmp/migrate --plan --system
     test ! -e /var/lib/kitty/migration
     /tmp/migrate --apply --system --yes
-    /tmp/migrate --verify
+    kitty-migrate --verify
     portageq has_version / sys-apps/portage::kitty
     portageq has_version / sys-apps/baselayout::kitty
     portageq has_version / sys-apps/kitty-tools::kitty
@@ -75,7 +75,7 @@ bwrap --die-with-parent --unshare-user --unshare-pid --unshare-uts --hostname ki
     printf "#!/bin/sh\nPYTHONPATH=/scratch/stock-prefix/lib/python3.14/site-packages exec /scratch/stock-prefix/bin/emerge \"\$@\"\n" > /tmp/stock-emerge
     printf "#!/bin/sh\nPYTHONPATH=/scratch/stock-prefix/lib/python3.14/site-packages exec /scratch/stock-prefix/bin/quickpkg \"\$@\"\n" > /tmp/stock-quickpkg
     chmod +x /tmp/stock-emerge /tmp/stock-quickpkg
-    /tmp/migrate --rollback --yes --engine /tmp/stock-emerge --snapshot-tool /tmp/stock-quickpkg
+    kitty-migrate --rollback --yes --engine /tmp/stock-emerge --snapshot-tool /tmp/stock-quickpkg
     test "$(portageq best_version / sys-apps/portage)" = "$before"
     test "$(portageq best_version / sys-apps/baselayout)" = "$original_base"
     portageq has_version / sys-apps/baselayout::gentoo

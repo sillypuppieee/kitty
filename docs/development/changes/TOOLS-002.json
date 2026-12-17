@@ -1,0 +1,29 @@
+{
+  "id": "TOOLS-002",
+  "recorded_at": "2026-12-17T13:55:00Z",
+  "files": [
+    "repositories/official/sys-apps/kitty-tools/kitty-tools-1.0_pre3.ebuild",
+    "repositories/official/sys-apps/kitty-tools/Manifest",
+    "scripts/build/kitty-tools-distfile",
+    "scripts/testing/kitty-tools-package",
+    "scripts/testing/kitty-system-migration",
+    "docs/development/GENTOO-MIGRATION.md"
+  ],
+  "configuration_symbols": ["--system", "PYTHON_SINGLE_TARGET", "CONFIG_PROTECT"],
+  "original": "The installed migration command from 1.0_pre2 supported package-manager migration.",
+  "replacement": "Version 1.0_pre3 contains the combined native identity and tool migration command.",
+  "technical_explanation": "Pin the validated script and documentation by Git tree and install using the existing native tools recipe.",
+  "reason": "Ensure the supported system migration is available through the installed command.",
+  "expected_benefit": "Native userspace migration, verification and independent rollback from the tracked package.",
+  "compatibility": "The previous recipe and deterministic archive are preserved. Configuration protection and existing tool dependencies remain in place.",
+  "dependencies": ["Native Kitty tools package", "Kitty migration implementation", "KAT r102", "Gentoo baselayout package"],
+  "validation": {
+    "commands": ["scripts/testing/kitty-tools-package tools-005", "scripts/testing/kitty-system-migration system-migration-003 build/portage/system-migration-001/git-packages"],
+    "result": "pass: installed --system help, utility and Fastfetch checks, combined native package migration and successful rollback through installed kitty-migrate",
+    "logs": ["evidence/kitty-tools-package/native-system-command.log", "evidence/kitty-system-migration/native-command.log"],
+    "tree": "40008fc59183b240a45b048b814ea3fc71835622",
+    "distfile_sha256": "384372eeb8e6a75920d8beb3ec649d594f19a5ecef100d9a270e0c50a34426dc"
+  },
+  "git_reference": "git log -1 --format=%H -- docs/development/changes/TOOLS-002.md",
+  "rollback": "Install the preserved 1.0_pre2 tools package or revert this project commit."
+}
