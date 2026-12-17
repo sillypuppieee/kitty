@@ -1,0 +1,129 @@
+From 0fc614034766f767a9e116c91d338ecfcb497342 Mon Sep 17 00:00:00 2001
+From: svizidal-dev <301703984+svizidal-dev@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 13:51:08 +0000
+Subject: [PATCH] Reactivate approved repositories for updates and resumed
+ builds
+
+---
+ lib/_emerge/kitty_repositories.py | 72 +++++++++++++++++++++++++------
+ 1 file changed, 60 insertions(+), 12 deletions(-)
+
+diff --git a/lib/_emerge/kitty_repositories.py b/lib/_emerge/kitty_repositories.py
+index d3c100d..ddcf4e6 100644
+--- a/lib/_emerge/kitty_repositories.py
++++ b/lib/_emerge/kitty_repositories.py
+@@ -15,7 +15,7 @@ from _emerge.kitty_events import emit_progress
+ from portage.const import CACHE_PATH, USER_CONFIG_PATH
+ from portage.dep import Atom
+ from portage.exception import InvalidAtom
+-from portage.versions import catpkgsplit
++from portage.versions import catpkgsplit, cpv_getkey
+ 
+ 
+ def _missing_atoms(arguments, portdb):
+@@ -26,14 +26,54 @@ def _missing_atoms(arguments, portdb):
+             continue
+         if atom.blocker:
+             continue
+-        if atom.repo is not None:
+-            if atom.repo not in portdb.getRepositories() or not portdb.cp_list(
+-                atom.cp, mytree=portdb.getRepositoryPath(atom.repo)
+-            ):
+-                yield atom
+-        elif not portdb.cp_list(atom.cp):
++        if atom.repo is not None and atom.repo not in portdb.getRepositories():
+             yield atom
++        elif not portdb.xmatch("match-all", atom.without_use):
++            yield atom
++
++
++def _installed_atoms(config, catalog, active):
++    """Keep the source repositories of relevant installed packages available."""
++    all_installed = (
++        any(argument.startswith("@") for argument in config.args)
++        or any(option in config.opts for option in ("--update", "--deep", "--resume"))
++    )
++    requested = set()
++    if not all_installed:
++        for argument in config.args:
++            try:
++                requested.add(Atom(argument, allow_repo=True).cp)
++            except InvalidAtom:
++                requested.add(argument)
++    vardb = config.target_config.trees["vartree"].dbapi
++    for cpv in vardb.cpv_all():
++        cp = cpv_getkey(cpv)
++        if not cp or not (all_installed or cp in requested or cp.split("/")[1] in requested):
++            continue
++        try:
++            repository, = vardb.aux_get(cpv, ["repository"])
++        except (KeyError, OSError):
++            continue
++        if repository in catalog and repository not in active:
++            yield Atom(f"{cp}::{repository}", allow_repo=True)
++
+ 
++def _resume_arguments(config):
++    for key in ("resume", "resume_backup"):
++        resume = config.target_config.mtimedb.get(key)
++        if not isinstance(resume, dict):
++            continue
++        favorites = resume.get("favorites")
++        if isinstance(favorites, list):
++            yield from (favorite for favorite in favorites if isinstance(favorite, str))
++        mergelist = resume.get("mergelist")
++        if isinstance(mergelist, list):
++            for row in mergelist:
++                if isinstance(row, (list, tuple)) and len(row) == 4:
++                    kind, root, cpv, operation = row
++                    if (kind == "ebuild" and operation == "merge"
++                            and root == config.target_config.root and isinstance(cpv, str)):
++                        yield "=" + cpv
+ 
+ 
+ def _pinned_checkout(settings, name, config, missing, allow_fetch):
+@@ -42,7 +82,9 @@ def _pinned_checkout(settings, name, config, missing, allow_fetch):
+     inventory = config.get("packages")
+     if not isinstance(url, str) or not isinstance(revision, str) or not isinstance(inventory, list):
+         return None
+-    if not re.fullmatch(r"[0-9a-f]{40}", revision) or not any(atom.cp in inventory for atom in missing):
++    if not re.fullmatch(r"[0-9a-f]{40}", revision) or not any(
++        atom.repo in (None, name) and atom.cp in inventory for atom in missing
++    ):
+         return None
+     remote = urlsplit(url)
+     if not (
+@@ -145,8 +187,8 @@ def _contains_package(location, atom):
+ 
+ @contextmanager
+ def approved_repositories(config, reload_config):
+-    """Activate a catalogued overlay for an otherwise absent explicit atom."""
+-    if config.action is not None or not config.args or "--resume" in config.opts:
++    """Activate approved repositories when needed for a package transaction."""
++    if config.action is not None or (not config.args and "--resume" not in config.opts):
+         yield
+         return
+ 
+@@ -168,11 +210,17 @@ def approved_repositories(config, reload_config):
+         return
+ 
+     portdb = config.target_config.trees["porttree"].dbapi
+-    missing = list(_missing_atoms(config.args, portdb))
++    active = set(portdb.getRepositories())
++    arguments = list(config.args)
++    if "--resume" in config.opts:
++        arguments.extend(_resume_arguments(config))
++    missing = list(dict.fromkeys([
++        *_missing_atoms(arguments, portdb),
++        *_installed_atoms(config, catalog, active),
++    ]))
+     if not missing:
+         yield
+         return
+-    active = set(portdb.getRepositories())
+     selected = {}
+     for name, location, masters in _approved_repositories(
+         catalog, active, settings, missing, "--pretend" in config.opts
+-- 
+2.56.1
+

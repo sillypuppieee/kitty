@@ -57,9 +57,9 @@ bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv 
     /scratch/migrate --verify
     test "$(sha256sum /etc/portage/make.conf)" = "$digest"
     portageq has_version / sys-apps/portage::kitty
-    test "$(portageq best_version / sys-apps/portage)" = sys-apps/portage-3.0.84-r101
+    test "$(portageq best_version / sys-apps/portage)" = sys-apps/portage-3.0.84-r102
     if [[ $KITTY_MEDIA_EXPORT == 1 ]]; then
-        /scratch/media-payload "$before" "$old_contents" sys-apps/portage-3.0.84-r101 /scratch/media-r101
+        /scratch/media-payload "$before" "$old_contents" sys-apps/portage-3.0.84-r102 /scratch/media-r102
     fi
     printf "#!/bin/sh\nexit 91\n" > /usr/local/bin/kitty-failed-engine
     chmod +x /usr/local/bin/kitty-failed-engine

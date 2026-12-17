@@ -1,0 +1,29 @@
+{
+  "id": "PKG-022",
+  "recorded_at": "2026-12-17T13:55:00Z",
+  "files": [
+    "kitty/package-manager/source/lib/_emerge/kitty_repositories.py",
+    "kitty/package-manager/patches/0025-approved-repository-reactivation.patch",
+    "kitty/package-manager/tests/staged-pinned-repository.sh",
+    "repositories/official/sys-apps/portage/portage-3.0.84-r102.ebuild",
+    "repositories/official/sys-apps/portage/Manifest",
+    "scripts/build/kitty-kat-distfile",
+    "scripts/testing/kitty-migration"
+  ],
+  "configuration_symbols": ["KITTY_EVENT_FD", "kitty-repositories.toml", "PORTAGE_REPOSITORIES"],
+  "original": "Activate approved repositories only when an explicit package atom is absent.",
+  "replacement": "Consider missing versions, installed package repository provenance, selected/world updates and pending resume selectors before temporary activation.",
+  "technical_explanation": "Use the installed VDB and saved transaction package selectors to extend the existing approved repository selection. Existing pins and native resolver checks continue to apply.",
+  "reason": "Make the source of previously installed community packages available for future updates and resumed transactions.",
+  "expected_benefit": "Automatic reactivation of approved sources with retained repository provenance and offline cache reuse.",
+  "compatibility": "The approved catalogue, transaction scope, ordinary dependency resolution and source integrity checks are preserved.",
+  "dependencies": ["Native Portage repository resolver", "Installed package database", "Git and the approved pin catalogue"],
+  "validation": {
+    "commands": ["scripts/testing/portage-stage build", "scripts/testing/portage-stage verify", "scripts/testing/portage-stage pinned-repo"],
+    "result": "pass: installation, offline cache, selected and world update plans, version 2 upgrade from the approved source, deliberate failure and successful separate resume",
+    "log": "evidence/kat-repository-reactivation/transaction.log",
+    "distfile_sha256": "a498ab4797c97b1eef4e0c3762b6b7b04c16959121ce26b3b119d011b7cef077"
+  },
+  "git_reference": "0fc614034766f767a9e116c91d338ecfcb497342",
+  "rollback": "Use the retained r101 package and revert this downstream patch."
+}

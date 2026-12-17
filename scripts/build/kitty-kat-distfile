@@ -5,7 +5,9 @@ cd "$(dirname "$0")/../.."
 destination=${1:?Usage: kitty-kat-distfile ABSOLUTE-DISTDIR}
 [[ $destination == /* && -d $destination ]]
 source=kitty/package-manager/source
-ebuild=repositories/official/sys-apps/portage/portage-3.0.84-r101.ebuild
+package_revision=${2:-r102}
+[[ $package_revision =~ ^r[0-9]+$ ]]
+ebuild=repositories/official/sys-apps/portage/portage-3.0.84-$package_revision.ebuild
 revision=$(sed -n 's/^KAT_REVISION="\([0-9a-f]\{40\}\)"$/\1/p' "$ebuild")
 [[ -n $revision ]]
 name="kat-$revision"
