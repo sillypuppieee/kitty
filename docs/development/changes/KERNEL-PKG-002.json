@@ -1,0 +1,33 @@
+{
+  "id": "KERNEL-PKG-002",
+  "recorded_at": "2026-12-18T16:42:00Z",
+  "files": [
+    "repositories/official/sys-kernel/kitty-kernel-bin/kitty-kernel-bin-7.3.8.ebuild",
+    "repositories/official/sys-kernel/kitty-kernel-bin/Manifest",
+    "repositories/official/sys-kernel/kitty-kernel-bin/metadata.xml",
+    "repositories/official/virtual/dist-kernel/dist-kernel-7.3.8-r1.ebuild",
+    "repositories/official/profiles/categories",
+    "scripts/build/kitty-kernel-distfiles",
+    "scripts/testing/kitty-kernel-bin",
+    "scripts/testing/kitty-kernel-devel",
+    "scripts/testing/kitty-iso",
+    "kernel/manifests/release-7.3.8-native.json"
+  ],
+  "configuration_symbols": ["devel", "initramfs", "KV_FULL", "virtual/dist-kernel"],
+  "original": "The release image and signed modules were available as standalone archives; the source ebuild required a full kernel compilation.",
+  "replacement": "Native kernel-bin recipe installs the existing verified numerical release and supports optional compatible module development.",
+  "technical_explanation": "Manifest-pin existing artifacts, preserve signed module bytes and invoke Gentoo kernel installation hooks. Test native source and GPKG-only merges, exact installed ABI contents and external module compilation.",
+  "reason": "Make the validated ThinkPad kernel available to Kitty and Gentoo users without recompiling the entire kernel.",
+  "expected_benefit": "Native ownership, compatible binary installation, distinct source and runtime workflows and recoverable previous boot images.",
+  "compatibility": "The runtime package preserves the existing source symlink. Development tools require matching host libraries. Same-release source and binary package ownership is mutually exclusive. The original ABI and upstream notices remain.",
+  "dependencies": ["Verified Kitty kernel variant 574ab6169f36684d068e", "Gentoo kernel-install eclass and installkernel", "Optional matching OpenSSL, binutils, xxHash and pahole"],
+  "validation": {
+    "result": "pass: actual native runtime merge and GPKG-only reinstallation, exact files and 164 modules, prior image and configuration preservation, deployed image booted under UEFI, optional external module built",
+    "logs": ["evidence/kitty-kernel-bin/first-transaction.log", "evidence/kitty-kernel-bin/final-runtime-transaction.log", "evidence/kitty-kernel-bin/gpkg-install.log", "evidence/kitty-kernel-bin/native-boot-serial.log", "evidence/kitty-kernel-bin/verified-devel-transaction.log", "evidence/kitty-kernel-bin/storage.tsv"],
+    "screenshot": "evidence/kitty-kernel-bin/native-boot.png",
+    "package_sha256": "7c84e746c8dd0633e8b7bddb6c5b7272406bcabf33ecc0253b8b65f69ebc0111",
+    "pending": ["Native development dependency resolution in a root with the matching packages", "target initramfs and physical boot"]
+  },
+  "git_reference": "git log -1 --format=%H -- docs/development/changes/KERNEL-PKG-002.md",
+  "rollback": "Keep the existing boot option and select its image. Revert this commit to remove the new binary recipe."
+}

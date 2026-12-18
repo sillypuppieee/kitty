@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+variant=${1:-binary-001}
+[[ $variant =~ ^binary-[a-z0-9-]+$ ]]
+work="$PWD/build/kernel/$variant"
+stage="$PWD/build/portage/migration-001/root"
+previous="$PWD/releases/kernel/7.3.8-kitty.1/00dfcea641098cf31950/7.3.8-kitty.1-image.tar.gz"
+native_package=${KITTY_NATIVE_GPKG:-}
+test -d "$stage"
+test ! -e "$work"
+df -B1 --output=avail .
+available=$(df -B1 --output=avail . | tail -1)
+if [[ -n $native_package ]]; then
+    printf '%s\n' 'Estimated peak for verified native binary installation: 64 MiB persistent output and 3 GiB transient package image and merge data.'
+    (( available >= 5 * 1024 ** 3 + 64 * 1024 ** 2 ))
+    native_package=$(realpath -- "$native_package")
+    (cd "$native_package" && sha256sum --strict -c SHA256SUMS)
+else
+    printf '%s\n' 'Estimated peak from the first package run: 384 MiB persistent output and 3 GiB transient package image and merge data.'
+    (( available >= 5 * 1024 ** 3 + 384 * 1024 ** 2 ))
+fi
+tools/kitty-clean --claim "build/kernel/$variant" --subsystem kernel --kind intermediate
+exec 8>build/storage-registry/active.lock
+flock -s 8
+mkdir "$work/distfiles" "$work/boot"
+scripts/build/kitty-kernel-distfiles "$work/distfiles"
+mounts=(--dir /distfiles
+    --ro-bind "$PWD/sources/base/installkernel/installkernel-70.tar.gz" /distfiles/installkernel-70.tar.gz)
+if [[ -n $native_package ]]; then
+    mounts+=(--overlay-src "$native_package" --tmp-overlay /packages --setenv KITTY_TEST_NATIVE_BINARY 1)
+else
+    mkdir -m 700 "$work/packages"
+    mounts+=(--bind "$work/packages" /packages --setenv KITTY_TEST_NATIVE_BINARY 0)
+fi
+for alias in "$work/distfiles/"*; do
+    mounts+=(--ro-bind "$(realpath -- "$alias")" "/distfiles/${alias##*/}")
+done
+(
+    printf 'timestamp_utc\tavailable_bytes\n'
+    while true; do
+        printf '%s\t%s\n' "$(date -u +%FT%TZ)" "$(df -B1 --output=avail . | tail -1)"
+        sleep 3
+    done
+) > "$work/storage.tsv" &
+monitor=$!
+trap 'kill "$monitor" 2>/dev/null || true; wait "$monitor" 2>/dev/null || true' EXIT
+
+bwrap --die-with-parent --unshare-user --unshare-pid --unshare-uts --hostname kitty-stage --uid 0 --gid 0 --clearenv \
+    --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root \
+    --overlay-src "$stage" --tmp-overlay / --dev /dev --proc /proc --tmpfs /tmp \
+    --ro-bind "$PWD/upstream/gentoo" /var/db/repos/gentoo \
+    --ro-bind "$PWD/repositories/official" /var/db/repos/kitty \
+    "${mounts[@]}" --ro-bind "$previous" /previous.tar.gz \
+    --bind "$work/boot" /verified-boot \
+    -- /bin/bash -euxo pipefail -c '
+    mkdir -p /etc/portage/repos.conf /etc/portage/package.accept_keywords /boot
+    printf "[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n" > /etc/portage/repos.conf/kitty.conf
+    printf "sys-kernel/kitty-kernel-bin::kitty ~amd64\n" > /etc/portage/package.accept_keywords/kitty-kernel-bin
+    export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -preserve-libs"
+    export DISTDIR=/distfiles MAKEOPTS=-j2 CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
+    options=(--ignore-default-opts --package-moves=n --oneshot)
+    USE="-dracut -efistub -grub -refind -systemd -systemd-boot -ugrd -uki -ukify" \
+        emerge "${options[@]}" =sys-kernel/installkernel-70-r1::gentoo
+    tar -xOf /previous.tar.gz ./vmlinuz-7.3.8-kitty.1 > /boot/vmlinuz-7.3.8-kitty.1
+    tar -xOf /previous.tar.gz ./System.map-7.3.8-kitty.1 > /boot/System.map-7.3.8-kitty.1
+    mkdir -p /usr/src/linux-previous-fixture
+    ln -s linux-previous-fixture /usr/src/linux
+    sha256sum /boot/*-7.3.8-kitty.1 > /tmp/old-kernel.sha
+    sha256sum /etc/fstab /etc/portage/make.conf > /tmp/system.sha
+    export PKGDIR=/packages BINPKG_FORMAT=gpkg USE="-initramfs -devel"
+    if [[ $KITTY_TEST_NATIVE_BINARY == 1 ]]; then
+        emerge "${options[@]}" --getbinpkg=n --usepkgonly sys-kernel/kitty-kernel-bin::kitty
+    else
+        emerge "${options[@]}" --buildpkg sys-kernel/kitty-kernel-bin::kitty
+    fi
+    portageq has_version / sys-kernel/kitty-kernel-bin::kitty
+    test "$(cat /usr/src/linux-7.3.8/include/config/kernel.release)" = 7.3.8
+    cmp /boot/vmlinuz-7.3.8 /lib/modules/7.3.8/vmlinuz
+    cmp /boot/System.map-7.3.8 /lib/modules/7.3.8/System.map
+    grep -F "obj /usr/src/linux-7.3.8/arch/x86/boot/bzImage " \
+        /var/db/pkg/sys-kernel/kitty-kernel-bin-7.3.8/CONTENTS
+    sha256sum --check /tmp/old-kernel.sha
+    sha256sum --check /tmp/system.sha
+    test "$(readlink /usr/src/linux)" = linux-previous-fixture
+    python3 - <<"PY"
+from pathlib import Path
+import hashlib
+import json
+manifest = json.loads(Path("/usr/share/kitty/kernel/7.3.8/manifest.json").read_text())
+assert manifest["module_abi"] == "7.3.8"
+entries = manifest["file_index"]["modules"]
+modules = {name: info for name, info in entries.items() if name.endswith(".ko")}
+assert len(modules) == 164, len(modules)
+for name, info in modules.items():
+    with Path("/", name).open("rb") as stream:
+        assert hashlib.file_digest(stream, "sha256").hexdigest() == info["sha256"], name
+for name, target in (
+    ("vmlinuz-7.3.8", "/boot/vmlinuz-7.3.8"),
+    ("config-7.3.8", "/usr/src/linux-7.3.8/.config"),
+    ("System.map-7.3.8", "/boot/System.map-7.3.8"),
+):
+    with Path(target).open("rb") as stream:
+        assert hashlib.file_digest(stream, "sha256").hexdigest() == manifest["file_index"]["image"][name]["sha256"]
+print("Exact installed release image, config, System.map and all 164 signed module files verified.")
+PY
+    module=$(find /lib/modules/7.3.8 -name amdgpu.ko)
+    modinfo --field vermagic "$module" | grep "^7.3.8 "
+    python3 -c "from pathlib import Path; import sys; assert Path(sys.argv[1]).read_bytes().endswith(b\"~Module signature appended~\\n\")" "$module"
+    test ! -e /lib/modules/7.3.8/build
+    if [[ $KITTY_TEST_NATIVE_BINARY == 1 ]]; then
+        sha256sum /boot/vmlinuz-7.3.8
+        (cd /packages && sha256sum --strict -c SHA256SUMS)
+    else
+        cp /boot/vmlinuz-7.3.8 /verified-boot/
+        (cd /verified-boot && sha256sum vmlinuz-7.3.8 > SHA256SUMS)
+        (cd /packages && find . -type f -name "*.gpkg.tar" -exec sha256sum {} \; > SHA256SUMS && sha256sum --strict -c SHA256SUMS)
+    fi
+'
+df -B1 --output=avail .

@@ -1,0 +1,24 @@
+{
+  "distribution": "Kitty",
+  "kernelrelease": "7.3.8",
+  "variant": "574ab6169f36684d068e",
+  "native_package": "sys-kernel/kitty-kernel-bin-7.3.8::kitty",
+  "package_directory": "releases/kernel/7.3.8/native-gpkg-574ab6169f36684d068e",
+  "package": {
+    "path": "sys-kernel/kitty-kernel-bin/kitty-kernel-bin-7.3.8-1.gpkg.tar",
+    "size": 266854400,
+    "sha256": "7c84e746c8dd0633e8b7bddb6c5b7272406bcabf33ecc0253b8b65f69ebc0111",
+    "use": ["-devel", "-initramfs"]
+  },
+  "image_sha256": "c5d69fe5443862ebacf44aede89c3ca43abba4eb7dd6a6230429a1d9b996f6cf",
+  "module_count": 164,
+  "validation": {
+    "native_source_merge": "passed",
+    "native_binary_only_merge": "passed",
+    "release_image_config_map_and_module_hashes": "passed",
+    "preserved_previous_boot_image_and_source_symlink": "passed",
+    "deployed_image_uefi_boot_with_validated_live_initramfs": "passed",
+    "external_module_devel_build_with_matching_libraries": "passed",
+    "physical_hardware_and_target_initramfs": "pending"
+  }
+}

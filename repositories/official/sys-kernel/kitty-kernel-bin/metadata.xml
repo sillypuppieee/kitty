@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+  <use>
+    <flag name="devel">Install the prepared external-module build tree and its matching host-tool libraries.</flag>
+  </use>
+</pkgmetadata>

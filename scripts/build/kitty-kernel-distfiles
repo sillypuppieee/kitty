@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+destination=${1:?Usage: kitty-kernel-distfiles ABSOLUTE-DISTDIR}
+[[ $destination == /* && -d $destination ]]
+variant=574ab6169f36684d068e
+release="$PWD/releases/kernel/7.3.8/$variant"
+prefix=kitty-thinkpad-7.3.8-$variant
+(cd "$release" && sha256sum --strict -c SHA256SUMS)
+for kind in image modules module-devel manifest; do
+    if [[ $kind == manifest ]]; then
+        source="$release/manifest.json"
+        name="$prefix-manifest.json"
+    else
+        source="$release/7.3.8-$kind.tar.gz"
+        name="$prefix-$kind.tar.gz"
+    fi
+    if [[ -e "$destination/$name" ]]; then
+        cmp "$source" "$destination/$name"
+    else
+        # Local distfile aliases share the protected release bytes.
+        ln -s "$source" "$destination/$name"
+    fi
+    (cd "$destination" && sha256sum "$name")
+done

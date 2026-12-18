@@ -1,0 +1,13 @@
+# KERNEL-PKG-002 Native prebuilt ThinkPad kernel package
+
+Recorded 18 December 2026 at 16:42 UTC. The official repository now supports the already validated ThinkPad 7.3.8 release as `sys-kernel/kitty-kernel-bin`. The ebuild's Manifest pins the exact image, modules, optional module development archive and release metadata. It installs the files through Gentoo's kernel-install eclass and preserves the signed module bytes. A same-release source-package blocker avoids image and module ownership conflicts.
+
+The runtime package preserves the existing source symlink. The optional `devel` USE flag adds the prepared external-module tree with the exact compatible OpenSSL and binutils library requirements. The native distribution-kernel virtual recognises the Kitty source recipe and the development-enabled binary recipe.
+
+The first install matched the original runtime bytes but exposed the development tools' newer library dependencies and the older stage modinfo's signature parsing limitation. The runtime variant now has independent dependencies. The passing final source-merge and native GPKG-only tests confirmed the 7.3.8 image, configuration, System.map and every one of the 164 installed module files against the original release manifest. The previous kernel image, System.map and source symlink and the existing fstab and make.conf were preserved. [Runtime transcript](evidence/kitty-kernel-bin/final-runtime-transaction.log) · [Native binary reinstallation](evidence/kitty-kernel-bin/gpkg-install.log) · [Storage samples](evidence/kitty-kernel-bin/storage.tsv)
+
+The deployed image's SHA-256 matches the exact image booted through QEMU UEFI with the existing validated live initramfs. The guest reached Kitty's live shell and the final acceptance marker. [Serial output](evidence/kitty-kernel-bin/native-boot-serial.log) · [Actual VM screenshot](evidence/kitty-kernel-bin/native-boot.png)
+
+The optional development test installed the package with matching host libraries bound read-only in the disposable root and compiled a real external module with 7.3.8 vermagic. The older stage lacked the corresponding installed dependency packages, so the development test used an explicit nodeps merge. BTF generation was skipped because vmlinux is in the separately retained debug archive. [External module build](evidence/kitty-kernel-bin/verified-devel-transaction.log)
+
+The [native package receipt](../../../kernel/manifests/release-7.3.8-native.json) records the verified GPKG. Target initramfs and physical hardware acceptance remain pending. Revert the project commit to remove the binary recipe and retain the existing source and previous kernel packages.

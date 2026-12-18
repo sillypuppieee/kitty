@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+variant=${1:-devel-001}
+[[ $variant =~ ^devel-[a-z0-9-]+$ ]]
+work="$PWD/build/kernel/$variant"
+stage="$PWD/build/portage/migration-001/root"
+test -d "$stage"
+test ! -e "$work"
+df -B1 --output=avail .
+printf '%s\n' 'Estimated peak: 64 MiB persistent output and 3 GiB transient package and module build.'
+available=$(df -B1 --output=avail . | tail -1)
+(( available >= 5 * 1024 ** 3 + 64 * 1024 ** 2 ))
+tools/kitty-clean --claim "build/kernel/$variant" --subsystem kernel --kind intermediate
+exec 8>build/storage-registry/active.lock
+flock -s 8
+mkdir "$work/distfiles"
+scripts/build/kitty-kernel-distfiles "$work/distfiles"
+mounts=(--dir /distfiles
+    --ro-bind "$PWD/sources/base/installkernel/installkernel-70.tar.gz" /distfiles/installkernel-70.tar.gz)
+for alias in "$work/distfiles/"*; do
+    mounts+=(--ro-bind "$(realpath -- "$alias")" "/distfiles/${alias##*/}")
+done
+# The authenticated release's host tools were linked on the development
+# ThinkPad. Exercise those exact ABI dependencies in the older Gentoo root.
+for library in libcrypto.so.4 libbfd-2.47.0.gentoo-sys-libs-binutils-libs-st-def.so \
+    libopcodes-2.47.0.gentoo-sys-libs-binutils-libs-st-def.so libsframe.so.3 \
+    libdwarves.so.1 libdwarves_emit.so.1 libdwarves_reorganize.so.1; do
+    test -f "/usr/lib64/$library"
+    mounts+=(--ro-bind "/usr/lib64/$library" "/usr/lib64/$library")
+done
+bwrap --die-with-parent --unshare-user --unshare-pid --unshare-uts --hostname kitty-stage --uid 0 --gid 0 --clearenv \
+    --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root \
+    --overlay-src "$stage" --tmp-overlay / --dev /dev --proc /proc --tmpfs /tmp \
+    --ro-bind "$PWD/upstream/gentoo" /var/db/repos/gentoo \
+    --ro-bind "$PWD/repositories/official" /var/db/repos/kitty \
+    "${mounts[@]}" --ro-bind /usr/bin/pahole /usr/bin/pahole -- /bin/bash -euxo pipefail -c '
+    mkdir -p /etc/portage/repos.conf /etc/portage/package.accept_keywords /boot
+    printf "[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n" > /etc/portage/repos.conf/kitty.conf
+    printf "sys-kernel/kitty-kernel-bin::kitty ~amd64\n" > /etc/portage/package.accept_keywords/kitty-kernel-bin
+    export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -preserve-libs"
+    export DISTDIR=/distfiles MAKEOPTS=-j2 CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
+    options=(--ignore-default-opts --package-moves=n --oneshot)
+    USE="-dracut -efistub -grub -refind -systemd -systemd-boot -ugrd -uki -ukify" \
+        emerge "${options[@]}" =sys-kernel/installkernel-70-r1::gentoo
+    # Dependencies are bound as read-only matching runtime libraries above.
+    USE="-initramfs devel" emerge "${options[@]}" --nodeps sys-kernel/kitty-kernel-bin::kitty
+    portageq has_version / sys-kernel/kitty-kernel-bin::kitty
+    python3 - <<"PY"
+import portage
+database = portage.db["/"]["porttree"].dbapi
+dependencies, slot = database.aux_get(
+    "virtual/dist-kernel-7.3.8-r1", ["RDEPEND", "SLOT"], myrepo="kitty")
+assert "~sys-kernel/kitty-kernel-7.3.8" in dependencies
+assert "~sys-kernel/kitty-kernel-bin-7.3.8[devel]" in dependencies
+assert slot == "0/7.3.8"
+print("Native virtual/dist-kernel recognizes both Kitty development providers.")
+PY
+    test "$(cat /usr/src/linux-7.3.8/include/config/kernel.release)" = 7.3.8
+    test -f /lib/modules/7.3.8/build/Module.symvers
+    grep -F "obj /usr/src/linux-7.3.8/tools/objtool/objtool " /var/db/pkg/sys-kernel/kitty-kernel-bin-7.3.8/CONTENTS
+    ldd /lib/modules/7.3.8/build/tools/objtool/objtool
+    ldd /lib/modules/7.3.8/build/scripts/sign-file
+    mkdir /tmp/extension
+    cat > /tmp/extension/kitty_extension.c <<"C"
+#include <linux/init.h>
+#include <linux/module.h>
+static int __init kitty_init(void) { return 0; }
+static void __exit kitty_exit(void) {}
+module_init(kitty_init);
+module_exit(kitty_exit);
+MODULE_LICENSE("GPL");
+MODULE_DESCRIPTION("Kitty external module build fixture");
+C
+    printf "obj-m := kitty_extension.o\n" > /tmp/extension/Makefile
+    make -C /lib/modules/7.3.8/build M=/tmp/extension -j2 modules
+    modinfo --field vermagic /tmp/extension/kitty_extension.ko | grep "^7.3.8 "
+    printf "External module built through the installed Kitty development tree.\n"
+'
+df -B1 --output=avail .

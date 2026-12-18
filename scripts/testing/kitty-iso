@@ -19,9 +19,21 @@ cpu = os.environ.get("KITTY_VM_CPU", "max")
 command = [
     "qemu-system-x86_64", "-machine", "q35,accel=tcg", "-cpu", cpu, "-smp", "2",
     "-m", "2304", "-drive", f"if=pflash,format=raw,readonly=on,file={firmware}",
-    "-cdrom", str(image), "-boot", "d", "-display", "none", "-serial", "stdio",
+    "-display", "none", "-serial", "stdio",
     "-monitor", "none", "-nic", "none", "-no-reboot",
 ]
+boot_kernel = os.environ.get("KITTY_VM_KERNEL_IMAGE")
+boot_initramfs = os.environ.get("KITTY_VM_INITRAMFS")
+if bool(boot_kernel) != bool(boot_initramfs):
+    raise ValueError("Direct kernel boot requires both the image and initramfs")
+if boot_kernel:
+    command += [
+        "-kernel", str(Path(boot_kernel).resolve(strict=True)),
+        "-initrd", str(Path(boot_initramfs).resolve(strict=True)),
+        "-append", "console=tty0 console=ttyS0,115200 rootfstype=ramfs rdinit=/init",
+    ]
+else:
+    command += ["-cdrom", str(image), "-boot", "d"]
 screen = os.environ.get("KITTY_VM_SCREENSHOT")
 repository = os.environ.get("KITTY_VM_REPOSITORY_DISK")
 if repository:
