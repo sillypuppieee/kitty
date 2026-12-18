@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+variant=${1:?Usage: kitty-seal-iso-duplicates VARIANT CHANGE-RECORD EVIDENCE-DIRECTORY}
+record=${2:?Provide the verified ISO change record}
+evidence=${3:?Provide its build and serial evidence directory}
+[[ $variant =~ ^[a-z0-9][a-z0-9-]*$ ]]
+tree="build/iso/$variant/iso"
+test -f "build/iso/$variant/.kitty-owner.json"
+test -f "$record"
+test -f "$evidence/build.log"
+test -f "$evidence/serial.log"
+revision=$(git log -1 --format=%H -- "$record")
+test -n "$revision"
+if [[ $variant == standalone-001 ]]; then
+    image=releases/iso/kitty-development-amd64.iso
+else
+    image="releases/iso/kitty-development-amd64-$variant.iso"
+fi
+proof_dir=docs/development/changes/evidence/storage-iso-duplicates
+mkdir -p "$proof_dir"
+proof="$proof_dir/$variant-proof.log"
+hashes="$proof_dir/$variant-embedded.sha256"
+test ! -e "$proof"
+test ! -e "$hashes"
+members=(boot/stage.cpio.zst)
+if [[ -f "$tree/packages/7.3.8-modules.tar.gz" ]]; then
+    members+=(packages/7.3.8-modules.tar.gz)
+fi
+(
+    set -ex
+    (cd releases/iso && sha256sum --strict -c "${image##*/}.sha256")
+    for member in "${members[@]}"; do
+        file="$tree/$member"
+        test -f "$file"
+        digest=$(bsdtar -xOf "$image" "$member" | sha256sum | cut -d' ' -f1)
+        local_digest=$(sha256sum "$file" | cut -d' ' -f1)
+        test "$local_digest" = "$digest"
+        printf '%s  %s\n' "$digest" "$file" >> "$hashes"
+    done
+    sha256sum --strict -c "$hashes"
+) > "$proof" 2>&1
+cat "$proof"
+spec=$(mktemp /tmp/kitty-iso-retention.XXXXXX)
+trap 'rm -f -- "$spec"' EXIT
+python3 - "$variant" "$image" "$record" "$evidence" "$revision" "$proof" "$hashes" "$spec" <<'PY'
+from pathlib import Path
+import json
+import sys
+
+variant, image, record, evidence, revision, proof, hashes, spec = sys.argv[1:]
+digests = {}
+for line in Path(hashes).read_text().splitlines():
+    digest, path = line.split("  ", 1)
+    digests[path] = digest
+receipt = {
+    "id": f"iso-{variant}-embedded-output",
+    "subsystem": "iso",
+    "kind": "intermediate",
+    "state": "verified",
+    "revision": revision,
+    "reason": "Byte-identical large staging files embedded in the preserved verified ISO.",
+    "paths": list(digests),
+    "file_sha256": digests,
+    "reproduce": f"Extract each recorded member from {image} with bsdtar -xOf.",
+    "evidence": {
+        "build": [f"{evidence}/build.log", proof],
+        "test": [f"{evidence}/serial.log"],
+        "configuration": ["kernel/configs/thinkpad-e14-gen3.conf"],
+        "source": [
+            "releases/checksums/stage3-amd64-openrc-20261206T170153Z.tar.xz.sha256",
+            "kernel/manifests/release-7.3.8-thinkpad.json",
+        ],
+        "reproduction": [hashes],
+        "package": [image, image + ".sha256"],
+        "documentation": [record],
+    },
+}
+Path(spec).write_text(json.dumps(receipt, indent=2) + "\n")
+PY
+tools/kitty-clean --seal "$spec"

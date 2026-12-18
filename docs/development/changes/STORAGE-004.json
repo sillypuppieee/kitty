@@ -1,0 +1,23 @@
+{
+  "id": "STORAGE-004",
+  "recorded_at": "2026-12-18T16:39:00Z",
+  "files": ["tools/kitty_storage.py", "tools/test_kitty_storage.py", "scripts/build/kitty-seal-iso-duplicates"],
+  "configuration_symbols": ["file_sha256", "owner", "balanced"],
+  "original": "A normal seal required a complete claimed directory.",
+  "replacement": "An explicit regular output file can use its verified enclosing build claim and optional preserved SHA-256.",
+  "technical_explanation": "Record and verify the enclosing claim identity, regular file fingerprint, expected content hash and separate preservation evidence before the existing locked cleanup.",
+  "reason": "Recover large byte-identical staged copies while retaining their verified ISO releases and neighbouring evidence.",
+  "expected_benefit": "Safe, granular release-artifact retention for ISO and other registered subsystem builds.",
+  "compatibility": "Existing directory and kernel intermediate receipts remain supported. Unclaimed files, protected evidence, symlinks and active builds remain protected.",
+  "dependencies": ["Existing Kitty storage registry and locks", "libarchive bsdtar", "Retained verified ISO images"],
+  "validation": {
+    "commands": ["python -m unittest discover -s tools -p test_kitty_storage.py -v", "tools/kitty-clean --dry-run", "tools/kitty-clean --safe"],
+    "result": "13 tests passed; six checksum-matched copies removed; four preserved ISOs verified again",
+    "removed_bytes": 2163019282,
+    "free_before_bytes": 5700980736,
+    "free_after_bytes": 7863906304,
+    "logs": ["evidence/storage-file-retention/final-tests.log", "evidence/storage-file-retention/dry-run.log", "evidence/storage-file-retention/cleanup.log", "evidence/storage-file-retention/cleanup.json", "evidence/storage-file-retention/retained-iso-integrity.log"]
+  },
+  "git_reference": "git log -1 --format=%H -- docs/development/changes/STORAGE-004.md",
+  "rollback": "Extract the exact staging files from their preserved releases using the recorded hashes. Revert the commit to return to the previous receipt capability."
+}

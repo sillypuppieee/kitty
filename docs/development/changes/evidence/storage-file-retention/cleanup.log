@@ -1,0 +1,17 @@
+Kitty storage · balanced
+Free 5.31 → 7.32 GiB
+Eligible 2163019282 bytes. Removed 2163019282 bytes.
+  eligible build/iso/v1-stage-003/iso/boot/stage.cpio.zst (369420038 bytes) · iso-v1-stage-003-embedded-output
+  eligible build/iso/v1-stage-003/iso/packages/7.3.8-modules.tar.gz (342772671 bytes) · iso-v1-stage-003-embedded-output
+  eligible build/iso/v1-stage-002/iso/boot/stage.cpio.zst (369418232 bytes) · iso-v1-stage-002-embedded-output
+  eligible build/iso/v1-stage-002/iso/packages/7.3.8-modules.tar.gz (342772671 bytes) · iso-v1-stage-002-embedded-output
+  eligible build/iso/tooling-001/iso/boot/stage.cpio.zst (369327689 bytes) · iso-tooling-001-embedded-output
+  eligible build/iso/standalone-001/iso/boot/stage.cpio.zst (369307981 bytes) · iso-standalone-001-embedded-output
+  16% removed build/iso/v1-stage-003/iso/boot/stage.cpio.zst
+  33% removed build/iso/v1-stage-003/iso/packages/7.3.8-modules.tar.gz
+  50% removed build/iso/v1-stage-002/iso/boot/stage.cpio.zst
+  66% removed build/iso/v1-stage-002/iso/packages/7.3.8-modules.tar.gz
+  83% removed build/iso/tooling-001/iso/boot/stage.cpio.zst
+  100% removed build/iso/standalone-001/iso/boot/stage.cpio.zst
+Protected: sources and Git history, active and unregistered builds, releases, logs and screenshots, signing keys, user files and host systems
+Evidence hash and registered ownership checked for listed candidates

@@ -161,12 +161,45 @@ def re_subsystem(name):
     return bool(name) and all(c.isascii() and (c.isalnum() or c in "-_") for c in name)
 
 
+def owner_claim(root, target, subsystem, kind):
+    """Check the claim of a complete build directory or one explicit output file."""
+    if target.is_dir():
+        directory = target
+    else:
+        if target.name == ".kitty-owner.json":
+            raise ValueError("The build ownership marker is protected")
+        directory = None
+        for parent in target.parents:
+            if parent == root / "build" or not parent.is_relative_to(root / "build"):
+                break
+            marker = parent / ".kitty-owner.json"
+            if marker.exists() or marker.is_symlink():
+                directory = parent
+                break
+        if directory is None:
+            raise ValueError(f"No ownership claim for generated file: {target}")
+    relative = str(directory.relative_to(root))
+    marker = checked(root, Path(relative) / ".kitty-owner.json")
+    owner = json.loads(marker.read_text())
+    if (owner["type"] != "Kitty build directory" or owner["path"] != relative
+            or owner["subsystem"] != subsystem or owner["kind"] != kind
+            or owner["inode"] != directory.stat().st_ino):
+        raise ValueError(f"Ownership claim does not match: {directory}")
+    return {"path": relative, "inode": owner["inode"], "marker_sha256": sha(marker)}
+
+
 def seal(root, spec, *, kernel_intermediate=False):
     if (spec["state"] != "verified" or not spec["revision"] or not spec["reproduce"]
             or not re_subsystem(spec["id"]) or not re_subsystem(spec["subsystem"])):
         raise ValueError("Cleanup receipt needs validation, revision, reproduction, and stable identifiers")
     if spec["kind"] not in KINDS or not spec["paths"] or not EVIDENCE <= spec["evidence"].keys():
         raise ValueError("Cleanup receipt lacks required targets or preservation evidence")
+    file_hashes = spec.get("file_sha256", {})
+    if not isinstance(file_hashes, dict) or any(
+            name not in spec["paths"] or not isinstance(digest, str)
+            or len(digest) != 64 or set(digest) - set("0123456789abcdef")
+            for name, digest in file_hashes.items()):
+        raise ValueError("Invalid preserved output checksum")
     items = []
     for name in spec["paths"]:
         target, (size, fingerprint) = inspect_target(root, name)
@@ -176,17 +209,21 @@ def seal(root, spec, *, kernel_intermediate=False):
                     or not (target.parent / "built.json").is_file()):
                 raise ValueError(f"Not a completed kernel linker intermediate: {target}")
         else:
-            owner = json.loads((target / ".kitty-owner.json").read_text())
-            if (owner["type"] != "Kitty build directory" or owner["path"] != name
-                    or owner["subsystem"] != spec["subsystem"] or owner["kind"] != spec["kind"]
-                    or owner["inode"] != target.stat().st_ino):
-                raise ValueError(f"Ownership claim does not match: {target}")
+            owner = owner_claim(root, target, spec["subsystem"], spec["kind"])
         for claimed in items:
             previous = Path(claimed["path"])
             if Path(name).is_relative_to(previous) or previous.is_relative_to(Path(name)):
                 raise ValueError(f"Overlapping cleanup paths: {name}, {previous}")
-        items.append({"path": name, "bytes": size, "inode": target.stat().st_ino,
-                      "device": target.stat().st_dev, "fingerprint": fingerprint})
+        item = {"path": name, "bytes": size, "inode": target.stat().st_ino,
+                "device": target.stat().st_dev, "fingerprint": fingerprint}
+        if not kernel_intermediate:
+            item["owner"] = owner
+        expected = file_hashes.get(name)
+        if expected is not None:
+            if not target.is_file() or sha(target) != expected:
+                raise ValueError(f"Output differs from its preserved checksum: {target}")
+            item["sha256"] = expected
+        items.append(item)
     evidence = {}
     for label, names in spec["evidence"].items():
         if not isinstance(names, list) or not names:
@@ -221,10 +258,14 @@ def verify_receipt(root, receipt):
         if not path.exists():
             continue
         path, (size, fingerprint) = inspect_target(root, item["path"])
+        if "owner" in item and owner_claim(root, path, receipt["subsystem"], receipt["kind"]) != item["owner"]:
+            raise ValueError(f"Ownership claim changed after approval: {path}")
         info = path.stat()
         if ((size, info.st_ino, info.st_dev, fingerprint)
                 != (item["bytes"], item["inode"], item["device"], item["fingerprint"])):
             raise ValueError(f"Target changed after approval: {path}")
+        if "sha256" in item and (not path.is_file() or sha(path) != item["sha256"]):
+            raise ValueError(f"Output checksum changed after approval: {path}")
         for items in receipt["evidence"].values():
             for evidence in items:
                 verified_file(root, evidence["path"], path)

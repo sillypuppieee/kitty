@@ -1,0 +1,17 @@
++ cd releases/iso
++ sha256sum --strict -c kitty-development-amd64.iso.sha256
+kitty-development-amd64.iso: OK
++ for member in "${members[@]}"
++ file=build/iso/standalone-001/iso/boot/stage.cpio.zst
++ test -f build/iso/standalone-001/iso/boot/stage.cpio.zst
+++ bsdtar -xOf releases/iso/kitty-development-amd64.iso boot/stage.cpio.zst
+++ sha256sum
+++ cut '-d ' -f1
++ digest=4f54375e546b71603f8e002f8bb24054097ba0e05109ad3ff0c663aa61b722d9
+++ sha256sum build/iso/standalone-001/iso/boot/stage.cpio.zst
+++ cut '-d ' -f1
++ local_digest=4f54375e546b71603f8e002f8bb24054097ba0e05109ad3ff0c663aa61b722d9
++ test 4f54375e546b71603f8e002f8bb24054097ba0e05109ad3ff0c663aa61b722d9 = 4f54375e546b71603f8e002f8bb24054097ba0e05109ad3ff0c663aa61b722d9
++ printf '%s  %s\n' 4f54375e546b71603f8e002f8bb24054097ba0e05109ad3ff0c663aa61b722d9 build/iso/standalone-001/iso/boot/stage.cpio.zst
++ sha256sum --strict -c docs/development/changes/evidence/storage-iso-duplicates/standalone-001-embedded.sha256
+build/iso/standalone-001/iso/boot/stage.cpio.zst: OK

@@ -1,0 +1,341 @@
+{
+  "action": "safe",
+  "at": "2026-12-18T16:39:00.532528+00:00",
+  "eligible": [
+    {
+      "id": "iso-v1-stage-003-embedded-output",
+      "paths": [
+        {
+          "bytes": 369420038,
+          "path": "build/iso/v1-stage-003/iso/boot/stage.cpio.zst"
+        },
+        {
+          "bytes": 342772671,
+          "path": "build/iso/v1-stage-003/iso/packages/7.3.8-modules.tar.gz"
+        }
+      ],
+      "preserved": {
+        "build": [
+          {
+            "path": "docs/development/changes/evidence/kitty-iso-first-boot/build.log",
+            "sha256": "6221df35cdace4c3fd63824fc4936c21fc14df845373a1b428e28cc56d2038b6"
+          },
+          {
+            "path": "docs/development/changes/evidence/storage-iso-duplicates/v1-stage-003-proof.log",
+            "sha256": "e3b7743b8dfde047450b86263abe858bf81afa91bf98c8f500dc7676599b8fa0"
+          }
+        ],
+        "configuration": [
+          {
+            "path": "kernel/configs/thinkpad-e14-gen3.conf",
+            "sha256": "55a6471a52ea263015b91dd4bee7d069c57dd94c2f856d7ce7747e1c50424b34"
+          }
+        ],
+        "documentation": [
+          {
+            "path": "docs/development/changes/ISO-004.md",
+            "sha256": "efc4f297bdec21f752f9fd4d8e0e6cc476bfe25a27f3bc83cec7295f4abda924"
+          }
+        ],
+        "package": [
+          {
+            "path": "releases/iso/kitty-development-amd64-v1-stage-003.iso",
+            "sha256": "fd6e77059c48641f89e0e9f7e2aa4c1a187c2b76bd9d3ce0e9eba22d78e24151"
+          },
+          {
+            "path": "releases/iso/kitty-development-amd64-v1-stage-003.iso.sha256",
+            "sha256": "3d56ca996b1bcdc1d0cabf41bf66da00005160733917c204870eed0c6807c40d"
+          }
+        ],
+        "reproduction": [
+          {
+            "path": "docs/development/changes/evidence/storage-iso-duplicates/v1-stage-003-embedded.sha256",
+            "sha256": "cb660fc3dca335484496b76c9e5aa8e5e4886752e8baf8f8008d2b9d2e0786df"
+          }
+        ],
+        "source": [
+          {
+            "path": "releases/checksums/stage3-amd64-openrc-20261206T170153Z.tar.xz.sha256",
+            "sha256": "d57a487d434d8df3487ed363ae7d0bbd44506c955a24c90fd38ab5f36520111f"
+          },
+          {
+            "path": "kernel/manifests/release-7.3.8-thinkpad.json",
+            "sha256": "cf956f84c1ee2a2044117c434dbefd30c2583080523e77666d350f671a0a714d"
+          }
+        ],
+        "test": [
+          {
+            "path": "docs/development/changes/evidence/kitty-iso-first-boot/serial.log",
+            "sha256": "9c7f467d2185bcc7f54aec7e61e4f0cec43906f5db29312903a5d1b6aa02c0f2"
+          }
+        ]
+      },
+      "reason": "Byte-identical large staging files embedded in the preserved verified ISO.",
+      "reproduce": "Extract each recorded member from releases/iso/kitty-development-amd64-v1-stage-003.iso with bsdtar -xOf.",
+      "revision": "2a7de63bcf1e43934aeba29cabf518d59b3abba7"
+    },
+    {
+      "id": "iso-v1-stage-002-embedded-output",
+      "paths": [
+        {
+          "bytes": 369418232,
+          "path": "build/iso/v1-stage-002/iso/boot/stage.cpio.zst"
+        },
+        {
+          "bytes": 342772671,
+          "path": "build/iso/v1-stage-002/iso/packages/7.3.8-modules.tar.gz"
+        }
+      ],
+      "preserved": {
+        "build": [
+          {
+            "path": "docs/development/changes/evidence/kitty-iso-v1-branded/build.log",
+            "sha256": "86b1237ed740b500329efeda328b2ef92e819839102087028b5b6f1060f6ed6b"
+          },
+          {
+            "path": "docs/development/changes/evidence/storage-iso-duplicates/v1-stage-002-proof.log",
+            "sha256": "0e22ce7018365b92511f8dd7700a5d3e0cd3cf76d3daaca5bd57abde93136592"
+          }
+        ],
+        "configuration": [
+          {
+            "path": "kernel/configs/thinkpad-e14-gen3.conf",
+            "sha256": "55a6471a52ea263015b91dd4bee7d069c57dd94c2f856d7ce7747e1c50424b34"
+          }
+        ],
+        "documentation": [
+          {
+            "path": "docs/development/changes/ISO-003.md",
+            "sha256": "b3c582a874982845dbcb125a9ee949839c88ca9ca7535e5f688cf987e8820d04"
+          }
+        ],
+        "package": [
+          {
+            "path": "releases/iso/kitty-development-amd64-v1-stage-002.iso",
+            "sha256": "2fe76f37c496c98c2c5be4fda2886fd2d89490f15aee52c755b1d357cdb66fd5"
+          },
+          {
+            "path": "releases/iso/kitty-development-amd64-v1-stage-002.iso.sha256",
+            "sha256": "a9fb17de0d04774487fe9a8c31e42dc89722e17e356b91bfe8769178f0aa6389"
+          }
+        ],
+        "reproduction": [
+          {
+            "path": "docs/development/changes/evidence/storage-iso-duplicates/v1-stage-002-embedded.sha256",
+            "sha256": "c237d86366c5474c9e4c03106d271a118b1c7f691ad98614892c51f3813400b5"
+          }
+        ],
+        "source": [
+          {
+            "path": "releases/checksums/stage3-amd64-openrc-20261206T170153Z.tar.xz.sha256",
+            "sha256": "d57a487d434d8df3487ed363ae7d0bbd44506c955a24c90fd38ab5f36520111f"
+          },
+          {
+            "path": "kernel/manifests/release-7.3.8-thinkpad.json",
+            "sha256": "cf956f84c1ee2a2044117c434dbefd30c2583080523e77666d350f671a0a714d"
+          }
+        ],
+        "test": [
+          {
+            "path": "docs/development/changes/evidence/kitty-iso-v1-branded/serial.log",
+            "sha256": "505be0dbb878e8065302dcfdd0220bdfe7194afe5caec7f5d68d3b40ab7e1251"
+          }
+        ]
+      },
+      "reason": "Byte-identical large staging files embedded in the preserved verified ISO.",
+      "reproduce": "Extract each recorded member from releases/iso/kitty-development-amd64-v1-stage-002.iso with bsdtar -xOf.",
+      "revision": "b0b84c3d2955fdd52188e34e9454fefd09765973"
+    },
+    {
+      "id": "iso-tooling-001-embedded-output",
+      "paths": [
+        {
+          "bytes": 369327689,
+          "path": "build/iso/tooling-001/iso/boot/stage.cpio.zst"
+        }
+      ],
+      "preserved": {
+        "build": [
+          {
+            "path": "docs/development/changes/evidence/kitty-iso-tooling/build.log",
+            "sha256": "594d3c74eb77458695ce3592963afd323302d94403977deaaa2f1ef378ad4630"
+          },
+          {
+            "path": "docs/development/changes/evidence/storage-iso-duplicates/tooling-001-proof.log",
+            "sha256": "fd221444b07df334cf974d83423fe6d6e23f73cd0b4cbe5042af81b84d530852"
+          }
+        ],
+        "configuration": [
+          {
+            "path": "kernel/configs/thinkpad-e14-gen3.conf",
+            "sha256": "55a6471a52ea263015b91dd4bee7d069c57dd94c2f856d7ce7747e1c50424b34"
+          }
+        ],
+        "documentation": [
+          {
+            "path": "docs/development/changes/ISO-002.md",
+            "sha256": "e6a7d4418f7765a1e086458e619928c6afaf4010c1b0afc68034979ec8004fae"
+          }
+        ],
+        "package": [
+          {
+            "path": "releases/iso/kitty-development-amd64-tooling-001.iso",
+            "sha256": "e42e54bfd6ad60f8ffcf3c688e2a1c7bcb75659542bed7c610218e346a25f3bd"
+          },
+          {
+            "path": "releases/iso/kitty-development-amd64-tooling-001.iso.sha256",
+            "sha256": "d7fb39334894968d59bd66cf6f6cde28e2c9e25d34c8571ed93d4f1495323e95"
+          }
+        ],
+        "reproduction": [
+          {
+            "path": "docs/development/changes/evidence/storage-iso-duplicates/tooling-001-embedded.sha256",
+            "sha256": "1a8493a9a53940e10c409ac25d5f5c61497cd30ab0baeef7e340707fc813d933"
+          }
+        ],
+        "source": [
+          {
+            "path": "releases/checksums/stage3-amd64-openrc-20261206T170153Z.tar.xz.sha256",
+            "sha256": "d57a487d434d8df3487ed363ae7d0bbd44506c955a24c90fd38ab5f36520111f"
+          },
+          {
+            "path": "kernel/manifests/release-7.3.8-thinkpad.json",
+            "sha256": "cf956f84c1ee2a2044117c434dbefd30c2583080523e77666d350f671a0a714d"
+          }
+        ],
+        "test": [
+          {
+            "path": "docs/development/changes/evidence/kitty-iso-tooling/serial.log",
+            "sha256": "24e1cbdd2adea3d4ecab722514bd10d473986826b96769e02cd31c4ac07e4642"
+          }
+        ]
+      },
+      "reason": "Byte-identical large staging files embedded in the preserved verified ISO.",
+      "reproduce": "Extract each recorded member from releases/iso/kitty-development-amd64-tooling-001.iso with bsdtar -xOf.",
+      "revision": "45f73ef6dbf18be746ab5413f80e504fe83a6328"
+    },
+    {
+      "id": "iso-standalone-001-embedded-output",
+      "paths": [
+        {
+          "bytes": 369307981,
+          "path": "build/iso/standalone-001/iso/boot/stage.cpio.zst"
+        }
+      ],
+      "preserved": {
+        "build": [
+          {
+            "path": "docs/development/changes/evidence/kitty-iso/build.log",
+            "sha256": "b61930b889816cc901327c26b6660153303e85e4182f6af09af3a45109736761"
+          },
+          {
+            "path": "docs/development/changes/evidence/storage-iso-duplicates/standalone-001-proof.log",
+            "sha256": "77cf4aa3f2be8fd33273bc77985a52fdd4fc9af33dbb9de458197eec9f9ec81e"
+          }
+        ],
+        "configuration": [
+          {
+            "path": "kernel/configs/thinkpad-e14-gen3.conf",
+            "sha256": "55a6471a52ea263015b91dd4bee7d069c57dd94c2f856d7ce7747e1c50424b34"
+          }
+        ],
+        "documentation": [
+          {
+            "path": "docs/development/changes/ISO-001.md",
+            "sha256": "01db1d234259630a02b2a3b50296312638062221e4b1a63684bc3eeb5089edfe"
+          }
+        ],
+        "package": [
+          {
+            "path": "releases/iso/kitty-development-amd64.iso",
+            "sha256": "b8a4e729648cba82cca59022b8188ca52efff4672e8da101ab15eb45a390827e"
+          },
+          {
+            "path": "releases/iso/kitty-development-amd64.iso.sha256",
+            "sha256": "9b27db890d7af1e48c521da546bf4e4db3f645b678d7f97ee0b536af8349db1f"
+          }
+        ],
+        "reproduction": [
+          {
+            "path": "docs/development/changes/evidence/storage-iso-duplicates/standalone-001-embedded.sha256",
+            "sha256": "338c9152e4327c91be46202d95e13694414b48cccff8988f7c873e3482587d3b"
+          }
+        ],
+        "source": [
+          {
+            "path": "releases/checksums/stage3-amd64-openrc-20261206T170153Z.tar.xz.sha256",
+            "sha256": "d57a487d434d8df3487ed363ae7d0bbd44506c955a24c90fd38ab5f36520111f"
+          },
+          {
+            "path": "kernel/manifests/release-7.3.8-thinkpad.json",
+            "sha256": "cf956f84c1ee2a2044117c434dbefd30c2583080523e77666d350f671a0a714d"
+          }
+        ],
+        "test": [
+          {
+            "path": "docs/development/changes/evidence/kitty-iso/serial.log",
+            "sha256": "82e6a7abcdbe723629fadbe9a2d05856cee8f80b46cf8b2ca40f0c84d597c52d"
+          }
+        ]
+      },
+      "reason": "Byte-identical large staging files embedded in the preserved verified ISO.",
+      "reproduce": "Extract each recorded member from releases/iso/kitty-development-amd64.iso with bsdtar -xOf.",
+      "revision": "45f73ef6dbf18be746ab5413f80e504fe83a6328"
+    }
+  ],
+  "filesystem_delta_bytes": 2162925568,
+  "filesystem_used_bytes": 84203278336,
+  "free_after_bytes": 7863906304,
+  "free_before_bytes": 5700980736,
+  "original_eligible_bytes": 2163019282,
+  "profile": "balanced",
+  "protected": [
+    "sources and Git history",
+    "active and unregistered builds",
+    "releases",
+    "logs and screenshots",
+    "signing keys",
+    "user files and host systems"
+  ],
+  "removed": [
+    {
+      "bytes": 369420038,
+      "id": "iso-v1-stage-003-embedded-output",
+      "path": "build/iso/v1-stage-003/iso/boot/stage.cpio.zst",
+      "reason": "Byte-identical large staging files embedded in the preserved verified ISO."
+    },
+    {
+      "bytes": 342772671,
+      "id": "iso-v1-stage-003-embedded-output",
+      "path": "build/iso/v1-stage-003/iso/packages/7.3.8-modules.tar.gz",
+      "reason": "Byte-identical large staging files embedded in the preserved verified ISO."
+    },
+    {
+      "bytes": 369418232,
+      "id": "iso-v1-stage-002-embedded-output",
+      "path": "build/iso/v1-stage-002/iso/boot/stage.cpio.zst",
+      "reason": "Byte-identical large staging files embedded in the preserved verified ISO."
+    },
+    {
+      "bytes": 342772671,
+      "id": "iso-v1-stage-002-embedded-output",
+      "path": "build/iso/v1-stage-002/iso/packages/7.3.8-modules.tar.gz",
+      "reason": "Byte-identical large staging files embedded in the preserved verified ISO."
+    },
+    {
+      "bytes": 369327689,
+      "id": "iso-tooling-001-embedded-output",
+      "path": "build/iso/tooling-001/iso/boot/stage.cpio.zst",
+      "reason": "Byte-identical large staging files embedded in the preserved verified ISO."
+    },
+    {
+      "bytes": 369307981,
+      "id": "iso-standalone-001-embedded-output",
+      "path": "build/iso/standalone-001/iso/boot/stage.cpio.zst",
+      "reason": "Byte-identical large staging files embedded in the preserved verified ISO."
+    }
+  ],
+  "removed_bytes": 2163019282,
+  "skipped": [],
+  "verified": "Evidence hash and registered ownership checked for listed candidates"
+}
