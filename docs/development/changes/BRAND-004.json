@@ -1,0 +1,21 @@
+{
+  "id": "BRAND-004",
+  "recorded_at": "2026-12-18T16:44:00Z",
+  "files": ["repositories/official/sys-apps/openrc/openrc-0.64.4-r100.ebuild", "repositories/official/sys-apps/openrc/Manifest", "repositories/official/sys-apps/openrc/files/openrc.logrotate", "repositories/official/sys-apps/openrc/files/start-stop-daemon.pam", "patches/openrc/0001-kitty-openrc-branding.patch", "patches/openrc/series", "scripts/testing/kitty-openrc-package"],
+  "configuration_symbols": ["BRANDING_OS_PRETTY_NAME"],
+  "original": "The live image overlaid a separately built Kitty-branded OpenRC executable on the stock package.",
+  "replacement": "Native OpenRC package uses Kitty's default display branding through the existing upstream eclass.",
+  "technical_explanation": "Retain the upstream package and service logic and set the supported branding value before inheritance.",
+  "reason": "Keep the installed init system identity under native package ownership.",
+  "expected_benefit": "Consistent Kitty identity with supported package installation, updates and rollback.",
+  "compatibility": "The upstream BSD licence, dependency selection, OpenRC features, administrator configuration protection and service runlevels are preserved.",
+  "dependencies": ["OpenRC 0.64.4 source", "Gentoo branding and Meson eclasses", "Native Portage"],
+  "validation": {
+    "command": "scripts/testing/kitty-openrc-package",
+    "result": "pass: actual native build and merge, Kitty version, ownership, original binary rollback and unchanged configuration and runlevels",
+    "log": "evidence/kitty-openrc-package/transaction.log",
+    "source_sha256": "98248166607003d06ecb8d323d2f2da3e29d90fad39b1ffa4799a9e3eb87205c"
+  },
+  "git_reference": "git log -1 --format=%H -- docs/development/changes/BRAND-004.md",
+  "rollback": "Restore the checksummed stock OpenRC GPKG; revert the project commit to remove the downstream recipe."
+}

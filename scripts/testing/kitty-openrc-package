@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+variant=${1:-openrc-001}
+[[ $variant =~ ^openrc-[a-z0-9-]+$ ]]
+work="$PWD/build/portage/$variant"
+stage="$PWD/build/portage/migration-001/root"
+archive="$PWD/sources/base/openrc"
+test -d "$stage"
+test ! -e "$work"
+df -B1 --output=avail .
+printf '%s\n' 'Estimated peak for native OpenRC build and rollback: 128 MiB.'
+available=$(df -B1 --output=avail . | tail -1)
+(( available >= 5 * 1024 ** 3 + 128 * 1024 ** 2 ))
+tools/kitty-clean --claim "build/portage/$variant" --subsystem portage --kind intermediate
+exec 8>build/storage-registry/active.lock
+flock -s 8
+mkdir -m 700 "$work/rollback"
+(cd "$archive" && sha256sum openrc-0.64.4.tar.gz)
+patch -s -o - upstream/gentoo/sys-apps/openrc/openrc-0.64.4.ebuild \
+    < patches/openrc/0001-kitty-openrc-branding.patch |
+    cmp - repositories/official/sys-apps/openrc/openrc-0.64.4-r100.ebuild
+for file in openrc.logrotate start-stop-daemon.pam; do
+    cmp "upstream/gentoo/sys-apps/openrc/files/$file" "repositories/official/sys-apps/openrc/files/$file"
+done
+bwrap --die-with-parent --unshare-user --unshare-pid --unshare-uts --hostname kitty-stage --uid 0 --gid 0 --clearenv \
+    --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root \
+    --overlay-src "$stage" --tmp-overlay / --dev /dev --proc /proc --tmpfs /tmp \
+    --ro-bind "$PWD/upstream/gentoo" /var/db/repos/gentoo \
+    --ro-bind "$PWD/repositories/official" /var/db/repos/kitty \
+    --ro-bind "$archive" /distfiles --bind "$work/rollback" /rollback \
+    -- /bin/bash -euxo pipefail -c '
+    mkdir -p /etc/portage/repos.conf /etc/portage/package.accept_keywords
+    printf "[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n" > /etc/portage/repos.conf/kitty.conf
+    printf "sys-apps/openrc::kitty ~amd64\n" > /etc/portage/package.accept_keywords/kitty-openrc
+    export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -preserve-libs"
+    export DISTDIR=/distfiles MAKEOPTS=-j3 CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
+    options=(--ignore-default-opts --package-moves=n --oneshot)
+    original=$(portageq best_version / sys-apps/openrc)
+    test "$original" = sys-apps/openrc-0.64.4
+    openrc --version > /tmp/old-version
+    printf "\n# Existing administrator configuration\n" >> /etc/rc.conf
+    sha256sum /etc/rc.conf /etc/conf.d/hostname /etc/portage/make.conf /etc/fstab > /tmp/system.sha
+    find /etc/runlevels -type l -printf "%p -> %l\n" | sort > /tmp/runlevels
+    PKGDIR=/rollback BINPKG_FORMAT=gpkg quickpkg --include-config=y "=$original"
+    (cd /rollback && find . -type f -name "*.gpkg.tar" -exec sha256sum {} \; > SHA256SUMS && test -s SHA256SUMS)
+    emerge "${options[@]}" sys-apps/openrc::kitty
+    portageq has_version / sys-apps/openrc::kitty
+    openrc --version | grep -Fx "openrc (OpenRC) 0.64.4 (Kitty)"
+    grep -F "obj /sbin/openrc " /var/db/pkg/sys-apps/openrc-0.64.4-r100/CONTENTS
+    sha256sum --check /tmp/system.sha
+    find /etc/runlevels -type l -printf "%p -> %l\n" | sort | cmp - /tmp/runlevels
+    (cd /rollback && sha256sum --strict -c SHA256SUMS)
+    PKGDIR=/rollback emerge "${options[@]}" --getbinpkg=n --usepkgonly "=$original::gentoo"
+    portageq has_version / "=$original::gentoo"
+    openrc --version | cmp - /tmp/old-version
+    sha256sum --check /tmp/system.sha
+    find /etc/runlevels -type l -printf "%p -> %l\n" | sort | cmp - /tmp/runlevels
+'
+df -B1 --output=avail .
