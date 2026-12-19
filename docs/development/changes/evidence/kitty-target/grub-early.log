@@ -1,0 +1,22 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0001 "UEFI Non-Block Boot Device" from PciRoot(0x0)/Pci(0x2,0x0)
+BdsDxe: starting Boot0001 "UEFI Non-Block Boot Device" from PciRoot(0x0)/Pci(0x2,0x0)
+[H[J[1;1HUnknown command `if'.
+error:
+/var/tm
+p/portage/sys-boot/grub-2.16-r1/work/grub-2.16/grub-core/commands/menuentry.c:g
+rub_cmd_menuentry:276:no menuentry definition.
+Unknown command `}'.
+error:
+/var/tm
+p/portage/sys-boot/grub-2.16-r1/work/grub-2.16/grub-core/commands/menuentry.c:g
+rub_cmd_menuentry:276:no menuentry definition.
+Unknown command `}'.
+[H[J[1;1H[2;30HGNU GRUB  version 2.16
+
+[?25h   Minimal BASH-like line editing is supported. For the first word, TAB   
+   lists possible command completions. Anywhere else TAB lists possible   
+   device or file completions. To enable less(1)-like paging, "set        
+   pager=1".                                                              
+
+
+grub> 

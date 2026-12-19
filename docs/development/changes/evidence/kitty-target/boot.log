@@ -1,0 +1,3 @@
+Estimated peak 3 GiB allocated disk, 1 GiB temporary overlay, 2 GiB VM RAM. Builds use separate locks.
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 80698675200 11368509440  88% /home/lillie/Projects/kitty

@@ -1,0 +1,7 @@
+debugfs 1.47.4 (6-Mar-2025)
+debugfs: rm /usr/bin/kitty-target-accept
+
+debugfs: write build/installer/target-001/accept /usr/bin/kitty-target-accept
+Allocated inode: 1075
+debugfs: rm /var/lib/kitty/first-boot
+

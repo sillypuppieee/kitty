@@ -2,7 +2,7 @@
 
 | Area | Evidence still needed |
 | --- | --- |
-| Persistent installation | A target disk should boot through its own EFI entry with its own root and module tree. Prove that the previous entry remains usable. The live initramfs does not exercise this path. |
+| Persistent installation | [QEMU disk boot and rescue passed](changes/TARGET-001.md). Physical EFI and the intended machine’s actual settings remain untested. |
 | Kernel | The source ebuild reached [module preparation](changes/KERNEL-PKG-001.md). A full compile, staged install, target initramfs and physical device testing remain open. |
 | Package changes | Repeat compatible and conflicting updates on real application versions. Record source identity, build overrides and the installed package after each operation. |
 | Recovery | Exercise a verified remote replacement and failure cases with missing or incompatible archives. Keep credentials and private recovery payloads outside the logs. |

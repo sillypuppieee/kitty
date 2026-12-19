@@ -1,0 +1,24 @@
+{
+  "id": "TARGET-001",
+  "recorded_at": "2026-12-19",
+  "files": [
+    "scripts/testing/kitty-target",
+    "scripts/testing/kitty-target-rescue.c"
+  ],
+  "validation": {
+    "commands": [
+      "scripts/testing/kitty-target target-001",
+      "scripts/testing/kitty-target target-001 --boot",
+      "scripts/testing/kitty-target target-001 --fallback"
+    ],
+    "result": "7.3.8 first boot and persistence passed. 7.3.8-kitty.1 rescue passed with a compiled init.",
+    "logs": [
+      "evidence/kitty-target/FIRST.log",
+      "evidence/kitty-target/PERSISTED.log",
+      "evidence/kitty-target/FALLBACK.log",
+      "evidence/kitty-target/final-fsck.log"
+    ],
+    "hashes": "evidence/kitty-target/disk.sha256"
+  },
+  "rollback": "Detach both workspace images. Host boot settings were untouched."
+}

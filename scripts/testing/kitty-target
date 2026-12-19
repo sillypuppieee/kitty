@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Create a persistent guest, with no host mounts or physical disk access.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+variant=${1:?Choose a new target-NNN variant}
+[[ $variant =~ ^target-[0-9]+$ ]]
+work="$PWD/build/installer/$variant"
+stage="$PWD/build/portage/migration-001/root"
+overlay="$PWD/build/iso/v1-stage-005/overlay"
+media="$PWD/releases/portage/kat-1.0.0-dev/system-r103-pre4"
+current="$PWD/releases/kernel/7.3.8/574ab6169f36684d068e"
+old="$PWD/releases/kernel/7.3.8-kitty.1/00dfcea641098cf31950"
+if [[ ! -f $work/.kitty-owner.json ]]; then
+    mkdir -p build/installer
+    tools/kitty-clean --claim "build/installer/$variant" --subsystem installer --kind intermediate
+fi
+exec 8>build/storage-registry/active.lock
+flock -s 8
+echo 'Estimated peak 3 GiB allocated disk, 1 GiB temporary overlay, 2 GiB VM RAM. Builds use separate locks.'
+df -B1 .
+(( $(df -B1 --output=avail . | tail -1) >= 5*1024**3 ))
+test -f "$work/.kitty-owner.json"
+if [[ ${2:-} != --boot && ${2:-} != --fallback ]]; then
+    test ! -e "$work/root.ext4"
+    (cd "$media" && sha256sum --strict -c SHA256SUMS)
+    scripts/testing/kitty-media-ownership "$overlay" "$media/packages"
+    for bundle in "$current" "$old"; do
+        (cd "$bundle" && sha256sum --strict -c SHA256SUMS)
+    done
+    mkdir -p "$work"/{efi/EFI/BOOT,early/{bin,dev,newroot,proc,sys},boot}
+    for tool in bash mount sleep switch_root; do
+        file=$(command -v "$tool")
+        cp -L "$file" "$work/early/bin/"
+        while read -r lib; do cp -L --parents "$lib" "$work/early"; done < <(ldd "$file" | awk '{for(i=1;i<=NF;i++)if($i~/^\//)print $i}')
+    done
+    cat > "$work/early/init" <<'INIT'
+#!/bin/bash
+set -eu
+export PATH=/bin
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+for i in {1..30}; do [[ -b /dev/vdb ]] && break; sleep 1; done
+mount -t ext4 -o rw /dev/vdb /newroot
+test -f /newroot/etc/kitty-test-target
+echo KITTY_TARGET_MOUNTED
+exec switch_root /newroot /sbin/init
+INIT
+    chmod 755 "$work/early/init"
+    (cd "$work/early"; find . -print0 | cpio -0o -H newc --owner=0:0) | gzip -n > "$work/boot/target.img"
+    tar -xOf "$current/7.3.8-image.tar.gz" ./vmlinuz-7.3.8 > "$work/boot/vmlinuz-7.3.8"
+    tar -xOf "$old/7.3.8-kitty.1-image.tar.gz" ./vmlinuz-7.3.8-kitty.1 > "$work/boot/vmlinuz-7.3.8-kitty.1"
+    cat > "$work/accept" <<'TEST'
+#!/bin/bash
+exec </dev/console >/dev/console 2>&1
+set -euxo pipefail
+trap 'echo KITTY_TARGET_FAILURE; sync; poweroff -f' ERR
+findmnt -n -o SOURCE,FSTYPE / | grep -E "^/dev/vdb +ext4$"
+grep -Fx "ID='kitty'" /usr/lib/os-release
+openrc --version | grep -F '(Kitty)'
+test -d "/lib/modules/$(uname -r)"
+if [[ ! -f /var/lib/kitty/first-boot ]]; then
+    test "$(uname -r)" = 7.3.8
+    printf 'y\nminimal\nsource\nmanual\n1800\n' | kitty-config --first-boot
+    test -f /var/lib/kitty/first-boot
+    kitty-migrate --verify --system
+    git --version
+    sha256sum /etc/portage/make.conf /var/lib/kitty/first-boot /var/lib/portage/world > /boot/state.sha256
+    echo KITTY_TARGET_FIRST
+else
+    kitty-config --first-boot </dev/null
+    sha256sum --strict -c /boot/state.sha256
+    test "$(portageq envvar KITTY_RECOVERY)" = manual
+    if [[ -e /boot/test-fallback ]]; then
+        test "$(uname -r)" = 7.3.8-kitty.1
+        unlink /boot/test-fallback
+        echo KITTY_TARGET_FALLBACK
+    else
+        test "$(uname -r)" = 7.3.8
+        touch /boot/test-fallback
+        echo KITTY_TARGET_PERSISTED
+    fi
+fi
+sync
+poweroff -f
+TEST
+    chmod 755 "$work/accept"
+    # Root ownership is mapped only in this private user namespace.
+    truncate -s 3G "$work/root.ext4"
+    bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv \
+        --setenv PATH /usr/bin --ro-bind /usr /usr --symlink usr/lib64 /lib64 --symlink usr/lib /lib \
+        --ro-bind /etc/mke2fs.conf /etc/mke2fs.conf --dev /dev --proc /proc --tmpfs /tmp \
+        --overlay-src "$stage" --overlay-src "$overlay" --tmp-overlay /target \
+        --ro-bind "$work/boot" /images --ro-bind "$work/accept" /accept \
+        --ro-bind "$media/exclude-from-stage3" /obsolete --bind "$work/root.ext4" /disk \
+        --ro-bind "$current/7.3.8-modules.tar.gz" /modules.gz \
+        --ro-bind "$old/7.3.8-kitty.1-modules.tar.gz" /previous.gz \
+        -- /usr/bin/bash -eu -c '
+        cd /target
+        python3 - <<"PY"
+from pathlib import Path
+import shutil
+for name in Path("/obsolete").read_text().splitlines()+["scratch","init","var/cache/distfiles"]:
+    path=Path(name)
+    if not path.parts or path.is_absolute() or ".." in path.parts or not path.parent.resolve().is_relative_to(Path.cwd()):
+        raise ValueError(name)
+    if path.is_symlink() or path.is_file():
+        path.unlink()
+    elif path.is_dir():
+        shutil.rmtree(path)
+PY
+        mkdir -p var/cache/distfiles usr/lib/modules
+        cp /images/* boot/
+        for file in /modules.gz /previous.gz; do
+            tar --strip-components=3 --exclude="*/build" --exclude="*/source" -xzf "$file" -C usr/lib/modules ./lib/modules
+        done
+        test -d usr/lib/modules/7.3.8
+        test -d usr/lib/modules/7.3.8-kitty.1
+        cp /accept usr/bin/kitty-target-accept
+        touch etc/kitty-test-target
+        printf "/dev/vdb / ext4 defaults 0 1\n" > etc/fstab
+        printf "\nkt:3:once:/usr/bin/kitty-target-accept\n" >> etc/inittab
+        mke2fs -q -F -t ext4 -L KITTY_TARGET -d /target /disk'
+    e2fsck -fn "$work/root.ext4"
+fi
+    mkdir -p "$work/menu/boot/grub"
+    mkdir -p "$work/rescue"/{dev,newroot}
+    gcc -Wall -Wextra -Werror -static -Os scripts/testing/kitty-target-rescue.c -o "$work/rescue/init"
+    (cd "$work/rescue"; find . -print0 | cpio -0o -H newc --owner=0:0) | gzip -n > "$work/menu/boot/rescue.img"
+    cat > "$work/menu/boot/grub/grub.cfg" <<'GRUB'
+serial --unit=0 --speed=115200
+terminal_input serial
+terminal_output serial
+search --label --set=root KITTY_TARGET
+set timeout=1
+set default=0
+if [ -f /boot/test-fallback ]; then set default=1; fi
+menuentry 'Kitty 7.3.8' {
+ linux /boot/vmlinuz-7.3.8 root=/dev/vdb rw console=ttyS0,115200
+ initrd /boot/target.img
+}
+menuentry 'Kitty previous (rescue)' {
+ linux /boot/vmlinuz-7.3.8-kitty.1 root=/dev/vdb rw console=ttyS0,115200
+ initrd (memdisk)/boot/rescue.img
+}
+GRUB
+    tar -cf "$work/menu.tar" -C "$work/menu" boot
+    grub-mkimage -O x86_64-efi -m "$work/menu.tar" -p '(memdisk)/boot/grub' -o "$work/efi/EFI/BOOT/BOOTX64.EFI" tar memdisk normal linux boot ext2 fat part_gpt part_msdos search search_label serial terminal test
+    qemu-img convert -f vvfat -O raw "fat:floppy:$work/efi" "$work/menu.img"
+passes=(FIRST PERSISTED FALLBACK)
+if [[ ${2:-} == --fallback ]]; then passes=(FALLBACK); fi
+for pass in "${passes[@]}"; do
+    log="$work/$pass.log"
+    test ! -e "$log"
+    timeout 650 qemu-system-x86_64 -machine q35,accel=tcg -cpu max -m 1536 -smp 2 \
+      -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/OvmfX64/OVMF_CODE.fd \
+      -drive "if=none,id=esp,format=raw,readonly=on,file=$work/menu.img" -device virtio-blk-pci,drive=esp,bootindex=1 \
+      -drive "if=none,id=root,format=raw,file=$work/root.ext4" -device virtio-blk-pci,drive=root,bootindex=2 \
+      -display none -serial stdio -monitor none -nic none -no-reboot > "$log" 2>&1 </dev/null
+    tr -d "\r" < "$log" | grep -Fx "KITTY_TARGET_$pass"
+done

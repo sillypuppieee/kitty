@@ -1,0 +1,30 @@
+Estimated peak 3 GiB allocated disk, 1 GiB temporary overlay, 2 GiB VM RAM. Builds use separate locks.
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 77753298944 14313885696  85% /home/lillie/Projects/kitty
+system-installed.tar.gz: OK
+exclude-from-stage3: OK
+packages: OK
+sys-apps/portage-3.0.84-r103::kitty verified 1688 files and 16 symlinks
+sys-apps/baselayout-2.18-r100::kitty verified 23 files and 4 symlinks
+sys-apps/openrc-0.64.4-r100::kitty verified 219 files and 100 symlinks
+sys-apps/kitty-tools-1.0_pre4::kitty verified 12 files and 0 symlinks
+dev-vcs/git-2.52.0::gentoo verified 584 files and 13 symlinks
+7.3.8-debug.tar.gz: OK
+7.3.8-headers.tar.gz: OK
+7.3.8-identity.tar.gz: OK
+7.3.8-image.tar.gz: OK
+7.3.8-module-devel.tar.gz: OK
+7.3.8-modules.tar.gz: OK
+7.3.8-kitty.1-debug.tar.gz: OK
+7.3.8-kitty.1-headers.tar.gz: OK
+7.3.8-kitty.1-image.tar.gz: OK
+7.3.8-kitty.1-module-devel.tar.gz: OK
+7.3.8-kitty.1-modules.tar.gz: OK
+10380 blocks
+e2fsck 1.47.4 (6-Mar-2025)
+Pass 1: Checking inodes, blocks, and sizes
+Pass 2: Checking directory structure
+Pass 3: Checking directory connectivity
+Pass 4: Checking reference counts
+Pass 5: Checking group summary information
+KITTY_TARGET: 62168/196608 files (0.1% non-contiguous), 622056/786432 blocks

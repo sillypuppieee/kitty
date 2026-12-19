@@ -1,0 +1,8 @@
+{
+  "claimed": "2026-12-19T21:42:44.111908+00:00",
+  "inode": 1835737,
+  "kind": "intermediate",
+  "path": "build/installer/target-001",
+  "subsystem": "installer",
+  "type": "Kitty build directory"
+}

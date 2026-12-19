@@ -10,6 +10,6 @@ The status applies only to the environment named here. [Detailed package manager
 | System, source and tweak comparisons | Tested | [Versioned fixtures](changes/DIFF-001.md) |
 | Repository companion | Integrated | [Stage 004 package transaction](LIVE-REPOSITORY.md). Stage 005 used no companion. |
 | Kernel source package | In development | [Module preparation](changes/KERNEL-PKG-001.md). Full compile and install remain open. |
-| Persistent target installation and fallback boot | Unverified | [Target disk test](MASTER-NEXT-STEPS.md) |
+| Persistent target installation and fallback boot | Verified in QEMU | [Persistent OpenRC boots and previous-kernel rescue](changes/TARGET-001.md) |
 | Physical ThinkPad acceptance | Blocked | Requires physical hardware testing outside the development VM |
 | Graphical management and experimental sandbox | Deferred | [Roadmap](MASTER-ROADMAP.md) |
