@@ -1,0 +1,48 @@
+{
+  "id": "MIGRATION-006",
+  "recorded_at": "2026-12-19",
+  "files": [
+    "scripts/build/kitty-migration-bundle",
+    "scripts/kitty-migrate.in",
+    "scripts/testing/kitty-onefile",
+    "scripts/testing/kitty-remote-recovery",
+    "scripts/testing/kitty-which-update",
+    "kitty/source/kitty-source",
+    "kitty/recovery/kitty-recover"
+  ],
+  "original": "Manual overlay, distfiles and external recovery engine required.",
+  "replacement": "Single-file amd64 OpenRC userspace transition with embedded manifest-checked inputs and stock recovery from a local GPKG.",
+  "configuration_symbols": [
+    "--plan",
+    "--apply",
+    "--verify",
+    "--rollback"
+  ],
+  "dependencies": [
+    "Gentoo amd64 OpenRC",
+    "stock Portage",
+    "Git",
+    "Python",
+    "working system utilities"
+  ],
+  "validation": {
+    "commands": [
+      "scripts/testing/kitty-which-update run-3",
+      "scripts/testing/kitty-source-format",
+      "scripts/testing/kitty-remote-recovery",
+      "scripts/build/kitty-migration-bundle",
+      "scripts/testing/kitty-onefile"
+    ],
+    "logs": [
+      "evidence/kitty-which/run-3.log",
+      "evidence/kitty-which/format.log",
+      "evidence/kitty-remote/verified.log",
+      "evidence/kitty-onefile/final.log"
+    ],
+    "result": "Passed in a disposable staged root. TLS server was local.",
+    "sha256": "fb591cda089b966bf96eb32b9ca99f3155f88aa46dee8d493a16ccdbffabedc5",
+    "tools_tree": "69e0bc6ac4290b1f80b353799d8e6860d00c9aa2"
+  },
+  "rollback": "Run the retained script with --rollback. Original kernel and bootloader stay in place.",
+  "git_reference": "git log -1 --format=%H -- docs/development/changes/MIGRATION-006.json"
+}

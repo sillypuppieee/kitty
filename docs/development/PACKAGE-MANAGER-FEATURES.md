@@ -33,3 +33,6 @@
 | Package-scoped USE | Verified in an installed build | Native resolution installed the conditional dependency and respected administrator settings. [SOURCE-012](changes/SOURCE-012.md) |
 | Bash, Fish and Zsh completions | Verified in all three shell runtimes | Zsh loaded the installed function and returned the expected dashboard flag. [PKG-019](changes/PKG-019.md) |
 | Measured real source jobs | Verified in a staged run | Five zlib builds produced a high-confidence local estimate. [PKG-020](changes/PKG-020.md) |
+| Rebase a versioned source directory | Verified in a disposable root | [GNU which 2.23 to 2.26, stale registration rejection and rollback](changes/evidence/kitty-which/run-3.log) |
+| Pinned HTTPS recovery | Verified in a disposable root | [Git restored after corruption, four download failures rejected](changes/evidence/kitty-remote/verified.log) |
+| One-file Gentoo migration | Verified in a disposable root | [Interactive apply, deliberate failure and stock userspace restoration](changes/evidence/kitty-onefile/final.log) |

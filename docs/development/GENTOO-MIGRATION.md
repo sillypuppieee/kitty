@@ -2,7 +2,22 @@
 
 Use a disposable amd64 Gentoo root with working Portage. The local Kitty overlay must be approved, with verified distfiles available for the packages in the plan. Keep an independent stock Portage installation with working `emerge` and `quickpkg` available outside the packages being replaced. The tested configuration uses an OpenRC stage and a pinned Gentoo repository. No host installation is required.
 
-## Review the scope
+## Single-file userspace migration
+
+The development bundle is `releases/migration/kitty-migrate.sh`. Keep a separate trusted copy and a full independent backup. Have bootable rescue media available. The script installs KAT, baselayout, OpenRC and Kitty tools from local manifest-checked archives. Other missing dependencies still use the configured Gentoo sources. It requires stock Gentoo amd64 OpenRC, a working Portage, an executable /var/tmp, a writable distfiles directory and the standard directory layout for repository and package policy. Existing Kitty configuration can block the transition.
+
+From the project root, verify the receipt and review the plan in the intended disposable target.
+
+```bash
+(cd releases/migration && sha256sum --strict -c kitty-migrate.sh.sha256)
+sudo bash releases/migration/kitty-migrate.sh --plan
+```
+
+Review every package, downgrade, licence and USE change. The rollout is experimental. Use `--apply` only after reviewing the plan and confirming recovery access. It requires an interactive `MIGRATE` confirmation. Use the **same file** with `--verify` or `--rollback`. Rollback prompts for `ROLLBACK` and extracts independent Portage tools from the saved stock GPKG. The matching Python interpreter and working system utilities are essential. The script leaves the kernel and bootloader alone.
+
+The one-file path adds `/var/db/repos/kitty` and three policy files under `/etc/portage`. Rollback disables matching policy files and retains the repository, distfiles, additional dependencies and private backups. If setup stops before the recovery checksums exist, inspect the newly created files and state before retrying. This script cannot recover a machine that cannot boot.
+
+## Developer script and optional kernel scope
 
 ```bash
 scripts/portage-to-cat.sh --plan

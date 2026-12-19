@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Built by scripts/build/kitty-migration-bundle. Keep this file for rollback.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+fail() { echo "Kitty: $*" >&2; exit 1; }
+action=${1:---plan}
+case $action in
+    --help|-h)
+        echo 'Usage: bash kitty-migrate.sh [--plan|--apply|--verify|--rollback]'
+        echo 'Gentoo amd64 OpenRC userspace only. Keep the script and private migration state for rollback.'
+        exit ;;
+    --plan|--apply|--verify|--rollback) ;;
+    *) fail 'Unknown action. See --help.' ;;
+esac
+(( $# <= 1 )) || fail 'Unexpected argument'
+[[ $EUID == 0 ]] || fail 'Run inside the intended target root as its administrator.'
+[[ $(uname -m) == x86_64 && -d /var/db/pkg && -d /etc/portage ]] || fail 'Expected amd64 Gentoo.'
+[[ ${ROOT:-/} == / && ${PORTAGE_CONFIGROOT:-/} == / && -z ${EPREFIX:-} ]] || fail 'Use the target root directly.'
+unset BASH_ENV PYTHONPATH PYTHONHOME PORTAGE_REPOSITORIES
+state=/var/lib/kitty/migration
+base=/var/db/repos/kitty
+conf=/etc/portage
+umask 077
+tmp=$(mktemp -d /var/tmp/kitty-upgrade.XXXXXXXX)
+trap 'rm -rf -- "$tmp"' EXIT
+sed '1,/^# KITTY_PAYLOAD$/d' "$0" | base64 -d > "$tmp/data.tar"
+echo "@DIGEST@  $tmp/data.tar" | sha256sum --strict -c -
+tar -xf "$tmp/data.tar" --no-same-owner -C "$tmp"
+mkdir "$tmp/policy"
+printf '[kitty]\nlocation = %s\nauto-sync = no\n' "$base" > "$tmp/policy/kitty.conf"
+printf '%s\n' '=sys-apps/baselayout-2.18-r100::kitty ~amd64' '=sys-apps/openrc-0.64.4-r100::kitty ~amd64' '=sys-apps/kitty-tools-1.0_pre5::kitty ~amd64' > "$tmp/policy/kitty-keywords"
+echo '=sys-apps/kitty-tools-1.0_pre5::kitty all-rights-reserved' > "$tmp/policy/kitty-license"
+files=(repos.conf/kitty.conf package.accept_keywords/kitty-keywords package.license/kitty-license)
+if [[ $action == --verify ]]; then
+    bash "$tmp/migrate" --verify --system
+    exit
+fi
+if [[ $action == --rollback ]]; then
+    [[ -f $state/onefile && -f $state/SHA256SUMS && ! -L $state ]] || fail 'No matching one-file migration backup.'
+    (cd "$state"; sha256sum --strict -c SHA256SUMS)
+    packages=("$state"/packages/sys-apps/portage/*.gpkg.tar)
+    [[ ${#packages[@]} == 1 && -f ${packages[0]} ]] || fail 'Missing stock engine backup.'
+    tar -xOf "${packages[0]}" --wildcards '*/image.tar*' > "$tmp/stock.tar"
+    mkdir "$tmp/stock"
+    tar -xf "$tmp/stock.tar" --no-same-owner -C "$tmp/stock"
+    for py in "$tmp"/stock/image/usr/lib/python-exec/python3.*; do
+        site="$tmp/stock/image/usr/lib/${py##*/}/site-packages"
+        [[ -f $site/portage/__init__.py && -f $py/quickpkg && -f $py/emerge && -x /usr/bin/${py##*/} ]] || continue
+        for tool in emerge quickpkg; do
+            printf '#!/bin/bash\nexport PYTHONPATH=%q\nexec %q %q "$@"\n' "$site" "/usr/bin/${py##*/}" "$py/$tool" > "$tmp/$tool"
+            chmod 700 "$tmp/$tool"
+        done
+        break
+    done
+    [[ -x $tmp/quickpkg ]] || fail 'Use independent Portage tools matching the archived Python version.'
+    bash "$tmp/migrate" --rollback --engine "$tmp/emerge" --snapshot-tool "$tmp/quickpkg"
+    for file in "${files[@]}"; do
+        if [[ ! -L $conf/$file ]] && cmp -s "$tmp/policy/${file##*/}" "$conf/$file"; then
+            mv -n "$conf/$file" "$state/${file##*/}.disabled"
+        else
+            echo "Kept changed policy $conf/$file"
+        fi
+    done
+    echo "Original userspace restored. Retained the local repository at $base and backups at $state."
+    exit
+fi
+[[ ! -e $state && ! -L $state ]] || fail 'Migration state already exists. Use --verify or --rollback.'
+portageq has_version / sys-apps/portage::gentoo || fail 'Expected stock Gentoo Portage.'
+portageq has_version / sys-apps/openrc::gentoo || fail 'Expected stock OpenRC.'
+portageq has_version / sys-apps/baselayout::gentoo || fail 'Expected stock baselayout.'
+[[ ! -e $base && ! -L $base ]] || fail "Existing $base preserved. Review it before migration."
+for file in "${files[@]}"; do
+    [[ ! -e $conf/$file && ! -L $conf/$file ]] || fail "Existing $file preserved."
+    [[ ! -e $conf/${file%/*} || -d $conf/${file%/*} ]] || fail "Expected a directory for ${file%/*}."
+done
+if portageq get_repo_path / kitty >/dev/null 2>&1; then fail 'A Kitty repository is already configured.'; fi
+[[ $(df -B1 --output=avail /var/tmp | tail -1) -ge 2147483648 ]] || fail 'Need 2 GiB free on /var/tmp for userspace staging.'
+mkdir -p "$tmp/plan/etc"
+cp -a "$conf" "$tmp/plan/etc/"
+plan="$tmp/plan/etc/portage"
+if [[ -L $conf/make.profile ]]; then
+    ln -sfn "$(realpath -e "$conf/make.profile")" "$plan/make.profile"
+fi
+for file in "${files[@]}"; do
+    [[ ! -L $plan/${file%/*} ]] || fail 'Policy directory symlinks need manual review.'
+    install -Dm644 "$tmp/policy/${file##*/}" "$plan/$file"
+done
+sed -i "s|location = .*|location = $tmp/repo|" "$plan/repos.conf/kitty.conf"
+echo 'Kitty will select testing versions of baselayout, OpenRC and kitty-tools. The tools include all-rights-reserved assets.'
+echo 'The current kernel, bootloader and EFI settings are outside this migration.'
+PORTAGE_CONFIGROOT="$tmp/plan" DISTDIR="$tmp/distfiles" bash "$tmp/migrate" --plan --system
+dist=$(portageq envvar DISTDIR)
+[[ $dist == /* && -d $dist ]] || fail 'Invalid distfiles directory.'
+for archive in "$tmp"/distfiles/*; do
+    dest="$dist/${archive##*/}"
+    if [[ -e $dest || -L $dest ]]; then
+        [[ -f $dest && ! -L $dest ]] && cmp -s "$archive" "$dest" || fail "Conflicting distfile preserved: $dest"
+    fi
+done
+[[ -x $tmp/migrate ]] || fail 'Recovery needs an executable /var/tmp.'
+[[ $action == --apply ]] || exit 0
+[[ -t 0 ]] || fail 'Interactive confirmation required.'
+read -r -p 'After reviewing the plan, licence and your independent backup, type MIGRATE to apply: ' answer
+[[ $answer == MIGRATE ]] || fail 'Cancelled'
+umask 022
+mkdir -p /var/db/repos
+mkdir "$base"
+cp -a "$tmp/repo/." "$base/"
+chmod -R a+rX "$base"
+for file in "${files[@]}"; do
+    install -Dm644 "$tmp/policy/${file##*/}" "$conf/$file"
+done
+for archive in "$tmp"/distfiles/*; do
+    dest="$dist/${archive##*/}"
+    chmod 644 "$archive"
+    cp -n "$archive" "$dest"
+    cmp "$archive" "$dest"
+done
+# Keep rollback discoverable even if the calling terminal closes mid-merge.
+mark_backup() {
+    if [[ -f $state/SHA256SUMS && ! -L $state ]]; then touch "$state/onefile"; fi
+}
+trap 'mark_backup; rm -rf -- "$tmp"' EXIT
+if bash "$tmp/migrate" --apply --system --yes; then
+    echo 'Kitty userspace verified. Keep this script for rollback.'
+else
+    fail "Migration incomplete. Inspect $state/status before rollback."
+fi
+exit 0

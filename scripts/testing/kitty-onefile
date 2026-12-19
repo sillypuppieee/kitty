@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+exec 8>build/storage-registry/active.lock
+flock -s 8
+echo "Estimated peak 1 GiB temporary overlay, 16 MiB evidence."
+(( $(df -B1 --output=avail . | tail -1) >= 6*1024**3 ))
+(cd releases/migration && sha256sum -c kitty-migrate.sh.sha256)
+bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv \
+    --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root \
+    --overlay-src "$PWD/build/portage/migration-001/root" --tmp-overlay / --dev /dev --proc /proc --tmpfs /tmp \
+    --ro-bind "$PWD/upstream/gentoo" /var/db/repos/gentoo \
+    --ro-bind "$PWD/releases/migration/kitty-migrate.sh" /tmp/kitty-migrate.sh \
+    --overlay-src "$PWD/build/portage/system-migration-005/git-packages" --tmp-overlay /git-packages \
+    -- /bin/bash -euxo pipefail <<'STAGE'
+export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs"
+export MAKEOPTS=-j1 CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
+unlink /etc/portage/repos.conf/kitty.conf
+rmdir /var/db/repos/kitty
+export USE="-perl -nls -tk -doc -keyring -rust -cgi -cvs -subversion -perforce -webdav -test"
+PKGDIR=/git-packages emerge --ignore-default-opts --package-moves=n --oneshot --usepkgonly --getbinpkg=n =dev-vcs/git-2.52.0::gentoo
+cd /tmp
+sha256sum /etc/{fstab,passwd,shadow,rc.conf,portage/make.conf} > /tmp/config.sha
+bash kitty-migrate.sh --plan
+test ! -e /var/db/repos/kitty
+test ! -e /var/lib/kitty/migration
+printf 'MIGRATE\n' | script -qec 'bash kitty-migrate.sh --apply' /dev/null
+bash kitty-migrate.sh --verify
+kitty-recover fetch --help
+sha256sum --check config.sha
+site=$(python3 -c "import portage; print(portage.__file__)")
+printf 'raise RuntimeError("controlled failure")\n' > "$site"
+if kat --version; then exit 1; fi
+printf 'ROLLBACK\n' | script -qec 'bash kitty-migrate.sh --rollback' /dev/null
+portageq has_version / sys-apps/portage::gentoo
+portageq has_version / sys-apps/openrc::gentoo
+portageq has_version / sys-apps/baselayout::gentoo
+test ! -e /etc/portage/repos.conf/kitty.conf
+test ! -e /usr/bin/kat
+sha256sum --check config.sha
+echo KITTY_ONEFILE_VERIFIED
+STAGE

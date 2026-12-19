@@ -4,12 +4,13 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 destination=${1:?Usage: kitty-tools-distfile ABSOLUTE-DISTDIR}
 [[ $destination == /* && -d $destination ]]
-version=${2:-1.0_pre4}
+version=${2:-1.0_pre5}
 name=kitty-tools-$version
 case "$version" in
     1.0_pre2) tree=0f24058aa3dc4f934a1ca2bf5f0a001e9e9d3de3 ;;
     1.0_pre3) tree=40008fc59183b240a45b048b814ea3fc71835622 ;;
     1.0_pre4) tree=f87dce7531b6f823716f780e85af6162362ec6c6 ;;
+    1.0_pre5) tree=69e0bc6ac4290b1f80b353799d8e6860d00c9aa2 ;;
     *) printf 'Unknown Kitty tools release %s\n' "$version" >&2; exit 2 ;;
 esac
 tmp=$(mktemp "$destination/.kitty-tools.XXXXXX")

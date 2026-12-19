@@ -29,7 +29,7 @@ scripts/build/kitty-kat-distfile "$work/distfiles" >/dev/null
 cp sources/base/baselayout/baselayout-2.18.tar.bz2 "$work/distfiles/"
 cp sources/base/openrc/openrc-0.64.4.tar.gz "$work/distfiles/"
 cp sources/base/git/git{,-manpages}-2.52.0.tar.xz "$work/distfiles/"
-cp releases/portage/kitty-tools-1.0_pre4/kitty-tools-1.0_pre4.tar.gz "$work/distfiles/"
+cp releases/portage/kitty-tools-1.0_pre5/kitty-tools-1.0_pre5.tar.gz "$work/distfiles/"
 if [[ -n ${2:-} ]]; then
     prior=$(realpath -- "$2")
     (cd "$prior" && sha256sum --strict -c SHA256SUMS)
@@ -58,8 +58,8 @@ bwrap --die-with-parent --unshare-user --unshare-pid --unshare-uts --hostname ki
     -- /bin/bash -euxo pipefail -c '
     mkdir -p /etc/portage/repos.conf /etc/portage/package.accept_keywords /etc/portage/package.license
     printf "[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n" > /etc/portage/repos.conf/kitty.conf
-    printf "=sys-apps/baselayout-2.18-r100::kitty ~amd64\n=sys-apps/openrc-0.64.4-r100::kitty ~amd64\n=sys-apps/kitty-tools-1.0_pre4::kitty ~amd64\n" > /etc/portage/package.accept_keywords/kitty-migration
-    printf "=sys-apps/kitty-tools-1.0_pre4::kitty all-rights-reserved\n" > /etc/portage/package.license/kitty-migration
+    printf "=sys-apps/baselayout-2.18-r100::kitty ~amd64\n=sys-apps/openrc-0.64.4-r100::kitty ~amd64\n=sys-apps/kitty-tools-1.0_pre5::kitty ~amd64\n" > /etc/portage/package.accept_keywords/kitty-migration
+    printf "=sys-apps/kitty-tools-1.0_pre5::kitty all-rights-reserved\n" > /etc/portage/package.license/kitty-migration
     export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs"
     export DISTDIR=/distfiles MAKEOPTS=-j4 CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
     USE="-perl -nls -tk -doc -keyring -rust -cgi -cvs -subversion -perforce -webdav -test" \

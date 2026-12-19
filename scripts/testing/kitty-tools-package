@@ -6,7 +6,7 @@ variant=${1:-tools-001}
 [[ $variant =~ ^tools-[a-z0-9-]+$ ]]
 work="$PWD/build/portage/$variant"
 stage="$PWD/build/portage/migration-001/root"
-dist="$PWD/releases/portage/kitty-tools-1.0_pre4"
+dist="$PWD/releases/portage/kitty-tools-1.0_pre5"
 test -d "$stage"
 test ! -e "$work"
 df -B1 --output=avail .
@@ -18,7 +18,7 @@ exec 8>build/storage-registry/active.lock
 flock -s 8
 (cd "$dist" && sha256sum --strict -c SHA256SUMS)
 mkdir "$work/distfiles"
-cp "$dist/kitty-tools-1.0_pre4.tar.gz" "$work/distfiles/"
+cp "$dist/kitty-tools-1.0_pre5.tar.gz" "$work/distfiles/"
 
 bwrap --die-with-parent --unshare-user --unshare-pid --unshare-uts --hostname kitty-stage --uid 0 --gid 0 --clearenv \
     --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root \
@@ -32,15 +32,15 @@ bwrap --die-with-parent --unshare-user --unshare-pid --unshare-uts --hostname ki
     -- /bin/bash -euxo pipefail -c '
     mkdir -p /etc/portage/repos.conf /etc/portage/package.accept_keywords /etc/portage/package.license
     printf "[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n" > /etc/portage/repos.conf/kitty.conf
-    printf "=sys-apps/kitty-tools-1.0_pre4::kitty ~amd64\n" > /etc/portage/package.accept_keywords/kitty-tools
-    printf "=sys-apps/kitty-tools-1.0_pre4::kitty all-rights-reserved\n" > /etc/portage/package.license/kitty-tools
+    printf "=sys-apps/kitty-tools-1.0_pre5::kitty ~amd64\n" > /etc/portage/package.accept_keywords/kitty-tools
+    printf "=sys-apps/kitty-tools-1.0_pre5::kitty all-rights-reserved\n" > /etc/portage/package.license/kitty-tools
     export DISTDIR=/distfiles CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
     export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news"
     options=(--ignore-default-opts --package-moves=n)
     tools=sys-apps/kitty-tools::kitty
     emerge "${options[@]}" --oneshot --nodeps "$tools"
     portageq has_version / "$tools"
-    files=/var/db/pkg/sys-apps/kitty-tools-1.0_pre4/CONTENTS
+    files=/var/db/pkg/sys-apps/kitty-tools-1.0_pre5/CONTENTS
     for tool in kitty-benchmarks kitty-config kitty-diff kitty-ebuild kitty-migrate kitty-recover kitty-source kitty-transaction; do
         grep -F "obj /usr/bin/$tool " "$files"
         "$tool" --help >/dev/null
