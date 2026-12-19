@@ -1,0 +1,75 @@
+{
+  "claimed": "2026-12-19T12:53:43.532536+00:00",
+  "inode": 2398875,
+  "kind": "intermediate",
+  "path": "build/iso/v1-stage-005",
+  "subsystem": "iso",
+  "type": "Kitty build directory"
+}
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 74106396672 17960787968  81% /home/lillie/Projects/kitty
+Estimated peak for ISO assembly including staging and the finished image: 2 GiB.
+gpgv: Signature made Sun Dec  6 17:41:06 2026 GMT
+gpgv:                using RSA key 534E4209AB49EEE1C19D96162C44695DB9F6043D
+gpgv: Good signature from "Gentoo Linux Release Engineering (Automated Weekly Release Key) <releng@gentoo.org>"
+7.3.8-debug.tar.gz: OK
+7.3.8-headers.tar.gz: OK
+7.3.8-identity.tar.gz: OK
+7.3.8-image.tar.gz: OK
+7.3.8-module-devel.tar.gz: OK
+7.3.8-modules.tar.gz: OK
+7.3.8-modules.tar.gz: OK
+system-installed.tar.gz: OK
+exclude-from-stage3: OK
+packages: OK
+2a230167db8d47d139db485f128eabf52eeab35bf1a660b9ba26f8804546e7ae  packages
+d6a7789f6598d769d2a99548c4460bacaec8809d0fb004966bfaeb8c6df15049  system-installed.tar.gz
+dd65b30dbe24f91f9a003ddffc196cf202fe9f864196dc81db717437033fc0be  exclude-from-stage3
+kitty
+sys-apps/portage::kitty
+kitty
+sys-apps/baselayout::kitty
+kitty
+sys-apps/openrc::kitty
+kitty
+sys-apps/kitty-tools::kitty
+gentoo
+NAME='Kitty'
+ID='kitty'
+85682 blocks
+xorriso 1.5.8.pl02 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:/home/lillie/Projects/kitty/build/iso/v1-stage-005/kitty.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data, 16.0g free
+Added to ISO image: directory '/'='/home/lillie/Projects/kitty/build/iso/v1-stage-005/iso'
+xorriso : UPDATE :       7 files added in 1 seconds
+xorriso : UPDATE :       7 files added in 1 seconds
+xorriso : WARNING : EFI boot equipment is provided but no directory /EFI/BOOT
+xorriso : WARNING : will emerge in the ISO filesystem. A popular method to
+xorriso : WARNING : prepare a USB stick on MS-Windows relies on having in the
+xorriso : WARNING : ISO filesystem a copy of the EFI System Partition tree.
+xorriso : UPDATE :  14.40% done
+ISO image produced: 368607 sectors
+Written to medium : 368607 sectors at LBA 0
+Writing to 'stdio:/home/lillie/Projects/kitty/build/iso/v1-stage-005/kitty.iso' completed successfully.
+
+xorriso 1.5.8.pl02 : RockRidge filesystem manipulator, libburnia project.
+
+xorriso : NOTE : Loading ISO image tree from LBA 0
+xorriso : UPDATE :       8 nodes read in 1 seconds
+xorriso : NOTE : Detected El-Torito boot information which currently is set to be discarded
+Drive current: -indev '/home/lillie/Projects/kitty/build/iso/v1-stage-005/kitty.iso'
+Media current: stdio file, overwriteable
+Media status : is written , is appendable
+Boot record  : El Torito
+Media summary: 1 session, 368607 data blocks,  720m data, 15.3g free
+Volume id    : 'KITTY_DEV'
+El Torito catalog  : 33  1
+El Torito cat path : /boot.catalog
+El Torito images   :   N  Pltf  B   Emul  Ld_seg  Hdpt  Ldsiz         LBA
+El Torito boot img :   1  UEFI  y   none  0x0000  0x00   5760          34
+El Torito img path :   1  /boot/efi.img
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 75665707008 16401477632  83% /home/lillie/Projects/kitty

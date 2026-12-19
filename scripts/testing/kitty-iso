@@ -16,6 +16,8 @@ root = Path(__file__).resolve().parents[2]
 image = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / "releases/iso/kitty-development-amd64.iso"
 firmware = Path("/usr/share/edk2/OvmfX64/OVMF_CODE.fd")
 cpu = os.environ.get("KITTY_VM_CPU", "max")
+stage_match = re.search(r"-v1-stage-([0-9]+)\.iso$", image.name)
+stage = int(stage_match[1]) if stage_match else 0
 command = [
     "qemu-system-x86_64", "-machine", "q35,accel=tcg", "-cpu", cpu, "-smp", "2",
     "-m", "2304", "-drive", f"if=pflash,format=raw,readonly=on,file={firmware}",
@@ -116,7 +118,7 @@ test ! -e /usr/bin/kitty-live-zlib
 with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                       stderr=subprocess.STDOUT) as guest, selectors.DefaultSelector() as selector:
     selector.register(guest.stdout, selectors.EVENT_READ)
-    deadline = time.monotonic() + (900 if repository else 180)
+    deadline = time.monotonic() + (900 if repository else 300)
     output = bytearray()
     first_boot_answered = False
     sent = False
@@ -140,19 +142,28 @@ with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                 first_boot_answered = True
             if not sent and b"KITTY_LIVE_READY" in output:
                 checks = b""
-                if "-tooling-" in image.name or "-v1-stage-" in image.name:
+                if "-tooling-" in image.name or stage:
                     checks = (b"kitty-source --help >/dev/null && kitty-diff --help >/dev/null && "
                               b"kitty-recover --help >/dev/null && kitty-config --help >/dev/null && ")
-                if image.name.endswith(("-v1-stage-002.iso", "-v1-stage-003.iso", "-v1-stage-004.iso")):
+                if stage >= 2:
                     checks += (b"test -r /usr/share/kitty/kitty-mascot.txt && "
                                b"/sbin/openrc --version | grep -F '(Kitty)' && ")
-                if image.name.endswith(("-v1-stage-003.iso", "-v1-stage-004.iso")):
+                if stage >= 3:
                     checks += (b"test -f /var/lib/kitty/first-boot && "
                                b"test \"$(portageq envvar KITTY_RECOVERY)\" = manual && ")
-                if image.name.endswith("-v1-stage-004.iso"):
+                if stage >= 4:
                     checks += (b"portageq has_version / sys-apps/portage::kitty && "
                                b"test ! -d /var/db/pkg/sys-apps/portage-3.0.83-r1 && "
                                b"portageq best_version / sys-apps/portage && ")
+                if stage >= 5:
+                    checks += (b"kitty-migrate --verify --system && git --version && "
+                               b"test ! -d /var/db/pkg/sys-apps/baselayout-2.18-r1 && "
+                               b"test ! -d /var/db/pkg/sys-apps/openrc-0.64.4 && "
+                               b"test ! -e /var/lib/kitty/migration && "
+                               b"test -s /etc/fastfetch/config.jsonc && "
+                               b"portageq has_version / dev-vcs/git::gentoo && "
+                               b"printf 'sys-apps/%s::kitty\\n' baselayout kitty-tools openrc portage "
+                               b"| cmp - /var/lib/portage/world && cat /var/lib/portage/world && ")
                 if repository:
                     checks += (b"printf '%s' '" + base64.b64encode(repository_test)
                                + b"' | base64 -d >/tmp/kitty-repository-test && "

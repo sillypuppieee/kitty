@@ -1,0 +1,54 @@
+{
+  "id": "ISO-006",
+  "recorded_at": "2026-12-19",
+  "files": [
+    "scripts/build/kitty-development-iso",
+    "scripts/build/kitty-kat-media-payload",
+    "scripts/testing/kitty-iso",
+    "scripts/testing/kitty-media-ownership"
+  ],
+  "configuration_symbols": [
+    "KITTY_MEDIA_EXPORT",
+    "KITTY_ISO_PACKAGE_PAYLOAD",
+    "KITTY_ISO_VARIANT",
+    "KITTY_VM_SCREENSHOT"
+  ],
+  "original": "Stage 004 tracked KAT r101 while overlaying separate tools, branding and OpenRC.",
+  "replacement": "Use the native five-package export from a clean migration, including its database records and four world selections.",
+  "technical_explanation": "Export Portage CONTENTS and metadata, remove superseded database entries from the signed stage stream, and verify the installed files against the database.",
+  "reason": "Boot the latest tested downstream package manager with coherent system package ownership.",
+  "expected_benefit": "Make package queries and repository selection match the software in the live root.",
+  "compatibility": "The RAM image ships kernel modules separately. Historical KAT-only payloads remain supported for previous variants.",
+  "dependencies": [
+    "MIGRATION-005",
+    "Gentoo amd64 OpenRC stage 20261206T170153Z",
+    "Kitty 7.3.8 variant 574ab6169f36684d068e",
+    "QEMU and OVMF"
+  ],
+  "validation": {
+    "commands": [
+      "KITTY_ISO_VARIANT=v1-stage-005 KITTY_ISO_PACKAGE_PAYLOAD=$PWD/releases/portage/kat-1.0.0-dev/system-r103-pre4 scripts/build/kitty-development-iso",
+      "scripts/testing/kitty-media-ownership build/iso/v1-stage-005/overlay releases/portage/kat-1.0.0-dev/system-r103-pre4/packages",
+      "scripts/testing/kitty-iso releases/iso/kitty-development-amd64-v1-stage-005.iso"
+    ],
+    "packages": [
+      "sys-apps/portage-3.0.84-r103",
+      "sys-apps/baselayout-2.18-r100",
+      "sys-apps/openrc-0.64.4-r100",
+      "sys-apps/kitty-tools-1.0_pre4",
+      "dev-vcs/git-2.52.0"
+    ],
+    "iso_sha256": "f7e0793b42a9f151ebbfdafa957435bb54093088b199f8138466d987f68b0844",
+    "payload_sha256": "d6a7789f6598d769d2a99548c4460bacaec8809d0fb004966bfaeb8c6df15049",
+    "result": "Stage signature and local checksums passed. 2526 regular files and 133 symlinks matched the package database in staging. QEMU UEFI boot passed. The wizard, manual recovery setting, native migration verification, Git, four world entries and removal of all superseded records passed.",
+    "logs": [
+      "evidence/kitty-iso-v1-native/build.log",
+      "evidence/kitty-iso-v1-native/verified-ownership.log",
+      "evidence/kitty-iso-v1-native/integrity.log",
+      "evidence/kitty-iso-v1-native/serial.log",
+      "evidence/kitty-native-system/selection.log"
+    ]
+  },
+  "rollback": "Boot the retained stage 004 ISO using its recorded checksum.",
+  "git_reference": "git log -1 --format=%H -- docs/development/changes/ISO-006.md"
+}

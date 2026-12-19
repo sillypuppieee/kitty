@@ -1,0 +1,35 @@
++ cd build/portage/system-migration-007/state/media
++ sha256sum --strict -c SHA256SUMS
+system-installed.tar.gz: OK
+exclude-from-stage3: OK
+packages: OK
++ mkdir releases/portage/kat-1.0.0-dev/system-r103-pre4
++ cp build/portage/system-migration-007/state/media/system-installed.tar.gz build/portage/system-migration-007/state/media/SHA256SUMS build/portage/system-migration-007/state/media/packages build/portage/system-migration-007/state/media/exclude-from-stage3 releases/portage/kat-1.0.0-dev/system-r103-pre4/
++ cd releases/portage/kat-1.0.0-dev/system-r103-pre4
++ sha256sum --strict -c SHA256SUMS
+system-installed.tar.gz: OK
+exclude-from-stage3: OK
+packages: OK
++ cat SHA256SUMS packages
+d6a7789f6598d769d2a99548c4460bacaec8809d0fb004966bfaeb8c6df15049  system-installed.tar.gz
+dd65b30dbe24f91f9a003ddffc196cf202fe9f864196dc81db717437033fc0be  exclude-from-stage3
+2a230167db8d47d139db485f128eabf52eeab35bf1a660b9ba26f8804546e7ae  packages
+sys-apps/portage-3.0.84-r103
+sys-apps/baselayout-2.18-r100
+sys-apps/openrc-0.64.4-r100
+sys-apps/kitty-tools-1.0_pre4
+dev-vcs/git-2.52.0
++ tar -xOf releases/portage/kat-1.0.0-dev/system-r103-pre4/system-installed.tar.gz usr/bin/kitty-migrate
++ cmp - scripts/portage-to-cat.sh
++ tar -xOf releases/portage/kat-1.0.0-dev/system-r103-pre4/system-installed.tar.gz etc/fastfetch/config.jsonc
++ cmp - branding/fastfetch.jsonc
++ tar -xOf releases/portage/kat-1.0.0-dev/system-r103-pre4/system-installed.tar.gz var/lib/portage/world
+sys-apps/baselayout::kitty
+sys-apps/kitty-tools::kitty
+sys-apps/openrc::kitty
+sys-apps/portage::kitty
++ scripts/build/kitty-tools-distfile /home/lillie/Projects/kitty/releases/portage/kitty-tools-1.0_pre4
+225c379a5c2a077aa8bde7e411e1d9da1b8f658e21992a05ad47ca37b8d90a24  /home/lillie/Projects/kitty/releases/portage/kitty-tools-1.0_pre4/kitty-tools-1.0_pre4.tar.gz
++ cd releases/portage/kitty-tools-1.0_pre4
++ sha256sum --strict -c SHA256SUMS
+kitty-tools-1.0_pre4.tar.gz: OK

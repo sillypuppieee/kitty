@@ -1,0 +1,58 @@
+Media selection tests. Estimated peak under 8 MiB in disposable stage memory.
++ [[ ehuxBc != *i* ]]
++ return
++ /tmp/export --add sys-apps/baselayout-2.18-r1::kitty --output /tmp/wrong
+Traceback (most recent call last):
+  File "/tmp/export", line 122, in <module>
+    main()
+    ~~~~^^
+  File "/tmp/export", line 118, in main
+    collect(args.replace, args.add, args.output, include_world=args.world)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/export", line 64, in collect
+    raise ValueError(f"Installed repository differs for {package}")
+ValueError: Installed repository differs for sys-apps/baselayout-2.18-r1
++ test '!' -e /tmp/wrong/SHA256SUMS
++ /tmp/export --replace sys-apps/openrc-0.64.4 /dev/null sys-apps/baselayout-2.18-r1::gentoo --output /tmp/mismatch
+Traceback (most recent call last):
+  File "/tmp/export", line 122, in <module>
+    main()
+    ~~~~^^
+  File "/tmp/export", line 118, in main
+    collect(args.replace, args.add, args.output, include_world=args.world)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/export", line 51, in collect
+    raise ValueError("Expected distinct versions of the same installed package")
+ValueError: Expected distinct versions of the same installed package
++ test '!' -e /tmp/mismatch/SHA256SUMS
++ printf 'obj /etc/../invalid 0 0\n'
++ /tmp/export --replace sys-apps/baselayout-2.17 /tmp/bad-contents sys-apps/baselayout-2.18-r1::gentoo --output /tmp/invalid
+Traceback (most recent call last):
+  File "/tmp/export", line 122, in <module>
+    main()
+    ~~~~^^
+  File "/tmp/export", line 118, in main
+    collect(args.replace, args.add, args.output, include_world=args.world)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/export", line 52, in collect
+    previous_files, _ = owned_paths(Path(old_contents))
+                        ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/export", line 29, in owned_paths
+    raise ValueError(f"Invalid absolute package path: {path}")
+ValueError: Invalid absolute package path: /etc/../invalid
++ test '!' -e /tmp/invalid/SHA256SUMS
++ /tmp/export --add sys-apps/baselayout-2.18-r1::gentoo --world --output /tmp/valid
+Captured sys-apps/baselayout-2.18-r1 and their Portage database entries in /tmp/valid/system-installed.tar.gz
++ cd /tmp/valid
++ sha256sum --strict -c SHA256SUMS
+system-installed.tar.gz: OK
+exclude-from-stage3: OK
+packages: OK
++ tar -xOf system-installed.tar.gz usr/lib/os-release
++ cmp - /usr/lib/os-release
++ tar -xOf system-installed.tar.gz var/db/pkg/sys-apps/baselayout-2.18-r1/CONTENTS
++ cmp - /var/db/pkg/sys-apps/baselayout-2.18-r1/CONTENTS
++ tar -xOf system-installed.tar.gz var/lib/portage/world
++ cmp - /var/lib/portage/world
+This stage needs KITTY_ISO_PACKAGE_PAYLOAD from a clean system migration.
+Media selection and native stage guard checks passed.

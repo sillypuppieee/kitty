@@ -10,7 +10,7 @@ Kitty is a highly configurable, source-based operating system derived from Gento
 
 Kitty retains the underlying architecture and philosophy of Gentoo while introducing subtle improvements to package management, software modification, compilation and system maintenance.
 
-**Development status — 16 December 2026:** The amd64/OpenRC development ISO boots with Kitty kernel 7.3.8 and a tracked KAT installation. Gentoo-to-KAT migration and independent rollback passed in a disposable Gentoo root. Physical ThinkPad validation and live repository acceptance remain open. [V1 checkpoint](docs/development/V1-CHECKPOINT.md) · [Gentoo migration](docs/development/changes/MIGRATION-003.md)
+**Development status — 19 December 2026** The [stage 005 ISO](docs/development/changes/ISO-006.md) booted under UEFI with kernel 7.3.8 and native KAT, OpenRC, baselayout, Kitty tools and Git. [Staged migration and rollback](docs/development/changes/MIGRATION-005.md) passed. Persistent target boot and physical ThinkPad validation remain open. [V1 checkpoint](docs/development/V1-CHECKPOINT.md)
 
 ---
 
@@ -485,7 +485,7 @@ The goal is to allow an existing Gentoo installation to adopt KAT while preservi
 
 A genuine downstream replacement for the Portage package identity and its supported CLI/Python interfaces is preferred over pretending a dependency is installed. The migration must support verified backup, staged compatibility checks, controlled replacement and independent rollback.
 
-The package-manager and optional system identity migration have passed installation and independent rollback in a disposable Gentoo root. The native Kitty tools package provides development tools, Fastfetch defaults and a migration command. Kernel installation and boot entry selection remain separate acceptance work. [Migration scope and prerequisites](docs/development/GENTOO-MIGRATION.md)
+The installed migration command supports a package-manager transition, system identity and utilities, and an optional ThinkPad kernel. Independent userspace rollback preserves both kernel images in the tested stage. Permanent target boot remains open. [Migration scope and prerequisites](docs/development/GENTOO-MIGRATION.md)
 
 See the [ISO tooling evidence](docs/development/changes/ISO-002.md), [bootstrap status](docs/development/BOOTSTRAP-STATUS.md) and [package manager feature matrix](docs/development/PACKAGE-MANAGER-FEATURES.md).
 

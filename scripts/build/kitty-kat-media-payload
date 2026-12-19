@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Collect the installed KAT payload and database entry inside the Gentoo stage."""
+"""Collect native installed package payloads and database entries inside the stage."""
 
+import argparse
 import hashlib
 from pathlib import Path
 import re
@@ -8,6 +9,7 @@ import sys
 import tarfile
 
 PKG = re.compile(r"sys-apps/portage-[A-Za-z0-9_.-]+")
+QUALIFIED = re.compile(r"([A-Za-z0-9_+.-]+/[A-Za-z0-9_+.-]+)::([A-Za-z0-9_-]+)")
 
 
 def owned_paths(contents):
@@ -36,38 +38,85 @@ def relative(path):
     return str(path.relative_to("/"))
 
 
-def main(old_package, old_contents, new_package, output):
-    if not PKG.fullmatch(old_package) or not PKG.fullmatch(new_package) or old_package == new_package:
-        raise ValueError("Expected distinct exact Portage package versions")
+def collect(replacements, additions, output, *, legacy=False, include_world=False):
     output = Path(output)
     output.mkdir()
-    metadata = Path("/var/db/pkg") / new_package
-    if (metadata / "repository").read_text().strip() != "kitty":
-        raise ValueError("Expected an installed Kitty repository package")
-    old_files, _ = owned_paths(Path(old_contents))
-    files, directories = owned_paths(metadata / "CONTENTS")
-    vdb = set(metadata.rglob("*")) | {metadata}
+    from portage.versions import catpkgsplit, cpv_getkey
+
+    files, directories, vdb, old_files, old_metadata = set(), set(), set(), set(), set()
+    for old_package, old_contents, new_selector in replacements:
+        match = QUALIFIED.fullmatch(new_selector)
+        if (match is None or not catpkgsplit(old_package) or not catpkgsplit(match[1])
+                or cpv_getkey(old_package) != cpv_getkey(match[1]) or old_package == match[1]):
+            raise ValueError("Expected distinct versions of the same installed package")
+        previous_files, _ = owned_paths(Path(old_contents))
+        old_files.update(previous_files)
+        old_metadata.add(Path("/var/db/pkg") / old_package)
+
+    packages = []
+    for selector in [new for _, _, new in replacements] + list(additions):
+        match = QUALIFIED.fullmatch(selector)
+        if match is None or not catpkgsplit(match[1]):
+            raise ValueError(f"Expected exact installed package and repository: {selector}")
+        package, repository = match.groups()
+        metadata = Path("/var/db/pkg") / package
+        if (metadata / "repository").read_text().strip() != repository:
+            raise ValueError(f"Installed repository differs for {package}")
+        package_files, package_directories = owned_paths(metadata / "CONTENTS")
+        files.update(package_files)
+        directories.update(package_directories)
+        vdb.update(set(metadata.rglob("*")) | {metadata})
+        packages.append(package)
+
     paths = files | directories | vdb
+    if include_world:
+        world = Path("/var/lib/portage/world")
+        if not world.is_file() or world.is_symlink():
+            raise ValueError("Expected the native package selection file")
+        paths.add(world)
     parents = {parent for path in paths for parent in path.parents if parent != Path("/")}
-    old_metadata = Path("/var/db/pkg") / old_package
-    excludes = sorted(relative(path) for path in old_files - files)
-    excludes.append(relative(old_metadata))
+    obsolete = old_files - files
+    if not legacy:
+        # Preserve files that another installed package still owns or that
+        # Portage retained through configuration protection.
+        obsolete = {path for path in obsolete if not path.exists() and not path.is_symlink()}
+    excludes = sorted(relative(path) for path in obsolete | old_metadata)
     (output / "exclude-from-stage3").write_text(
         "".join(f"{entry}\n./{entry}\n" for entry in excludes), encoding="utf-8"
     )
-    payload = output / "kat-installed.tar.gz"
+    payload = output / ("kat-installed.tar.gz" if legacy else "system-installed.tar.gz")
     with tarfile.open(payload, "w:gz") as archive:
         for path in sorted(paths | parents, key=lambda p: (len(p.parts), p)):
             if path != Path("/"):
                 archive.add(path, arcname=relative(path), recursive=False)
-    (output / "package").write_text(new_package + "\n", encoding="utf-8")
+    package_record = output / ("package" if legacy else "packages")
+    package_record.write_text("".join(f"{package}\n" for package in packages), encoding="utf-8")
     with (output / "SHA256SUMS").open("w", encoding="utf-8") as receipt:
-        for path in (payload, output / "exclude-from-stage3", output / "package"):
+        for path in (payload, output / "exclude-from-stage3", package_record):
             with path.open("rb") as stream:
                 checksum = hashlib.file_digest(stream, "sha256").hexdigest()
             receipt.write(f"{checksum}  {path.name}\n")
-    print(f"Captured {new_package} and its Portage database entry in {payload}")
+    print(f"Captured {', '.join(packages)} and their Portage database entries in {payload}")
+
+
+def main():
+    if len(sys.argv) == 5 and not sys.argv[1].startswith("-"):
+        old_package, old_contents, new_package, output = sys.argv[1:]
+        if not PKG.fullmatch(old_package) or not PKG.fullmatch(new_package):
+            raise ValueError("Expected exact Portage package versions")
+        collect([(old_package, old_contents, new_package + "::kitty")], [], output, legacy=True)
+        return
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--replace", nargs=3, action="append", default=[],
+                        metavar=("OLD_PACKAGE", "OLD_CONTENTS", "NEW_PACKAGE_REPO"))
+    parser.add_argument("--add", action="append", default=[], metavar="PACKAGE_REPO")
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--world", action="store_true", help="Include the native package selections")
+    args = parser.parse_args()
+    if not args.replace and not args.add:
+        parser.error("Provide at least one native installed package")
+    collect(args.replace, args.add, args.output, include_world=args.world)
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    main()

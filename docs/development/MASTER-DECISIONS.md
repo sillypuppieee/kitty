@@ -1,0 +1,7 @@
+# Cross-system engineering decisions
+
+- **One package database.** KAT and emerge share Portage. Migration uses repository-qualified selections so future updates continue to resolve the chosen packages. Rollback removes only the userspace selections migration added. [Migration guide](GENTOO-MIGRATION.md)
+- **Recover with an independent engine.** The installed Python module may fail along with the CLI. Save verified native packages before replacement, archive the failed installation and use stock tools to restore it. Keep configuration-bearing packages private. [Recovery evidence](changes/MIGRATION-002.md)
+- **Keep kernels recoverable.** An optional kernel installation must preserve the previous boot image. Userspace rollback keeps the new kernel selected because it could already be in use. A separate target boot test must establish whether the boot configuration works. [Kernel packaging](changes/KERNEL-PKG-002.md)
+- **Install the distribution through packages.** Export installed files and database records together from a clean stage. Keep first-boot configuration separate from build fixtures, private migration archives and personal settings.
+- **Keep a local source of truth.** Preserve signed inputs and upstream references separately from Kitty patches. Use the [storage policy](../../config/storage.toml) and verified receipts for generated outputs. Never publish a development build automatically.

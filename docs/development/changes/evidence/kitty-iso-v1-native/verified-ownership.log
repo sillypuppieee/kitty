@@ -1,0 +1,5 @@
+sys-apps/portage-3.0.84-r103::kitty verified 1688 files and 16 symlinks
+sys-apps/baselayout-2.18-r100::kitty verified 23 files and 4 symlinks
+sys-apps/openrc-0.64.4-r100::kitty verified 219 files and 100 symlinks
+sys-apps/kitty-tools-1.0_pre4::kitty verified 12 files and 0 symlinks
+dev-vcs/git-2.52.0::gentoo verified 584 files and 13 symlinks

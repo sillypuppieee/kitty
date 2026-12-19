@@ -19,6 +19,12 @@ image="$PWD/releases/iso/kitty-development-amd64.iso"
 if [[ "$variant" != standalone-001 ]]; then
     image="$PWD/releases/iso/kitty-development-amd64-$variant.iso"
 fi
+if [[ ${1:-} != --boot-only && $variant =~ ^v1-stage-([0-9]+)$ ]] && (( 10#${BASH_REMATCH[1]} >= 5 )); then
+    [[ -n $installed_payload && -f $installed_payload/system-installed.tar.gz ]] || {
+        echo "This stage needs KITTY_ISO_PACKAGE_PAYLOAD from a clean system migration." >&2
+        exit 1
+    }
+fi
 mkdir -p build/iso
 if [[ "${1:-}" == --boot-only || "${1:-}" == --resume ]]; then
     test -f "$work/.kitty-owner.json"
@@ -32,7 +38,8 @@ flock -n 9
 [[ ! -e "$image" ]] || { echo 'ISO already exists' >&2; exit 1; }
 df -B1 .
 available=$(df -B1 --output=avail . | tail -1)
-(( available >= 6 * 1024 ** 3 ))
+printf '%s\n' 'Estimated peak for ISO assembly including staging and the finished image: 2 GiB.'
+(( available >= (5 + 2) * 1024 ** 3 ))
 mkdir -p "$tree/boot" "$overlay" "$firmware/EFI/BOOT"
 if [[ "${1:-}" != --boot-only ]]; then
     gpgv --keyring "$stage/keys/release.gpg" "$checks/${source_stage##*/}.asc" "$source_stage"
@@ -44,9 +51,35 @@ if [[ "${1:-}" != --boot-only ]]; then
     (cd "$tree/packages" && sha256sum -c SHA256SUMS)
 
     stage_excludes=()
+    native_system=no
     if [[ -n "$installed_payload" ]]; then
-        (cd "$installed_payload" && sha256sum -c SHA256SUMS)
-        tar -xzf "$installed_payload/kat-installed.tar.gz" --no-same-owner -C "$overlay"
+        (cd "$installed_payload" && sha256sum --strict -c SHA256SUMS)
+        if [[ -f "$installed_payload/system-installed.tar.gz" ]]; then
+            native_system=yes
+            for file in packages system-installed.tar.gz exclude-from-stage3; do
+                grep -Fx "$(cd "$installed_payload" && sha256sum "$file")" "$installed_payload/SHA256SUMS"
+            done
+            tar -xzf "$installed_payload/system-installed.tar.gz" --no-same-owner -C "$overlay"
+            for package in sys-apps/portage sys-apps/baselayout sys-apps/openrc sys-apps/kitty-tools dev-vcs/git; do
+                cpv=$(grep -Ex "$package-[0-9][A-Za-z0-9_.-]*" "$installed_payload/packages")
+                [[ $cpv != *$'\n'* ]]
+                database="$overlay/var/db/pkg/$cpv"
+                test -s "$database/CONTENTS"
+                if [[ $package == dev-vcs/git ]]; then
+                    grep -Fx gentoo "$database/repository"
+                else
+                    grep -Fx kitty "$database/repository"
+                    grep -Fx "$package::kitty" "$overlay/var/lib/portage/world"
+                fi
+            done
+            test ! -e "$overlay/var/lib/kitty/migration"
+            printf 'sys-apps/%s::kitty\n' baselayout kitty-tools openrc portage |
+                cmp - "$overlay/var/lib/portage/world"
+            cmp branding/fastfetch.jsonc "$overlay/etc/fastfetch/config.jsonc"
+            scripts/testing/kitty-media-ownership "$overlay" "$installed_payload/packages"
+        else
+            tar -xzf "$installed_payload/kat-installed.tar.gz" --no-same-owner -C "$overlay"
+        fi
         stage_excludes=(--exclude-from="$installed_payload/exclude-from-stage3")
         mkdir -p "$overlay/var/db/repos/kitty" "$overlay/etc/portage/repos.conf"
         cp -a repositories/official/. "$overlay/var/db/repos/kitty/"
@@ -56,26 +89,39 @@ if [[ "${1:-}" != --boot-only ]]; then
         cp -a "$payload/." "$overlay/"
     fi
     test -x "$overlay/usr/bin/kat" || test -L "$overlay/usr/bin/kat"
-    install -m 0755 kitty/source/kitty-source kitty/diff/kitty-diff \
-        kitty/recovery/kitty-recover kitty/config/kitty-config "$overlay/usr/bin/"
-    mkdir -p "$overlay/usr/share/doc/kitty"
-    install -m 0644 docs/development/KAT-FORMAT.md "$overlay/usr/share/doc/kitty/"
-    if [[ -d "$overlay/usr/sbin" ]]; then
-        mv "$overlay/usr/sbin/"* "$overlay/usr/bin/"
-        rmdir "$overlay/usr/sbin"
-    fi
-    install -m 0755 "$openrc" "$overlay/usr/bin/openrc"
     mkdir -p "$overlay/etc" "$overlay/usr/lib" "$overlay/proc" "$overlay/sys" "$overlay/dev" "$overlay/run"
-    cat > "$overlay/usr/lib/os-release" <<'RELEASE'
+    if [[ $native_system == yes ]]; then
+        grep -Fx "NAME='Kitty'" "$overlay/usr/lib/os-release"
+        grep -Fx "ID='kitty'" "$overlay/usr/lib/os-release"
+        test -x "$overlay/usr/bin/openrc"
+        test -x "$overlay/usr/bin/git"
+        test -x "$overlay/usr/bin/kitty-source"
+        test -f "$overlay/etc/fastfetch/config.jsonc"
+        mkdir -p "$overlay/etc/portage/package.accept_keywords" "$overlay/etc/portage/package.license"
+        printf '%s\n' 'sys-apps/baselayout::kitty ~amd64' 'sys-apps/openrc::kitty ~amd64' \
+            'sys-apps/kitty-tools::kitty ~amd64' > "$overlay/etc/portage/package.accept_keywords/kitty-distribution"
+        printf '%s\n' 'sys-apps/kitty-tools::kitty all-rights-reserved' > "$overlay/etc/portage/package.license/kitty-distribution"
+    else
+        install -m 0755 kitty/source/kitty-source kitty/diff/kitty-diff \
+            kitty/recovery/kitty-recover kitty/config/kitty-config "$overlay/usr/bin/"
+        mkdir -p "$overlay/usr/share/doc/kitty"
+        install -m 0644 docs/development/KAT-FORMAT.md "$overlay/usr/share/doc/kitty/"
+        if [[ -d "$overlay/usr/sbin" ]]; then
+            mv "$overlay/usr/sbin/"* "$overlay/usr/bin/"
+            rmdir "$overlay/usr/sbin"
+        fi
+        install -m 0755 "$openrc" "$overlay/usr/bin/openrc"
+        cat > "$overlay/usr/lib/os-release" <<'RELEASE'
 NAME=Kitty
 ID=kitty
 PRETTY_NAME="Kitty Development"
 RELEASE
-    cp "$overlay/usr/lib/os-release" "$overlay/etc/os-release"
-    printf 'Kitty\n' > "$overlay/etc/issue"
-    mkdir -p "$overlay/etc/fastfetch" "$overlay/usr/share/kitty"
-    install -m 0644 branding/kitty-mascot.txt "$overlay/usr/share/kitty/"
-    install -m 0644 branding/fastfetch.jsonc "$overlay/etc/fastfetch/config.jsonc"
+        cp "$overlay/usr/lib/os-release" "$overlay/etc/os-release"
+        printf 'Kitty\n' > "$overlay/etc/issue"
+        mkdir -p "$overlay/etc/fastfetch" "$overlay/usr/share/kitty"
+        install -m 0644 branding/kitty-mascot.txt "$overlay/usr/share/kitty/"
+        install -m 0644 branding/fastfetch.jsonc "$overlay/etc/fastfetch/config.jsonc"
+    fi
     cat > "$overlay/init" <<'INIT'
 #!/bin/bash
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin

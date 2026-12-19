@@ -1,0 +1,6 @@
+sys-apps/portage-3.0.84-r103 kitty {'obj': 1688, 'sym': 16}
+sys-apps/baselayout-2.18-r100 kitty {'obj': 23, 'sym': 4}
+sys-apps/openrc-0.64.4-r100 kitty {'obj': 219, 'sym': 100}
+sys-apps/kitty-tools-1.0_pre4 kitty {'obj': 12, 'sym': 0}
+dev-vcs/git-2.52.0 gentoo {'obj': 584, 'sym': 13}
+Mismatched installed files or link targets: 0

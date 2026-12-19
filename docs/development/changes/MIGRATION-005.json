@@ -1,0 +1,53 @@
+{
+  "id": "MIGRATION-005",
+  "recorded_at": "2026-12-19",
+  "files": [
+    "scripts/portage-to-cat.sh",
+    "scripts/testing/kitty-system-migration",
+    "scripts/build/kitty-tools-distfile",
+    "scripts/testing/kitty-tools-package",
+    "repositories/official/sys-apps/kitty-tools/Manifest",
+    "repositories/official/sys-apps/kitty-tools/kitty-tools-1.0_pre4.ebuild",
+    "docs/development/GENTOO-MIGRATION.md"
+  ],
+  "configuration_symbols": [
+    "--system",
+    "--kernel",
+    "--verify",
+    "--rollback",
+    "KITTY_MEDIA_EXPORT",
+    "KITTY_TEST_KERNEL"
+  ],
+  "original": "System migration covered the package manager, baselayout and tools.",
+  "replacement": "Replace an existing OpenRC, optionally install the numerical ThinkPad kernel, and record Kitty world selections.",
+  "technical_explanation": "Use stock Portage from a verified recovery archive to manage selections under the world lock when the installed Python module is unavailable.",
+  "reason": "Recover the original userspace without a repository selection blocking the stock engine.",
+  "expected_benefit": "Preserve unrelated selections and previous boot files through migration and independent userspace rollback.",
+  "compatibility": "The default scope is still the package manager. Kernel packages remain installed and selected on rollback.",
+  "dependencies": [
+    "KAT r103",
+    "Gentoo OpenRC stage",
+    "Independent Portage and quickpkg",
+    "Git 2.52.0",
+    "ThinkPad kernel release 7.3.8"
+  ],
+  "validation": {
+    "commands": [
+      "scripts/testing/kitty-tools-package tools-006",
+      "KITTY_MEDIA_EXPORT=1 scripts/testing/kitty-system-migration system-migration-007 build/portage/system-migration-005/git-packages",
+      "scripts/testing/kitty-system-migration system-migration-008 build/portage/system-migration-005/git-packages"
+    ],
+    "tools_source_commit": "5f07bca7b36caa1a6ad9c973287e7f6ec7ad54e9",
+    "tools_tree": "f87dce7531b6f823716f780e85af6162362ec6c6",
+    "tools_sha256": "225c379a5c2a077aa8bde7e411e1d9da1b8f658e21992a05ad47ca37b8d90a24",
+    "logs": [
+      "evidence/kitty-native-system/tools.log",
+      "evidence/kitty-native-system/media.log",
+      "evidence/kitty-native-system/payload.log",
+      "evidence/kitty-native-system/verified-kernel.log"
+    ],
+    "result": "Native tools installation, protected configuration, clean system export and independent userspace rollback passed. Installed kernel verification and userspace rollback passed after deliberately breaking KAT. Both kernel images and the later administrator selection survived."
+  },
+  "rollback": "Use the saved state and independent engine. Keep the kernel and its previous boot image available.",
+  "git_reference": "git log -1 --format=%H -- docs/development/changes/MIGRATION-005.md"
+}

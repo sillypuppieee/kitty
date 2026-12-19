@@ -27,7 +27,7 @@
 | Recover active modification registrations | Verified in an installed build | The active registration was archived byte-for-byte and deactivated after native replacement. [RECOVERY-003](changes/RECOVERY-003.md) |
 | KAT self-customisation | Verified in an installed build | A parallel KAT package was modified, rebuilt, installed and restored. [SOURCE-008](changes/SOURCE-008.md) |
 | Explicit Kitty Source tests and workspace status | Verified in an installed build | Compiled and passed the ebuild test against the modified source. [SOURCE-009](changes/SOURCE-009.md) |
-| Gentoo-to-KAT migration and rollback | Verified in a disposable Gentoo root | Tracked native upgrade, deliberate command failure and rollback to stock Portage passed. [MIGRATION-001](changes/MIGRATION-001.md) |
+| Gentoo-to-KAT migration and rollback | Verified in a disposable Gentoo root | Installed migration, deliberate KAT failure and independent userspace rollback passed with kernel retention. [MIGRATION-005](changes/MIGRATION-005.md) |
 | First-boot preferences | Verified under UEFI | The wizard applied its selections, and Portage read them back. [ISO-004](changes/ISO-004.md) |
 | Ordered tweaks and native package provenance | Verified in an installed build | Compatible changes merged, conflicting edits stopped the build, and exact tweak digests survived packaging. [SOURCE-011](changes/SOURCE-011.md) |
 | Package-scoped USE | Verified in an installed build | Native resolution installed the conditional dependency and respected administrator settings. [SOURCE-012](changes/SOURCE-012.md) |
