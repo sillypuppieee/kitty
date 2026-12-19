@@ -1,0 +1,30 @@
++ cd releases/iso
++ sha256sum --strict -c kitty-development-amd64-v1-stage-005.iso.sha256
+kitty-development-amd64-v1-stage-005.iso: OK
++ for member in "${members[@]}"
++ file=build/iso/v1-stage-005/iso/boot/stage.cpio.zst
++ test -f build/iso/v1-stage-005/iso/boot/stage.cpio.zst
+++ bsdtar -xOf releases/iso/kitty-development-amd64-v1-stage-005.iso boot/stage.cpio.zst
+++ sha256sum
+++ cut '-d ' -f1
++ digest=25fd79662c2eb24856657fab6da5817345bf3af651619e1427b87542837a45c5
+++ sha256sum build/iso/v1-stage-005/iso/boot/stage.cpio.zst
+++ cut '-d ' -f1
++ local_digest=25fd79662c2eb24856657fab6da5817345bf3af651619e1427b87542837a45c5
++ test 25fd79662c2eb24856657fab6da5817345bf3af651619e1427b87542837a45c5 = 25fd79662c2eb24856657fab6da5817345bf3af651619e1427b87542837a45c5
++ printf '%s  %s\n' 25fd79662c2eb24856657fab6da5817345bf3af651619e1427b87542837a45c5 build/iso/v1-stage-005/iso/boot/stage.cpio.zst
++ for member in "${members[@]}"
++ file=build/iso/v1-stage-005/iso/packages/7.3.8-modules.tar.gz
++ test -f build/iso/v1-stage-005/iso/packages/7.3.8-modules.tar.gz
+++ bsdtar -xOf releases/iso/kitty-development-amd64-v1-stage-005.iso packages/7.3.8-modules.tar.gz
+++ sha256sum
+++ cut '-d ' -f1
++ digest=e03d9e5f4c3145712dbc71fe620e6839dd7925cf51b7ce2a7b335662b39d530c
+++ sha256sum build/iso/v1-stage-005/iso/packages/7.3.8-modules.tar.gz
+++ cut '-d ' -f1
++ local_digest=e03d9e5f4c3145712dbc71fe620e6839dd7925cf51b7ce2a7b335662b39d530c
++ test e03d9e5f4c3145712dbc71fe620e6839dd7925cf51b7ce2a7b335662b39d530c = e03d9e5f4c3145712dbc71fe620e6839dd7925cf51b7ce2a7b335662b39d530c
++ printf '%s  %s\n' e03d9e5f4c3145712dbc71fe620e6839dd7925cf51b7ce2a7b335662b39d530c build/iso/v1-stage-005/iso/packages/7.3.8-modules.tar.gz
++ sha256sum --strict -c docs/development/changes/evidence/storage-iso-duplicates/v1-stage-005-embedded.sha256
+build/iso/v1-stage-005/iso/boot/stage.cpio.zst: OK
+build/iso/v1-stage-005/iso/packages/7.3.8-modules.tar.gz: OK
