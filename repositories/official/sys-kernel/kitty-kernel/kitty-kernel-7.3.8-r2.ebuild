@@ -13,7 +13,7 @@ SRC_URI="
 "
 S=${WORKDIR}/linux-${PV}
 KEYWORDS="~amd64"
-IUSE="+modules-sign"
+IUSE="debug +modules-sign"
 BDEPEND="
 	app-arch/xz-utils
 	app-crypt/gnupg
@@ -52,11 +52,12 @@ src_prepare() {
 	default
 	cp "${FILESDIR}/thinkpad-${PV}.config" .config || die
 	kernel-build_merge_configs
-	scripts/config --set-str LOCALVERSION "" --disable LOCALVERSION_AUTO || die
+	scripts/config --enable BINFMT_SCRIPT --set-str LOCALVERSION "" --disable LOCALVERSION_AUTO || die
 }
 
 src_configure() {
 	# An explicitly empty LOCALVERSION also suppresses the SCM "+" marker.
 	export LOCALVERSION= KBUILD_BUILD_USER=kitty KBUILD_BUILD_HOST=kernel
 	kernel-build_src_configure
+	grep -qx CONFIG_BINFMT_SCRIPT=y "${WORKDIR}/modprep/.config" || die "Script-based init requires built-in BINFMT_SCRIPT"
 }

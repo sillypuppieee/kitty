@@ -1,0 +1,17 @@
+PASS minimal CONFIG_BINFMT_SCRIPT=y
+PASS virtual-machine CONFIG_BINFMT_SCRIPT=y
+PASS generic CONFIG_BINFMT_SCRIPT=y
+PASS desktop CONFIG_BINFMT_SCRIPT=y
+PASS laptop CONFIG_BINFMT_SCRIPT=y
+PASS thinkpad-e14-gen3 CONFIG_BINFMT_SCRIPT=y
+PASS gaming CONFIG_BINFMT_SCRIPT=y
+PASS low-memory CONFIG_BINFMT_SCRIPT=y
+PASS hardened CONFIG_BINFMT_SCRIPT=y
+PASS server CONFIG_BINFMT_SCRIPT=y
+PASS debug CONFIG_BINFMT_SCRIPT=y
+PASS amd CONFIG_BINFMT_SCRIPT=y
+PASS intel CONFIG_BINFMT_SCRIPT=y
+PASS disabled override rejected Fragment conflict: CONFIG_BINFMT_SCRIPT requested as y and n
+PASS repositories/official/sys-kernel/kitty-kernel/files/thinkpad-7.3.8.config CONFIG_BINFMT_SCRIPT=y
+PASS build/kernel/variants/574ab6169f36684d068e/.config CONFIG_BINFMT_SCRIPT=y
+PASS build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/.config CONFIG_BINFMT_SCRIPT=y

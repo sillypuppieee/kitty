@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Boot an executable script directly as PID 1 without attaching any disks.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+image=$(realpath "${1:?supply a bzImage}")
+early=build/installer/target-001/early
+exec 8>build/storage-registry/active.lock
+flock -s 8
+test -x "$early/bin/bash"
+work=$(mktemp -d "$PWD/$early/../script-init.XXXXXX")
+cat > "$work/init" <<'INIT'
+#!/bin/bash
+set -eu
+test "$$" -eq 1
+/bin/mount -t proc proc /proc
+read -r release </proc/sys/kernel/osrelease
+printf 'KITTY_SCRIPT_INIT_OK pid=%s release=%s\n' "$$" "$release"
+echo b >/proc/sysrq-trigger
+INIT
+chmod 755 "$work/init"
+(
+    cd "$early"
+    find bin dev lib64 proc usr -print | cpio --quiet -o -H newc
+    cd "$work"
+    printf 'init\n' | cpio --quiet -o -H newc
+) | gzip -n > "$work/init.gz"
+sha256sum "$image" "$work/init.gz"
+timeout 100 qemu-system-x86_64 -machine q35,accel=tcg -cpu max -smp 2 -m 768 \
+    -kernel "$image" -initrd "$work/init.gz" -append 'console=ttyS0 rdinit=/init panic=1' \
+    -display none -serial stdio -monitor none -nic none -no-reboot | tee "$work/serial.log"
+grep -Fxq 'KITTY_SCRIPT_INIT_OK pid=1 release=7.3.8' < <(tr -d '\r' < "$work/serial.log")

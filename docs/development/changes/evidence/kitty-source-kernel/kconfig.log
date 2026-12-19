@@ -1,0 +1,12 @@
+#
+# configuration written to minimal.resolved
+#
+minimal
+CONFIG_BINFMT_SCRIPT=y
+CONFIG_BINFMT_ELF=y
+#
+# configuration written to virtual-machine.resolved
+#
+virtual-machine
+CONFIG_BINFMT_SCRIPT=y
+CONFIG_BINFMT_ELF=y

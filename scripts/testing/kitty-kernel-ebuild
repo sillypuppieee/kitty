@@ -10,30 +10,59 @@ stage="$PWD/build/portage/migration-001/root"
 package="$PWD/repositories/official/sys-kernel/kitty-kernel"
 ebuild="/var/db/repos/kitty/sys-kernel/kitty-kernel/kitty-kernel-7.3.8-r2.ebuild"
 builddir=/var/tmp/portage/sys-kernel/kitty-kernel-7.3.8-r2
+full=${KITTY_FULL_KERNEL:-0}
+[[ $full =~ ^[01]$ ]]
+retry=${KITTY_RETRY_INSTALL:-0}
+[[ $retry =~ ^[01]$ && $retry$full != 11 ]]
 df -B1 --output=avail .
-printf '%s\n' 'Estimated peak for the source overlay and package configuration: 128 MiB.'
 available=$(df -B1 --output=avail . | tail -1)
-(( available >= 5 * 1024 ** 3 + 128 * 1024 ** 2 ))
+if [[ $full == 1 ]]; then
+    echo "Estimated peak 16 GiB including unpack, debug objects, links, modules and staged install. Reserve 2 GiB plus 3 GiB for the VM."
+    (( available >= 21 * 1024 ** 3 ))
+elif [[ $retry == 1 ]]; then
+    echo "Install retry uses a disposable memory overlay, estimated peak 768 MiB. Reserve 2 GiB on disk."
+    (( available >= 2 * 1024 ** 3 + 768 * 1024 ** 2 ))
+else
+    echo "Estimated peak for the source overlay and package configuration: 128 MiB."
+    (( available >= 5 * 1024 ** 3 + 128 * 1024 ** 2 ))
+fi
 test -d "$stage"
 test -z "$(git -C "$source" status --porcelain)"
-test ! -e "$work"
-tools/kitty-clean --claim "build/kernel/$variant" --subsystem kernel --kind intermediate
+if [[ $retry == 0 ]]; then
+    test ! -e "$work"
+    tools/kitty-clean --claim "build/kernel/$variant" --subsystem kernel --kind intermediate
+fi
 exec 8>build/storage-registry/active.lock
 flock -s 8
+exec 9>build/kernel/pipeline.lock
+flock -n 9
 cmp kernel/patches/diagnostics/0001-boot-release-marker.patch "$package/files/0001-boot-release-marker.patch"
 cmp kernel/patches/branding/0002-kitty-boot-identity.patch "$package/files/0002-kitty-boot-identity.patch"
 printf '%s  %s\n' b57719fd16077f9a26d7cff2c09a2ed175b59817ff6c0f11c45101ae04a2861d \
     "repositories/official/sys-kernel/kitty-kernel/files/thinkpad-7.3.8.config" | sha256sum --check --strict
 
+if [[ $full == 1 ]]; then
+    mkdir -m 700 "$work/portage"
+    mounts=(--bind "$work/portage" /var/tmp/portage)
+else
+    mounts=(--ro-bind "$work/pristine" /pristine
+        --overlay-src "$source" --tmp-overlay "$builddir/work/linux-7.3.8"
+        --tmpfs "$builddir/work/linux-7.3.8/.git")
 # Reuse the authenticated source checkout without extracting another full tree.
 # The two affected files are overlaid with their signed import versions.
+if [[ $retry == 1 ]]; then
+    saved="$work/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build"
+    test -s "$saved/arch/x86/boot/bzImage"
+    mounts+=(--overlay-src "$saved" --tmp-overlay /compiled)
+fi
 mkdir -p "$work/pristine/init"
 git -C "$source" diff --name-only HEAD^ HEAD > "$work/downstream-files"
 printf 'init/Kconfig\ninit/main.c\n' | cmp - "$work/downstream-files"
 while IFS= read -r path; do
     git -C "$source" show "HEAD^:$path" > "$work/pristine/$path"
 done < "$work/downstream-files"
-mkdir -m 700 "$work/key-export"
+fi
+mkdir -pm 700 "$work/key-export"
 gpg --no-options --batch --homedir "$work/key-export" --no-default-keyring \
     --keyring "$PWD/kernel/keys/gregkh.gpg" --armor --export > "$work/kernel.org.asc"
 
@@ -44,21 +73,23 @@ bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv 
     --ro-bind "$PWD/upstream/gentoo" /var/db/repos/gentoo \
     --ro-bind "$PWD/repositories/official" /var/db/repos/kitty \
     --ro-bind "$PWD/sources/kernel" /distfiles \
-    --ro-bind "$work/pristine" /pristine \
+    --setenv KITTY_RETRY_INSTALL "$retry" --setenv KITTY_FULL_KERNEL "$full" "${mounts[@]}" \
     --ro-bind "$work/kernel.org.asc" /usr/share/openpgp-keys/kernel.org.asc \
     --ro-bind /usr/bin/bc /usr/bin/bc \
     --ro-bind /usr/bin/pahole /usr/bin/pahole \
     --ro-bind /usr/lib64/libdwarves.so.1 /usr/lib64/libdwarves.so.1 \
     --ro-bind /usr/lib64/libdwarves_emit.so.1 /usr/lib64/libdwarves_emit.so.1 \
     --ro-bind /usr/lib64/libdwarves_reorganize.so.1 /usr/lib64/libdwarves_reorganize.so.1 \
-    --overlay-src "$source" --tmp-overlay "$builddir/work/linux-7.3.8" \
-    --tmpfs "$builddir/work/linux-7.3.8/.git" \
     -- /bin/bash -euxo pipefail -c '
     mkdir -p /etc/portage/repos.conf
     printf "[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n" > /etc/portage/repos.conf/kitty.conf
     export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news noauto"
     export DISTDIR=/distfiles MAKEOPTS=-j2 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
     ebuild "$KITTY_TEST_EBUILD" setup
+    if [[ $KITTY_FULL_KERNEL == 1 ]]; then
+        export MAKEOPTS=-j6
+        ebuild "$KITTY_TEST_EBUILD" unpack
+    else
     src="$KITTY_TEST_BUILD_DIR/work/linux-7.3.8"
     cp /pristine/init/{Kconfig,main.c} "$src/init/"
     cp "$KITTY_TEST_EBUILD" /tmp/kernel-unpack.ebuild
@@ -74,14 +105,16 @@ bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv 
     (source /tmp/kernel-unpack.ebuild; src_unpack)
     cp -r "${KITTY_TEST_EBUILD%/*}/files" "$KITTY_TEST_BUILD_DIR/"
     touch "$KITTY_TEST_BUILD_DIR/.unpacked"
+    fi
     mkdir -p /etc/kernel/config.d
-    printf "CONFIG_LOCALVERSION=\"-fixture\"\nCONFIG_LOCALVERSION_AUTO=y\n" > /etc/kernel/config.d/99-fixture.config
+    printf "CONFIG_LOCALVERSION=\"-fixture\"\nCONFIG_LOCALVERSION_AUTO=y\n# CONFIG_BINFMT_SCRIPT is not set\n" > /etc/kernel/config.d/99-fixture.config
     ebuild "$KITTY_TEST_EBUILD" prepare
     ebuild "$KITTY_TEST_EBUILD" configure
     prepared="$KITTY_TEST_BUILD_DIR/work/modprep"
     test "$(cat "$prepared/include/config/kernel.release")" = 7.3.8
     grep -Fx "CONFIG_LOCALVERSION=\"\"" "$prepared/.config"
     grep -Fx "# CONFIG_LOCALVERSION_AUTO is not set" "$prepared/.config"
+    grep -Fx CONFIG_BINFMT_SCRIPT=y "$prepared/.config"
     grep -Fx "CONFIG_DEFAULT_HOSTNAME=\"kitty\"" "$prepared/.config"
     grep -Fx -e CONFIG_KITTY_BRANDING=y -e CONFIG_KITTY_BOOT_DIAGNOSTICS=y \
         -e CONFIG_BT_HCIBTUSB=y -e CONFIG_MT7921E=y -e CONFIG_DRM_AMDGPU=m \
@@ -89,5 +122,28 @@ bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv 
         tee /tmp/asserted-config
     test "$(wc -l </tmp/asserted-config)" = 8
     printf "Kitty ebuild configured kernel %s\n" "$(cat "$prepared/include/config/kernel.release")"
+    if [[ $KITTY_FULL_KERNEL == 1 ]]; then
+        ebuild "$KITTY_TEST_EBUILD" compile
+    elif [[ $KITTY_RETRY_INSTALL == 1 ]]; then
+        cmp "$prepared/.config" /compiled/.config
+        mv "$KITTY_TEST_BUILD_DIR/files" "$KITTY_TEST_BUILD_DIR/fixture-files"
+        mv "$KITTY_TEST_BUILD_DIR/work/build" "$KITTY_TEST_BUILD_DIR/work/config-only"
+        ln -s /compiled "$KITTY_TEST_BUILD_DIR/work/build"
+        touch "$KITTY_TEST_BUILD_DIR/.compiled"
+    fi
+    if [[ $KITTY_FULL_KERNEL == 1 || $KITTY_RETRY_INSTALL == 1 ]]; then
+        ebuild "$KITTY_TEST_EBUILD" install
+        cd "$KITTY_TEST_BUILD_DIR/image"
+        test -s usr/src/linux-7.3.8/arch/x86/boot/bzImage
+        test "$(cat usr/src/linux-7.3.8/include/config/kernel.release)" = 7.3.8
+        test -d lib/modules/7.3.8 || test -d usr/lib/modules/7.3.8
+        sha256sum usr/src/linux-7.3.8/{.config,arch/x86/boot/bzImage,System.map}
+        cmp usr/src/linux-7.3.8/arch/x86/boot/bzImage "$KITTY_TEST_BUILD_DIR/work/build/arch/x86/boot/bzImage"
+        test ! -e usr/src/linux-7.3.8/certs/signing_key.pem
+        count=$(find . -type f -name "*.ko*" | wc -l)
+        test "$count" -gt 0
+        test "$count" = "$(wc -l < "$KITTY_TEST_BUILD_DIR/work/build/modules.order")"
+        echo "KITTY_SOURCE_INSTALL_OK modules=$count"
+    fi
 '
 df -B1 --output=avail .

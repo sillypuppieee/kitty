@@ -1,0 +1,34 @@
+{
+  "id": "KERNEL-PKG-003",
+  "recorded_at": "2026-12-19",
+  "files": [
+    "kernel/scripts/kitty-kernel",
+    "kernel/tests/check-script-init.py",
+    "kernel/tests/check-script-init.conf",
+    "repositories/official/sys-kernel/kitty-kernel/kitty-kernel-7.3.8-r2.ebuild",
+    "scripts/testing/kitty-kernel-ebuild",
+    "scripts/testing/kitty-script-init"
+  ],
+  "validation": {
+    "commands": [
+      "KITTY_FULL_KERNEL=1 scripts/testing/kitty-kernel-ebuild ebuild-005",
+      "KITTY_RETRY_INSTALL=1 scripts/testing/kitty-kernel-ebuild ebuild-005",
+      "python3 -B kernel/tests/check-script-init.py repositories/official/sys-kernel/kitty-kernel/files/thinkpad-7.3.8.config build/kernel/variants/574*/.config build/kernel/ebuild-005/portage/sys-kernel/*/work/build/.config",
+      "scripts/testing/kitty-script-init build/kernel/variants/574*/arch/x86/boot/bzImage",
+      "scripts/testing/kitty-script-init build/kernel/ebuild-005/portage/sys-kernel/*/work/build/arch/x86/boot/bzImage"
+    ],
+    "result": "Initial install failed on debug IUSE. Retry resolved the fixture conflict and installed 164 modules. Both images ran Bash as PID 1.",
+    "logs": [
+      "evidence/kitty-source-kernel/full.log.gz",
+      "evidence/kitty-source-kernel/kconfig.log",
+      "evidence/kitty-source-kernel/legacy-config.log",
+      "evidence/kitty-source-kernel/native-script.log",
+      "evidence/kitty-source-kernel/profiles.log",
+      "evidence/kitty-source-kernel/resolved.config",
+      "evidence/kitty-source-kernel/retry1.log.gz",
+      "evidence/kitty-source-kernel/retry2.log.gz",
+      "evidence/kitty-source-kernel/source-script.log"
+    ]
+  },
+  "rollback": "Discard the ephemeral install overlay. The previous rescue image remains unchanged."
+}

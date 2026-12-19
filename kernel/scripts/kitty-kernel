@@ -456,6 +456,18 @@ def check_toolchain(source, compiler):
                 run([scripts / "as-version.sh", cc], env=env)}
 
 
+def profile_settings(profile, fragments):
+    # The kernel must execute the initramfs shebang before modules are available.
+    requested = {"CONFIG_BINFMT_SCRIPT": "y"}
+    for fragment in [*(KERNEL / f"configs/{name}.conf" for name in PROFILES[profile]),
+                     *fragments]:
+        for key, value in settings(fragment, strict=True).items():
+            if key in requested and requested[key] != value:
+                raise ValueError(f"Fragment conflict: {key} requested as {requested[key]} and {value}")
+            requested[key] = value
+    return requested
+
+
 def configure(args, release, source, log):
     compiler = args.compiler
     maker = ["make", "-C", source, "ARCH=x86_64"]
@@ -478,13 +490,7 @@ def configure(args, release, source, log):
     check_toolchain(source, compiler)
     identity = {name: [shutil.which(name), run([name, "--version"]).splitlines()[0]]
                 for name in needed}
-    requested = {}
-    for fragment in [*(KERNEL / f"configs/{name}.conf" for name in PROFILES[args.profile]),
-                     *args.fragment]:
-        for key, value in settings(fragment, strict=True).items():
-            if key in requested and requested[key] != value:
-                raise ValueError(f"Fragment conflict: {key} requested as {requested[key]} and {value}")
-            requested[key] = value
+    requested = profile_settings(args.profile, args.fragment)
     baseline = getattr(args, "upstream_baseline", False)
     branded = getattr(args, "kitty_identity", False)
     if baseline and branded:
