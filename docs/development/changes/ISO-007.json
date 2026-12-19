@@ -1,0 +1,18 @@
+{
+  "id": "ISO-007",
+  "recorded_at": "2026-12-19",
+  "files": [
+    "scripts/testing/kitty-iso"
+  ],
+  "validation": {
+    "commands": [
+      "cd releases/iso && sha256sum --check --strict *stage-005.iso.sha256 *ext4.sha256",
+      "KITTY_VM_REPOSITORY_DISK=$(realpath releases/iso/*ext4) scripts/testing/kitty-iso releases/iso/*stage-005.iso"
+    ],
+    "result": "UEFI stage 005 verified, read-only repository mounted, KAT built and installed kitty-live-zlib, ownership passed, zlib 1.4 ran and removal passed.",
+    "logs": [
+      "evidence/kitty-stage005-repository/uefi.log"
+    ]
+  },
+  "rollback": "Guest writes lived in RAM. The ISO and repository were read-only."
+}

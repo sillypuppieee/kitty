@@ -24,7 +24,9 @@ The QEMU harness accepts the companion as a read-only virtio disk and runs an in
 
 ```bash
 KITTY_VM_REPOSITORY_DISK="$PWD/releases/iso/kitty-gentoo-repository-ed2bff5fa42317729f08c98b8b4925611f09e16c.ext4" \
-  scripts/testing/kitty-iso releases/iso/kitty-development-amd64-v1-stage-004.iso
+  scripts/testing/kitty-iso releases/iso/kitty-development-amd64-v1-stage-005.iso
 ```
 
-The complete harness passed under UEFI. It mounted the pinned repository read-only, built and installed a package linked against the installed zlib, confirmed native ownership, ran the executable, and removed the package. [Complete VM transcript](changes/evidence/kitty-live-repository/serial.log)
+The complete harness passed under UEFI. It mounted the pinned repository read-only, built and installed a package linked against the installed zlib, confirmed native ownership, ran the executable, and removed the package. [Stage 004 transcript](changes/evidence/kitty-live-repository/serial.log)
+
+On 19 December 2026, [stage 005](changes/evidence/kitty-stage005-repository/uefi.log) passed the same transaction with networking disabled. Both input checksums passed. The installed-system checks emitted missing Gentoo repository warnings before the companion was mounted. After the read-only mount, the guest checked the pinned revision, installed the test package through KAT, verified ownership, printed zlib 1.4 and confirmed the executable disappeared after removal. The companion remains separate from the ISO.
