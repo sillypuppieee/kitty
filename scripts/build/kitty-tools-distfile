@@ -15,6 +15,8 @@ case "$version" in
 esac
 tmp=$(mktemp "$destination/.kitty-tools.XXXXXX")
 trap 'rm -f -- "$tmp"' EXIT
+# These pinned trees predate the branding move. Keep their historical archive
+# paths so the published manifests and matching ebuilds remain reproducible.
 git archive --format=tar --mtime=2026-12-16T00:00:00Z --prefix="$name/" "$tree" \
     kitty/config/kitty-config kitty/diff/kitty-diff kitty/recovery/kitty-recover \
     kitty/source/kitty-ebuild kitty/source/kitty-source kitty/package-manager/kitty-benchmarks \

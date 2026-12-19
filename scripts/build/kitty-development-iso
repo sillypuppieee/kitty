@@ -75,7 +75,8 @@ if [[ "${1:-}" != --boot-only ]]; then
             test ! -e "$overlay/var/lib/kitty/migration"
             printf 'sys-apps/%s::kitty\n' baselayout kitty-tools openrc portage |
                 cmp - "$overlay/var/lib/portage/world"
-            cmp branding/fastfetch.jsonc "$overlay/etc/fastfetch/config.jsonc"
+            cmp kitty/branding/etc/fastfetch/config.jsonc "$overlay/etc/fastfetch/config.jsonc"
+            cmp kitty/branding/usr/share/kitty/kitty-mascot.txt "$overlay/usr/share/kitty/kitty-mascot.txt"
             scripts/testing/kitty-media-ownership "$overlay" "$installed_payload/packages"
         else
             tar -xzf "$installed_payload/kat-installed.tar.gz" --no-same-owner -C "$overlay"
@@ -119,8 +120,8 @@ RELEASE
         cp "$overlay/usr/lib/os-release" "$overlay/etc/os-release"
         printf 'Kitty\n' > "$overlay/etc/issue"
         mkdir -p "$overlay/etc/fastfetch" "$overlay/usr/share/kitty"
-        install -m 0644 branding/kitty-mascot.txt "$overlay/usr/share/kitty/"
-        install -m 0644 branding/fastfetch.jsonc "$overlay/etc/fastfetch/config.jsonc"
+        install -m 0644 kitty/branding/usr/share/kitty/kitty-mascot.txt "$overlay/usr/share/kitty/"
+        install -m 0644 kitty/branding/etc/fastfetch/config.jsonc "$overlay/etc/fastfetch/config.jsonc"
     fi
     cat > "$overlay/init" <<'INIT'
 #!/bin/bash

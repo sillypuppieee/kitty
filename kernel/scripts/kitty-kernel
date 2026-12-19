@@ -772,6 +772,15 @@ def manifest_files(directory):
             for entry in sorted(directory.glob("*.tar.gz"))}
 
 
+def copy_identity(destination):
+    # Fastfetch files belong to kitty-tools. Keep the kernel identity payload
+    # limited to the OS identity, excluding artwork, local backups and notes.
+    for relative in ("etc/issue", "etc/os-release", "usr/lib/os-release"):
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / "kitty/branding" / relative, target, follow_symlinks=False)
+
+
 def package(out, maker, env, metadata, logs):
     require_build(out, metadata)
     if settings(out / ".config").get("CONFIG_X86_NATIVE_CPU") == "y":
@@ -812,7 +821,7 @@ def package(out, maker, env, metadata, logs):
             shutil.copy2(KERNEL / "configs/thinkpad-e14-gen3-dracut.conf", items["image"])
         if metadata["requested"].get("CONFIG_KITTY_BRANDING") == "y":
             items["identity"] = stage / "identity"
-            shutil.copytree(ROOT / "kitty/branding", items["identity"], symlinks=True)
+            copy_identity(items["identity"])
         shutil.copy2(out / "vmlinux", items["debug"] / f"vmlinux-{metadata['kernelrelease']}")
         run([*maker, f"INSTALL_HDR_PATH={items['headers']}", "headers_install"],
             logs / "headers.log", env=env)
@@ -898,8 +907,7 @@ def guest_archive(out, metadata, logs, screenshot=False):
     entries = sorted(str(path.relative_to(root)) for path in root.rglob("*"))
     manifest = ["dir / 0755 0 0", "nod /dev/console 0600 0 0 c 5 1"]
     if metadata["requested"].get("CONFIG_KITTY_BRANDING") == "y":
-        shutil.copytree(ROOT / "kitty/branding/etc", root / "etc", symlinks=True)
-        shutil.copytree(ROOT / "kitty/branding/usr", root / "usr", symlinks=True)
+        copy_identity(root)
         (root / "identity-test").touch()
         hostname = settings(out / ".config").get("CONFIG_DEFAULT_HOSTNAME", '"(none)"')
         (root / "expected-hostname").write_text(json.loads(hostname) + "\n")

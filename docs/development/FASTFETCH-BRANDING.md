@@ -1,5 +1,9 @@
 # Fastfetch branding in Kitty
 
+Edit the [configuration](../../kitty/branding/etc/fastfetch/config.jsonc) and [mascot](../../kitty/branding/usr/share/kitty/kitty-mascot.txt) in `kitty/branding/`. Only the `etc/` and `usr/` subdirectories belong in the system image. The [artwork](../../kitty/branding/assets/ascii-cat-logo.jpg) and local backups stay outside the installed tree.
+
+Kitty tools releases 1.0_pre2 through 1.0_pre5 use pinned source trees with their original archive paths. Keep those paths for checksum verification. Use the new paths for the next source release.
+
 The development ISO places the mascot and pink Fastfetch configuration at the system level. The config points to `/usr/share/kitty/kitty-mascot.txt` and installs at `/etc/fastfetch/config.jsonc`. Fastfetch searches that directory when it is installed. A personal Fastfetch config can take precedence.
 
 The render smoke test used the exact packaged config and mascot. It checked the system-config search path and displayed the mascot with the configured colour. [Raw output](changes/evidence/kitty-fastfetch-branding/render.log)

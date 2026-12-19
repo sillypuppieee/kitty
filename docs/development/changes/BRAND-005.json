@@ -1,0 +1,25 @@
+{
+  "id": "BRAND-005",
+  "recorded_at": "2026-12-19",
+  "files": [
+    "kitty/branding/etc/fastfetch/config.jsonc",
+    "kitty/branding/usr/share/kitty/kitty-mascot.txt",
+    "kitty/branding/assets/ascii-cat-logo.jpg",
+    "scripts/build/kitty-development-iso",
+    "kernel/scripts/kitty-kernel",
+    "scripts/build/kitty-tools-distfile"
+  ],
+  "validation": {
+    "commands": [
+      "bash -n scripts/build/kitty-development-iso",
+      "bash -n scripts/build/kitty-tools-distfile",
+      "fastfetch --config \"$PWD/kitty/branding/etc/fastfetch/config.jsonc\" --logo \"$PWD/kitty/branding/usr/share/kitty/kitty-mascot.txt\" --structure break --pipe false"
+    ],
+    "result": "Original branding bytes matched. The stage 005 overlay and four pinned tools archives matched. Kernel identity contained only the three expected files. Mascot rendered. No ISO rebuild.",
+    "logs": [
+      "evidence/branding-layout/checks.log",
+      "evidence/branding-layout/mascot.log"
+    ]
+  },
+  "rollback": "Revert the branding move and its consumers together. Keep the local backup and notes."
+}

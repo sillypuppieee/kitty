@@ -1,0 +1,11 @@
+PASS original bytes, backup, notes and stage 005 overlay
+PASS kernel identity contains exactly three paths and a working os-release symlink
+c6a7c75d9f549349f1c048a39c5be699b1433f5284df983dcd8a6c7bf7dbaf1c  releases/portage/kitty-tools-1.0_pre2/kitty-tools-1.0_pre2.tar.gz
+PASS 1.0_pre2 archive and branding
+384372eeb8e6a75920d8beb3ec649d594f19a5ecef100d9a270e0c50a34426dc  releases/portage/kitty-tools-1.0_pre3/kitty-tools-1.0_pre3.tar.gz
+PASS 1.0_pre3 archive and branding
+225c379a5c2a077aa8bde7e411e1d9da1b8f658e21992a05ad47ca37b8d90a24  releases/portage/kitty-tools-1.0_pre4/kitty-tools-1.0_pre4.tar.gz
+PASS 1.0_pre4 archive and branding
+7d4e1c9ba0c8e2cad87fe1e6c29dc0f478727cd40bb6581c2266dbc111558414  releases/portage/kitty-tools-1.0_pre5/kitty-tools-1.0_pre5.tar.gz
+PASS 1.0_pre5 archive and branding
+PASS Fastfetch mascot render

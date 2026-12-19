@@ -339,11 +339,11 @@ The existing straightforward configuration philosophy will be retained.
 
 ---
 
-`kitty:# cat ./branding/README.md`
+`kitty:# cat ./docs/development/FASTFETCH-BRANDING.md`
 
 Kitty maintains its own distribution identity and mascot.
 
-Fastfetch branding is planned through package-managed configuration and system-wide assets. Installed-system identity and Fastfetch output still need validation. A separate Kitty-native system information application is also planned.
+Kitty packages the [Fastfetch configuration](kitty/branding/etc/fastfetch/config.jsonc) and [mascot](kitty/branding/usr/share/kitty/kitty-mascot.txt) from the system branding tree. A separate Kitty-native system information application is also planned.
 
 The creator's personal visual configuration will be maintained separately through dotfiles.
 
