@@ -1,0 +1,108 @@
+Estimated peak 128 MiB on disk and 512 MiB in the disposable stage.
+./dev-vcs/git/git-2.52.0-1.gpkg.tar: OK
+-----
+127.0.0.1 - - [19/Dec/2026 21:49:17] "GET /kitty-source-bundle.json HTTP/1.1" 200 -
+wrong-pin 1  kitty-recover: SHA-256 mismatch for kitty-source-bundle.json
+
+127.0.0.1 - - [19/Dec/2026 21:49:18] "GET /kitty-source-bundle.json HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 21:49:18] "GET /dev-vcs/git/git-2.52.0-1.gpkg.tar HTTP/1.1" 200 -
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 56536)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 318, in _handle_request_noblock
+    self.process_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 349, in process_request
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/http/server.py", line 736, in __init__
+    super().__init__(*args, **kwargs)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 500, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 488, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 743, in do_GET
+    self.copyfile(f, self.wfile)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/http/server.py", line 946, in copyfile
+    shutil.copyfileobj(source, outputfile)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/shutil.py", line 257, in copyfileobj
+    fdst_write(buf)
+    ~~~~~~~~~~^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib/python3.14/ssl.py", line 1274, in sendall
+    v = self.send(byte_view[count:])
+  File "/usr/lib/python3.14/ssl.py", line 1243, in send
+    return self._sslobj.write(data)
+           ~~~~~~~~~~~~~~~~~~^^^^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+oversize 1  kitty-recover: Download exceeds size limit or available space
+
+127.0.0.1 - - [19/Dec/2026 21:49:18] "GET /kitty-source-bundle.json HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 21:49:18] "GET /dev-vcs/git/git-2.52.0-1.gpkg.tar HTTP/1.1" 200 -
+verified 0 Verified =dev-vcs/git-2.52.0::gentoo in /home/lillie/Projects/kitty/tmpwerhrwur/verified
+ 
+127.0.0.1 - - [19/Dec/2026 21:49:19] "GET /kitty-source-bundle.json HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 21:49:19] "GET /dev-vcs/git/git-2.52.0-1.gpkg.tar HTTP/1.1" 200 -
+corrupt 1  kitty-recover: SHA-256 mismatch for git-2.52.0-1.gpkg.tar
+
+offline 1  kitty-recover: [Errno 111] Connection refused
+
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -preserve-libs'
++ export CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ CLEAN_DELAY=0
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ export 'USE=-perl -nls -tk -doc -keyring -rust -cgi -cvs -subversion -perforce -webdav -test'
++ USE='-perl -nls -tk -doc -keyring -rust -cgi -cvs -subversion -perforce -webdav -test'
++ git --version
+git version 2.52.0
++ printf '#!/bin/sh\nexit 91\n'
++ git --version
++ test 91 = 91
++ kitty-recover restore /verified --archive-dir /tmp/archive --yes
+Recovery archive: /tmp/archive/20261219T214920Z-a1e67c4f
+[32m * [39;49;00mBuilding package for dev-vcs/git-2.52.0 ...                           [34;01m[ [39;49;00m[32;01mok[39;49;00m[34;01m ][39;49;00m
+[33;01m * [39;49;00mExcluded config: '/etc/conf.d/git-daemon'
+[33;01m * [39;49;00mExcluded config: '/etc/init.d/git-daemon'
+
+[32m * [39;49;00mPackages now in '/tmp/archive/20261219T214920Z-a1e67c4f/binaries':
+[32m * [39;49;00mdev-vcs/git-2.52.0: 11.4M
+[33;01m * [39;49;00mExcluded config files: 2
+[33;01m * [39;49;00mSee --help if you would like to include config files.
+
+Calculating dependencies ... done!
+Dependency resolution took 1.12 s (backtrack: 0/20).
+
+
+emerge: there are no binary packages to satisfy "=dev-vcs/git-2.52.0::gentoo".
+kitty-recover: Command '['/usr/bin/emerge', '--ignore-default-opts', '--getbinpkg=n', '--package-moves=n', '--usepkgonly', '--oneshot', '=dev-vcs/git-2.52.0::gentoo']' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/home/lillie/Projects/kitty/scripts/testing/kitty-remote-recovery", line 67, in <module>
+    subprocess.run(["bwrap", "--die-with-parent", "--unshare-user", "--unshare-pid", "--uid", "0",
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    "--gid", "0", "--clearenv", "--setenv", "PATH", "/usr/bin:/bin", "--setenv", "HOME", "/tmp",
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<17 lines>...
+    echo KITTY_REMOTE_RESTORED
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    """], check=True)
+    ^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['bwrap', '--die-with-parent', '--unshare-user', '--unshare-pid', '--uid', '0', '--gid', '0', '--clearenv', '--setenv', 'PATH', '/usr/bin:/bin', '--setenv', 'HOME', '/tmp', '--setenv', 'PORTAGE_USERNAME', 'root', '--setenv', 'PORTAGE_GRPNAME', 'root', '--overlay-src', PosixPath('/home/lillie/Projects/kitty/build/portage/migration-001/root'), '--overlay-src', PosixPath('/home/lillie/Projects/kitty/build/iso/v1-stage-005/overlay'), '--tmp-overlay', '/', '--proc', '/proc', '--dev', '/dev', '--tmpfs', '/tmp', '--ro-bind', PosixPath('/home/lillie/Projects/kitty/upstream/gentoo'), '/var/db/repos/gentoo', '--ro-bind', PosixPath('/home/lillie/Projects/kitty/kitty/recovery/kitty-recover'), '/usr/bin/kitty-recover', '--bind', PosixPath('/home/lillie/Projects/kitty/tmpwerhrwur/verified'), '/verified', '--', '/bin/bash', '-euxo', 'pipefail', '-c', '\n    export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -preserve-libs"\n    export CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false\n    export USE="-perl -nls -tk -doc -keyring -rust -cgi -cvs -subversion -perforce -webdav -test"\n    git --version\n    printf \'#!/bin/sh\\nexit 91\\n\' > /usr/libexec/git-core/git\n    if git --version; then exit 1; else test $? = 91; fi\n    kitty-recover restore /verified --archive-dir /tmp/archive --yes\n    git --version | grep -Fx "git version 2.52.0"\n    portageq has_version / =dev-vcs/git-2.52.0::gentoo\n    cat /tmp/archive/*/metadata.json\n    echo KITTY_REMOTE_RESTORED\n    ']' returned non-zero exit status 1.

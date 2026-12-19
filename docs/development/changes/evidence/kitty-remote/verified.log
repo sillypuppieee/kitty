@@ -1,0 +1,134 @@
+Estimated peak 128 MiB on disk and 512 MiB in the disposable stage.
+./dev-vcs/git/git-2.52.0-1.gpkg.tar: OK
+-----
+127.0.0.1 - - [19/Dec/2026 21:50:11] "GET /kitty-source-bundle.json HTTP/1.1" 200 -
+wrong-pin 1  kitty-recover: SHA-256 mismatch for kitty-source-bundle.json
+
+127.0.0.1 - - [19/Dec/2026 21:50:11] "GET /kitty-source-bundle.json HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 21:50:11] "GET /dev-vcs/git/git-2.52.0-1.gpkg.tar HTTP/1.1" 200 -
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 54092)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 318, in _handle_request_noblock
+    self.process_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 349, in process_request
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/http/server.py", line 736, in __init__
+    super().__init__(*args, **kwargs)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 500, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 488, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 743, in do_GET
+    self.copyfile(f, self.wfile)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/http/server.py", line 946, in copyfile
+    shutil.copyfileobj(source, outputfile)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/shutil.py", line 257, in copyfileobj
+    fdst_write(buf)
+    ~~~~~~~~~~^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib/python3.14/ssl.py", line 1274, in sendall
+    v = self.send(byte_view[count:])
+  File "/usr/lib/python3.14/ssl.py", line 1243, in send
+    return self._sslobj.write(data)
+           ~~~~~~~~~~~~~~~~~~^^^^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+oversize 1  kitty-recover: Download exceeds size limit or available space
+
+127.0.0.1 - - [19/Dec/2026 21:50:12] "GET /kitty-source-bundle.json HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 21:50:12] "GET /dev-vcs/git/git-2.52.0-1.gpkg.tar HTTP/1.1" 200 -
+verified 0 Verified =dev-vcs/git-2.52.0::gentoo in /home/lillie/Projects/kitty/tmpaugsrv8o/verified
+ 
+127.0.0.1 - - [19/Dec/2026 21:50:12] "GET /kitty-source-bundle.json HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 21:50:12] "GET /dev-vcs/git/git-2.52.0-1.gpkg.tar HTTP/1.1" 200 -
+corrupt 1  kitty-recover: SHA-256 mismatch for git-2.52.0-1.gpkg.tar
+
+offline 1  kitty-recover: [Errno 111] Connection refused
+
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -preserve-libs'
++ export CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ CLEAN_DELAY=0
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ export 'USE=-perl -nls -tk -doc -keyring -rust -cgi -cvs -subversion -perforce -webdav -test'
++ USE='-perl -nls -tk -doc -keyring -rust -cgi -cvs -subversion -perforce -webdav -test'
++ git --version
+git version 2.52.0
++ printf '#!/bin/sh\nexit 91\n'
++ git --version
++ test 91 = 91
++ kitty-recover restore /verified --archive-dir /tmp/archive --yes
+Recovery archive: /tmp/archive/20261219T215013Z-1d9befc2
+[32m * [39;49;00mBuilding package for dev-vcs/git-2.52.0 ...                           [34;01m[ [39;49;00m[32;01mok[39;49;00m[34;01m ][39;49;00m
+[33;01m * [39;49;00mExcluded config: '/etc/conf.d/git-daemon'
+[33;01m * [39;49;00mExcluded config: '/etc/init.d/git-daemon'
+
+[32m * [39;49;00mPackages now in '/tmp/archive/20261219T215013Z-1d9befc2/binaries':
+[32m * [39;49;00mdev-vcs/git-2.52.0: 11.4M
+[33;01m * [39;49;00mExcluded config files: 2
+[33;01m * [39;49;00mSee --help if you would like to include config files.
+
+Calculating dependencies ... done!
+Dependency resolution took 1.68 s (backtrack: 0/20).
+
+
+>>> Emerging binary (1 of 1) dev-vcs/git-2.52.0::gentoo
+ * git-2.52.0-1.gpkg.tar size ;-) ...                                    [ ok ]
+>>> Extracting info
+>>> Extracting dev-vcs/git-2.52.0
+
+>>> Installing (1 of 1) dev-vcs/git-2.52.0::gentoo
+ [32;01m*[0m Some scripts require additional dependencies:
+ [32;01m*[0m   dev-util/quilt for git-quiltimport
+ [32;01m*[0m   www-servers/lighttpd for git-instaweb
+ [32;01m*[0m   www-servers/apache for git-instaweb
+ [32;01m*[0m   www-servers/nginx for git-instaweb
+
+>>> Completed (1 of 1) dev-vcs/git-2.52.0::gentoo
+
+ * Messages for package dev-vcs/git-2.52.0:
+
+ * Some scripts require additional dependencies:
+ *   dev-util/quilt for git-quiltimport
+ *   www-servers/lighttpd for git-instaweb
+ *   www-servers/apache for git-instaweb
+ *   www-servers/nginx for git-instaweb
+
+ * GNU info directory index is up-to-date.
++ git --version
++ grep -Fx 'git version 2.52.0'
+git version 2.52.0
++ portageq has_version / =dev-vcs/git-2.52.0::gentoo
++ cat /tmp/archive/20261219T215013Z-1d9befc2/metadata.json
+{
+  "timestamp": "2026-12-19T21:50:13.997970+00:00",
+  "replacement": {
+    "selector": "=dev-vcs/git-2.52.0::gentoo",
+    "file": "dev-vcs/git/git-2.52.0-1.gpkg.tar",
+    "sha256": "73f5bc606cc5e8ef30f084d1e8ec9692411e44d5aba70a19c34aa10f7ff26fd6"
+  },
+  "engine": "/usr/bin/emerge",
+  "status": "restored",
+  "preserved": [
+    "package payload"
+  ]
+}
++ echo KITTY_REMOTE_RESTORED
+KITTY_REMOTE_RESTORED

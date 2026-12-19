@@ -1,0 +1,61 @@
+Estimated peak 128 MiB in a transient overlay, 8 MiB retained evidence.
+sources/base/which-2.23.tar.gz: OK
+sources/base/which-2.26.tar.gz: OK
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export MAKEOPTS=-j2 CLEAN_DELAY=0 DISTDIR=/distfiles FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ MAKEOPTS=-j2
++ CLEAN_DELAY=0
++ DISTDIR=/distfiles
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ repo=/var/db/repos/which-test
++ mkdir -p /var/db/repos/which-test/profiles /var/db/repos/which-test/metadata /var/db/repos/which-test/sys-apps/which
++ echo which-test
++ printf 'masters = gentoo\nthin-manifests = true\n'
++ printf '[which-test]\nlocation = %s\nauto-sync = no\n' /var/db/repos/which-test
++ cp /var/db/repos/gentoo/sys-apps/which/which-2.23.ebuild /var/db/repos/which-test/sys-apps/which/which-2.26.ebuild
++ f=/distfiles/which-2.26.tar.gz
+++ stat -c %s /distfiles/which-2.26.tar.gz
+++ b2sum /distfiles/which-2.26.tar.gz
+++ cut '-d ' -f1
+++ sha512sum /distfiles/which-2.26.tar.gz
+++ cut '-d ' -f1
++ echo 'DIST which-2.26.tar.gz 205751 BLAKE2B 278a15215064d63b5363001090cf1145369c8cecd436e7253c492924ea23f5b053222c9647b096d5ed62cd7437497c9d5440d1dc95315039fb2613e1a595af15 SHA512 067dfea41a327cacd376771168bedc3c3db6dd2f72cc7875119a2941567464f21c7f1725d15c4d734118770e3e664c3da029f71782e2d243504ec17e3fa0c144'
++ old==sys-apps/which-2.23::gentoo
++ new==sys-apps/which-2.26::which-test
++ which --version
+GNU which v2.23, Copyright (C) 1999 - 2025 Carlo Wood.
+GNU which comes with ABSOLUTELY NO WARRANTY;
+This program is free software; your freedom to use, change
+and distribute this program is protected by the GPL.
++ mkdir /tmp/stock
++ PKGDIR=/tmp/stock
++ BINPKG_FORMAT=gpkg
++ quickpkg =sys-apps/which-2.23::gentoo
+[32m * [39;49;00mBuilding package for sys-apps/which-2.23 ...                          [34;01m[ [39;49;00m[32;01mok[39;49;00m[34;01m ][39;49;00m
+
+[32m * [39;49;00mPackages now in '/tmp/stock':
+[32m * [39;49;00msys-apps/which-2.23: 50.0K
++ cd /tmp/stock
++ python3 -
++ cd /tmp
++ kitty-source prepare sys-apps/which --workspace /tmp/old
+!!! No write access to '/distfiles'
+ * which-2.23.tar.gz BLAKE2B SHA512 size ;-) ...                         [ ok ]
+>>> Unpacking source...
+>>> Unpacking 'which-2.23.tar.gz' to /tmp/.kitty-prepare-k5r9okda/portage/sys-apps/which-2.23/work
+>>> Source unpacked in /tmp/.kitty-prepare-k5r9okda/portage/sys-apps/which-2.23/work
+>>> Checking which-2.23.tar.gz's mtime...
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'which-2.23'; skipping.
+>>> Remove '/tmp/.kitty-prepare-k5r9okda/portage/sys-apps/which-2.23/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'which-2.23'; skipping.
+>>> Remove '/tmp/.kitty-prepare-k5r9okda/portage/sys-apps/which-2.23/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'which-2.23'; skipping.
+>>> Remove '/tmp/.kitty-prepare-k5r9okda/portage/sys-apps/which-2.23/.unpacked' to force unpack.
+>>> Preparing source in /tmp/.kitty-prepare-k5r9okda/portage/sys-apps/which-2.23/work/which-2.23 ...
+>>> Source prepared.
+/tmp/old
++ sed -i 's/Print version and exit successfully/Print version and exit successfully (Kitty)/' old/which.c
+sed: can't read old/which.c: No such file or directory

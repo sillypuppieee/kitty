@@ -28,6 +28,27 @@ def git(workspace, *args, patch=None, env=None):
     ).stdout
 
 
+def rebase_patch(workspace, package, version, patch):
+    """Retarget a single versioned distfile directory, never the hunk text."""
+    name = package["atom"].split("/")[1]
+    old = name + "-" + re.sub(r"-r[0-9]+$", "", package["version"])
+    new = name + "-" + re.sub(r"-r[0-9]+$", "", version)
+    if (old != new and not (workspace / old).exists() and (workspace / new).is_dir()
+            and not (workspace / new).is_symlink()):
+        stats = git(workspace, "apply", "--numstat", "-z", "-", patch=patch)
+        paths = [row.split("\t", 2)[2] for row in stats.split("\0") if row]
+        if paths and all(path.startswith(old + "/") for path in paths):
+            with tempfile.TemporaryDirectory() as directory:
+                env = dict(os.environ, GIT_INDEX_FILE=str(Path(directory) / "index"))
+                git(workspace, "read-tree", "HEAD", env=env)
+                git(workspace, "apply", "--cached", "-p2", "--directory=" + new,
+                    "-", patch=patch, env=env)
+                patch = git(workspace, "diff", "--cached", "--no-renames", "--no-ext-diff",
+                            "--no-textconv", env=env)
+    git(workspace, "apply", "--index", "--check", "-", patch=patch)
+    return patch
+
+
 def valid_build(build):
     if not isinstance(build, dict) or build.keys() - {"make_jobs", "compiler", "optimization", "linker", "use"}:
         return False
@@ -610,9 +631,10 @@ def main():
             if portage.versions.cpv_getkey(cpv) != package["atom"] or provenance["baseline"] != baseline:
                 raise ValueError("Prepared workspace has unrelated or inconsistent provenance")
             patch = document.get("patch", {}).get("unified")
+            version = portage.versions.cpv_getversion(cpv)
             if patch:
-                git(args.workspace, "apply", "--index", "--check", "-", patch=patch)
-            package.update(version=portage.versions.cpv_getversion(cpv),
+                document["patch"]["unified"] = rebase_patch(args.workspace, package, version, patch)
+            package.update(version=version,
                            repository=provenance["repository"], baseline=baseline)
             # The fresh preparation used the new ebuild's manifest. A previous
             # version's optional pins cannot describe its new distfiles.

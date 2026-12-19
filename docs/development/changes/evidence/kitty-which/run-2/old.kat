@@ -1,0 +1,12 @@
+[kat]
+format = 1
+name = "sys-apps/which"
+
+[package]
+atom = "sys-apps/which"
+version = "2.23"
+repository = "gentoo"
+baseline = "43c7e4a0c639c330512944c7aa5376a45ff32dd6"
+
+[patch]
+unified = "diff --git a/which-2.23/which.c b/which-2.23/which.c\nindex 496db08..4036c52 100644\n--- a/which-2.23/which.c\n+++ b/which-2.23/which.c\n@@ -42,7 +42,7 @@ static void print_usage(FILE *out)\n {\n   fprintf(out, \"Usage: %s [options] [--] COMMAND [...]\\n\", progname);\n   fprintf(out, \"Write the full path of COMMAND(s) to standard output.\\n\\n\");\n-  fprintf(out, \"  --version, -[vV] Print version and exit successfully.\\n\");\n+  fprintf(out, \"  --version, -[vV] Print version and exit successfully (Kitty).\\n\");\n   fprintf(out, \"  --help,          Print this help and exit successfully.\\n\");\n   fprintf(out, \"  --skip-dot       Skip directories in PATH that start with a dot.\\n\");\n   fprintf(out, \"  --skip-tilde     Skip directories in PATH that start with a tilde.\\n\");\n"

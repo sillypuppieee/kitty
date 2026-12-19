@@ -13,6 +13,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 
 # Keep recovery independent of imports from the package manager being repaired.
 SELECTOR = re.compile(
@@ -48,6 +49,60 @@ def bundle(directory):
     ):
         raise ValueError("Replacement does not match its native package manifest")
     return directory, data, package
+
+
+def fetch(url, pin, output, max_bytes):
+    """Stage an HTTPS bundle authenticated by a separately supplied manifest hash."""
+    import http.client
+    from urllib.parse import quote, urlsplit
+
+    parsed = urlsplit(url)
+    if (parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
+            or parsed.query or parsed.fragment or not parsed.path.endswith("/kitty-source-bundle.json")
+            or not re.fullmatch("[a-f0-9]{64}", pin) or max_bytes <= 0):
+        raise ValueError("Expected an HTTPS bundle manifest, SHA-256 pin and positive size limit")
+    if output.exists() or output.is_symlink():
+        raise ValueError("Choose a new destination")
+
+    def download(path, target, limit, expected):
+        conn = http.client.HTTPSConnection(parsed.hostname, parsed.port, timeout=30)
+        try:
+            conn.request("GET", path, headers={"Accept-Encoding": "identity"})
+            response = conn.getresponse()
+            if response.status != 200:
+                raise ValueError(f"Replacement server returned HTTP {response.status}")
+            if response.length is not None and response.length > limit:
+                raise ValueError("Download exceeds size limit or available space")
+            with target.open("xb") as stream:
+                while chunk := response.read(65536):
+                    limit -= len(chunk)
+                    if limit < 0:
+                        raise ValueError("Download exceeds size limit or available space")
+                    stream.write(chunk)
+        except http.client.HTTPException as error:
+            raise ValueError(f"Replacement download failed: {error}") from error
+        finally:
+            conn.close()
+        if sha(target) != expected:
+            raise ValueError(f"SHA-256 mismatch for {target.name}")
+
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        directory = Path(tmp) / "bundle"
+        directory.mkdir(mode=0o700)
+        manifest = directory / "kitty-source-bundle.json"
+        download(parsed.path, manifest, LIMIT, pin)
+        data = json.loads(manifest.read_bytes())
+        relative = Path(data["file"])
+        if (relative.is_absolute() or ".." in relative.parts or not relative.name.endswith(".gpkg.tar")
+                or not SELECTOR.fullmatch(data["selector"]) or not re.fullmatch("[a-f0-9]{64}", data["sha256"])):
+            raise ValueError("Invalid remote package manifest")
+        package = directory / relative
+        package.parent.mkdir(parents=True, exist_ok=True)
+        remote = parsed.path.rsplit("/", 1)[0] + "/" + quote(relative.as_posix())
+        download(remote, package, min(max_bytes, shutil.disk_usage(directory).free), data["sha256"])
+        bundle(directory)
+        directory.rename(output)
+        print(f"Verified {data['selector']} in {output}")
 
 
 def report(path, data):
@@ -139,6 +194,8 @@ def recover(replacement, archive_parent, engine, snapshot, yes, source, modifica
         metadata["status"] = "replacement pending"
         report(archive / "metadata.json", metadata)
         env["PKGDIR"] = str(directory)
+        # A fetched GPKG has no trusted local Packages index. Scan the verified payload.
+        env["FEATURES"] = env.get("FEATURES", "") + " -pkgdir-index-trusted"
         command = [package_tool, "--ignore-default-opts", "--getbinpkg=n",
                    "--package-moves=n", "--usepkgonly", "--oneshot", data["selector"]]
         run(command, env, logger)
@@ -171,6 +228,11 @@ def recover(replacement, archive_parent, engine, snapshot, yes, source, modifica
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subcommands = parser.add_subparsers(dest="action", required=True)
+    remote = subcommands.add_parser("fetch", help="download and verify a pinned HTTPS replacement")
+    remote.add_argument("url")
+    remote.add_argument("--manifest-sha256", required=True)
+    remote.add_argument("--output", type=Path, required=True)
+    remote.add_argument("--max-bytes", type=int, default=2 * 1024**3)
     inspect = subcommands.add_parser("inspect")
     inspect.add_argument("bundle", type=Path)
     restore = subcommands.add_parser("restore")
@@ -184,7 +246,9 @@ def main():
     restore.add_argument("--yes", action="store_true")
     args = parser.parse_args()
     try:
-        if args.action == "inspect":
+        if args.action == "fetch":
+            fetch(args.url, args.manifest_sha256, args.output, args.max_bytes)
+        elif args.action == "inspect":
             _, data, _ = bundle(args.bundle)
             print(json.dumps(data, indent=2))
         else:

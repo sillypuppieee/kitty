@@ -1,0 +1,13 @@
+assume-digests binpkg-docompress binpkg-dostrip binpkg-logs binpkg-multi-instance buildpkg-live compress-index config-protect-if-modified distlocks ebuild-locks fixlafiles merge-sync merge-wait multilib-strict parallel-fetch pkgdir-index-trusted protect-owned qa-unresolved-soname-deps strict unknown-features-warn unmerge-logs unmerge-orphans usersync xattr
+CPV: dev-vcs/git-2.52.0
+PATH: dev-vcs/git/git-2.52.0-1.gpkg.tar
+REPO: gentoo
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 1.10 s (backtrack: 0/20).
+
+[binary   R    ] dev-vcs/git-2.52.0-1::gentoo  USE="curl gpg iconv pcre safe-directory -cgi -cvs -debug -doc -highlight -keyring -nls -perforce -perl -rust (-selinux) -subversion -test -tk -webdav -xinetd" PYTHON_SINGLE_TARGET="python3_14 -python3_12 -python3_13" 0 KiB
+
+Total: 1 package (1 reinstall, 1 binary), Size of downloads: 0 KiB

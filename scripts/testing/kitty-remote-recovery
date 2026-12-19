@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Serve a verified Git GPKG on loopback TLS, then restore in a disposable stage."""
+from functools import partial
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+from pathlib import Path
+import hashlib
+import json
+import os
+import ssl
+import subprocess
+import sys
+import tempfile
+import threading
+
+root = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(root / "tools"))
+from kitty_storage import locked
+
+os.chdir(root)
+source = root / "build/portage/system-migration-005/git-packages"
+tool = root / "kitty/recovery/kitty-recover"
+print("Estimated peak 128 MiB on disk and 512 MiB in the disposable stage.", flush=True)
+if os.statvfs(root).f_bavail * os.statvfs(root).f_frsize < 5 * 1024**3 + 128 * 1024**2:
+    sys.exit("Insufficient space")
+with locked(root, shared=True), tempfile.TemporaryDirectory(dir=root) as tmp:
+    work = Path(tmp)
+    subprocess.run(["sha256sum", "--strict", "-c", "SHA256SUMS"], cwd=source, check=True)
+    file, = source.rglob("*.gpkg.tar")
+    cert = work / "cert.pem"
+    key = work / "key.pem"
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256",
+                    "-noenc", "-days", "1", "-subj", "/CN=localhost", "-addext", "subjectAltName=IP:127.0.0.1",
+                    "-keyout", key, "-out", cert], check=True)
+    public = work / "public"
+    public.mkdir()
+    relative = file.relative_to(source)
+    (public / relative).parent.mkdir(parents=True)
+    (public / relative).write_bytes(file.read_bytes())
+    manifest = public / "kitty-source-bundle.json"
+    manifest.write_text(json.dumps(dict(selector="=dev-vcs/git-2.52.0::gentoo", file=str(relative),
+                                        sha256=hashlib.sha256(file.read_bytes()).hexdigest())))
+    pin = hashlib.sha256(manifest.read_bytes()).hexdigest()
+    with HTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=public)) as server:
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.load_cert_chain(cert, key)
+        server.socket = tls.wrap_socket(server.socket, server_side=True)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = f"https://127.0.0.1:{server.server_port}/{manifest.name}"
+        def request(name, expected, digest=pin, limit=32000000):
+            output = work / name
+            result = subprocess.run([tool, "fetch", url, "--manifest-sha256", digest,
+                                     "--output", output, "--max-bytes", str(limit)],
+                                    env=dict(os.environ, SSL_CERT_FILE=str(cert)), capture_output=True, text=True)
+            print(name, result.returncode, result.stdout, result.stderr, flush=True)
+            if expected:
+                assert result.returncode == 1 and expected in result.stderr and not output.exists()
+            else:
+                result.check_returncode()
+                assert (output / relative).read_bytes() == file.read_bytes()
+        request("wrong-pin", "SHA-256 mismatch", "0"*64)
+        request("oversize", "size limit", limit=1)
+        request("verified", None)
+        (public / relative).write_bytes(b"incorrect")
+        request("corrupt", "SHA-256 mismatch")
+        server.shutdown()
+    request("offline", "Connection refused")
+    subprocess.run(["bwrap", "--die-with-parent", "--unshare-user", "--unshare-pid", "--uid", "0",
+                    "--gid", "0", "--clearenv", "--setenv", "PATH", "/usr/bin:/bin", "--setenv", "HOME", "/tmp",
+                    "--setenv", "PORTAGE_USERNAME", "root", "--setenv", "PORTAGE_GRPNAME", "root",
+                    "--overlay-src", root / "build/portage/migration-001/root",
+                    "--overlay-src", root / "build/iso/v1-stage-005/overlay", "--tmp-overlay", "/",
+                    "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
+                    "--ro-bind", root / "upstream/gentoo", "/var/db/repos/gentoo",
+                    "--ro-bind", tool, "/usr/bin/kitty-recover", "--bind", work / "verified", "/verified",
+                    "--", "/bin/bash", "-euxo", "pipefail", "-c", """
+    export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -preserve-libs"
+    export CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
+    export USE="-perl -nls -tk -doc -keyring -rust -cgi -cvs -subversion -perforce -webdav -test"
+    git --version
+    printf '#!/bin/sh\\nexit 91\\n' > /usr/libexec/git-core/git
+    if git --version; then exit 1; else test $? = 91; fi
+    kitty-recover restore /verified --archive-dir /tmp/archive --yes
+    git --version | grep -Fx "git version 2.52.0"
+    portageq has_version / =dev-vcs/git-2.52.0::gentoo
+    cat /tmp/archive/*/metadata.json
+    echo KITTY_REMOTE_RESTORED
+    """], check=True)

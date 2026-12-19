@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+exec 8>build/storage-registry/active.lock
+flock -s 8
+echo 'Estimated peak 128 MiB in a transient overlay, 8 MiB retained evidence.'
+(( $(df -B1 --output=avail . | tail -1) > 5*1024**3 + 128*1024**2 ))
+sha256sum -c <<'SHA'
+a2c558226fc4d9e4ce331bd2fd3c3f17f955115d2c00e447618a4ef9978a2a73  sources/base/which-2.23.tar.gz
+758dc7d6fb44b9a2812a2884cacc6d19227dd3258d165357381a752cfa94f4b2  sources/base/which-2.26.tar.gz
+SHA
+out="$PWD/docs/development/changes/evidence/kitty-which/${1:?choose run name}"
+[[ $1 =~ ^run-[0-9]+$ ]]
+mkdir "$out"
+bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv \
+    --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root \
+    --overlay-src "$PWD/build/portage/migration-001/root" --overlay-src "$PWD/build/iso/v1-stage-005/overlay" --tmp-overlay / \
+    --ro-bind "$PWD/kitty/source/kitty-source" /usr/bin/kitty-source \
+    --dev /dev --proc /proc --tmpfs /tmp --ro-bind "$PWD/upstream/gentoo" /var/db/repos/gentoo \
+    --ro-bind "$PWD/sources/base" /distfiles --bind "$out" /results \
+    -- /bin/bash -euxo pipefail <<'STAGE'
+export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs"
+export MAKEOPTS=-j2 CLEAN_DELAY=0 DISTDIR=/distfiles FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
+repo=/var/db/repos/which-test
+mkdir -p "$repo"/{profiles,metadata,sys-apps/which}
+echo which-test > "$repo/profiles/repo_name"
+printf 'masters = gentoo\nthin-manifests = true\n' > "$repo/metadata/layout.conf"
+printf '[which-test]\nlocation = %s\nauto-sync = no\n' "$repo" > /etc/portage/repos.conf/which-test.conf
+cp /var/db/repos/gentoo/sys-apps/which/which-2.23.ebuild "$repo/sys-apps/which/which-2.26.ebuild"
+f=/distfiles/which-2.26.tar.gz
+echo "DIST which-2.26.tar.gz $(stat -c %s "$f") BLAKE2B $(b2sum "$f" | cut -d' ' -f1) SHA512 $(sha512sum "$f" | cut -d' ' -f1)" > "$repo/sys-apps/which/Manifest"
+old==sys-apps/which-2.23::gentoo
+new==sys-apps/which-2.26::which-test
+which --version
+mkdir /tmp/stock
+PKGDIR=/tmp/stock BINPKG_FORMAT=gpkg quickpkg "$old"
+cd /tmp/stock
+python3 - <<'PY'
+import hashlib,json,pathlib
+p,=pathlib.Path(".").rglob("*.gpkg.tar")
+pathlib.Path("kitty-source-bundle.json").write_text(json.dumps(dict(file=str(p),selector="=sys-apps/which-2.23::gentoo",sha256=hashlib.sha256(p.read_bytes()).hexdigest())))
+PY
+cd /tmp
+kitty-source prepare sys-apps/which --workspace /tmp/old
+sed -i 's/Print version and exit successfully/Print version and exit successfully (Kitty)/' "$(find old -name which.c -print -quit)"
+kitty-source export sys-apps/which --version 2.23 --repository gentoo --workspace /tmp/old --output /results/old.kat
+kitty-source enable /results/old.kat
+opts=(--ignore-default-opts --oneshot --package-moves=n)
+kat "${opts[@]}" "$old"
+which --help | grep -F '(Kitty)'
+if kat "${opts[@]}" "$new"; then exit 1; fi
+which --help | grep -F '(Kitty)'
+portageq has_version / "$old"
+kitty-source prepare "$new" --available --workspace /tmp/new
+kitty-source rebase /results/old.kat --workspace /tmp/new --output /results/new.kat
+kitty-source disable sys-apps/which
+kitty-source enable /results/new.kat
+kat "${opts[@]}" "$new"
+portageq has_version / "$new"
+which --version
+which --help | grep -F '(Kitty)'
+kitty-recover restore /tmp/stock --installed-selector "$new" --archive-dir /tmp/recovered --yes
+portageq has_version / "$old"
+which --version
+if which --help | grep -F '(Kitty)'; then exit 1; fi
+cat /tmp/recovered/*/metadata.json
+echo KITTY_WHICH_RECOVERED
+STAGE

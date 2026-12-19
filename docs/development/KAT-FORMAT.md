@@ -37,3 +37,15 @@ A build table can include a use array of enabled and disabled IUSE flags, for ex
 Native modified GPKGs and installed package metadata record the ordered SHA-256, baseline and build settings for each applied tweak. The local bundle also records these values with the package checksum.
 
 After rebase, test and build the candidate with the available-version option. Use the resulting GPKG bundle with apply to activate it. Kitty Source snapshots the version currently installed in the same slot. Use restore with that backup to roll back, or use Kitty Recover with an explicit installed selector to preserve the candidate package as part of the recovery archive. Review and enable the rebased registration before using it for ordinary future upgrades.
+
+### Updating versioned source directories
+
+When an archive changes its top directory from `name-oldversion` to `name-newversion`, `kitty-source rebase` can retarget the patch if every affected path is inside that old directory, the old directory is absent and the new one is present. It applies the hunks in a temporary Git index and generates a fresh diff. The source checkout stays clean. Missing context still fails. Inspect the result before replacing the registration.
+
+```bash
+kitty-source prepare '=sys-apps/which-2.26::which-test' --available --workspace ./which-next
+kitty-source rebase old.kat --workspace ./which-next --output new.kat
+kitty-source inspect new.kat
+```
+
+The example uses the disposable repository in `scripts/testing/kitty-which-update`. Keep the original registration until the candidate has passed review.
