@@ -1,0 +1,44 @@
+{
+  "id": "iso-standalone-001-failed-uefi",
+  "kind": "intermediate",
+  "subsystem": "iso",
+  "state": "verified",
+  "revision": "45f73ef6dbf18be746ab5413f80e504fe83a6328",
+  "reason": "Superseded failed boot attempt, matched original hash. The first serial panic and successful replacement evidence are retained.",
+  "paths": [
+    "build/iso/standalone-001/first-uefi.iso"
+  ],
+  "file_sha256": {
+    "build/iso/standalone-001/first-uefi.iso": "68c65195d5fc039c7b66e5b9169cdacc6ffd4f1866ed2640ed66ddf117520673"
+  },
+  "reproduce": "See ISO-001 for the first boot failure. Build the replacement with scripts/build/kitty-development-iso using the recorded revision. Omit rootfstype=ramfs for the original tmpfs limit test.",
+  "evidence": {
+    "build": [
+      "docs/development/changes/evidence/kitty-iso/build.log",
+      "docs/development/changes/evidence/kitty-iso/boot-rebuild.log"
+    ],
+    "test": [
+      "docs/development/changes/evidence/kitty-iso/first-serial.log",
+      "docs/development/changes/evidence/kitty-iso/serial.log",
+      "docs/development/changes/evidence/kitty-stage005-repository/uefi.log"
+    ],
+    "configuration": [
+      "kernel/configs/thinkpad-e14-gen3.conf"
+    ],
+    "source": [
+      "kernel/manifests/release-7.3.8-thinkpad.json",
+      "releases/checksums/stage3-amd64-openrc-20261206T170153Z.tar.xz.sha256"
+    ],
+    "reproduction": [
+      "docs/development/changes/evidence/storage-linkers/old-iso.sha256",
+      "build/iso/standalone-001/first-uefi.iso.sha256"
+    ],
+    "package": [
+      "releases/iso/kitty-development-amd64-v1-stage-005.iso",
+      "releases/iso/kitty-development-amd64-v1-stage-005.iso.sha256"
+    ],
+    "documentation": [
+      "docs/development/changes/ISO-001.md"
+    ]
+  }
+}

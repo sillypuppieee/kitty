@@ -1,0 +1,7 @@
+Kitty storage · balanced
+Free 4.49 → 4.49 GiB
+Eligible 2867380512 bytes. Removed 0 bytes.
+  eligible build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.o (1526622800 bytes) · kernel-ebuild-005-completed-linkers
+  eligible build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.unstripped (1340757712 bytes) · kernel-ebuild-005-completed-linkers
+Protected: sources and Git history, active and unregistered builds, releases, logs and screenshots, signing keys, user files and host systems
+Evidence hash and registered ownership checked for listed candidates

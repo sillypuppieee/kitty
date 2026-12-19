@@ -1,0 +1,35 @@
+{
+  "id": "STORAGE-006",
+  "recorded_at": "2026-12-19",
+  "files": [
+    "build/iso/standalone-001/first-uefi.iso",
+    "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.o",
+    "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.unstripped"
+  ],
+  "validation": {
+    "commands": [
+      "tools/kitty-clean --dry-run",
+      "tools/kitty-clean --safe",
+      "sha256sum --check --strict docs/development/changes/evidence/storage-linkers/retained.sha256"
+    ],
+    "result": "Removed the failed standalone test image and two completed linker intermediates. Recovered 3265134880 bytes. Both retained ISO images and 169 kernel files verified.",
+    "logs": [
+      "evidence/storage-linkers/cleanup.log",
+      "evidence/storage-linkers/combined-preview.log",
+      "evidence/storage-linkers/current-iso.log",
+      "evidence/storage-linkers/final.log",
+      "evidence/storage-linkers/iso-post.log",
+      "evidence/storage-linkers/linkers.sha256",
+      "evidence/storage-linkers/old-iso-receipt.json",
+      "evidence/storage-linkers/old-iso.json",
+      "evidence/storage-linkers/old-iso.sha256",
+      "evidence/storage-linkers/preview.log",
+      "evidence/storage-linkers/receipt.json",
+      "evidence/storage-linkers/retained.sha256",
+      "evidence/storage-linkers/spec.json",
+      "evidence/storage-linkers/transaction.json",
+      "evidence/storage-linkers/verified.log"
+    ]
+  },
+  "rollback": "The original failed ISO is gone. Its original checksum and panic log remain. See the recorded build recipes to reproduce the failure or relink in a fresh build."
+}

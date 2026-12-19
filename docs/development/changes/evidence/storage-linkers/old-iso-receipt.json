@@ -1,0 +1,100 @@
+{
+  "evidence": {
+    "build": [
+      {
+        "path": "docs/development/changes/evidence/kitty-iso/build.log",
+        "sha256": "b61930b889816cc901327c26b6660153303e85e4182f6af09af3a45109736761"
+      },
+      {
+        "path": "docs/development/changes/evidence/kitty-iso/boot-rebuild.log",
+        "sha256": "937150915b628536a8ac15b23d8be372f4504ad06dc9f6a711910de520679f23"
+      }
+    ],
+    "configuration": [
+      {
+        "path": "kernel/configs/thinkpad-e14-gen3.conf",
+        "sha256": "55a6471a52ea263015b91dd4bee7d069c57dd94c2f856d7ce7747e1c50424b34"
+      }
+    ],
+    "documentation": [
+      {
+        "path": "docs/development/changes/ISO-001.md",
+        "sha256": "01db1d234259630a02b2a3b50296312638062221e4b1a63684bc3eeb5089edfe"
+      }
+    ],
+    "package": [
+      {
+        "path": "releases/iso/kitty-development-amd64-v1-stage-005.iso",
+        "sha256": "f7e0793b42a9f151ebbfdafa957435bb54093088b199f8138466d987f68b0844"
+      },
+      {
+        "path": "releases/iso/kitty-development-amd64-v1-stage-005.iso.sha256",
+        "sha256": "6f1b8d111b1960c76543fd89327894edf0dd004bb67ac327716025998afa6b9d"
+      }
+    ],
+    "reproduction": [
+      {
+        "path": "docs/development/changes/evidence/storage-linkers/old-iso.sha256",
+        "sha256": "bddad1ce15ac499c1fb9776d33652002c2fb3cfce7667622d83a9cb58d572127"
+      },
+      {
+        "path": "build/iso/standalone-001/first-uefi.iso.sha256",
+        "sha256": "78e3e68132542c1716c7b5f106fbdf3d05d0e66fd84bb6272f320557421c6e79"
+      }
+    ],
+    "source": [
+      {
+        "path": "kernel/manifests/release-7.3.8-thinkpad.json",
+        "sha256": "cf956f84c1ee2a2044117c434dbefd30c2583080523e77666d350f671a0a714d"
+      },
+      {
+        "path": "releases/checksums/stage3-amd64-openrc-20261206T170153Z.tar.xz.sha256",
+        "sha256": "d57a487d434d8df3487ed363ae7d0bbd44506c955a24c90fd38ab5f36520111f"
+      }
+    ],
+    "test": [
+      {
+        "path": "docs/development/changes/evidence/kitty-iso/first-serial.log",
+        "sha256": "4e5170bb9a6f27776a19f77d3cb335def0d0c1ee2f759919bf6383b9423df4a4"
+      },
+      {
+        "path": "docs/development/changes/evidence/kitty-iso/serial.log",
+        "sha256": "82e6a7abcdbe723629fadbe9a2d05856cee8f80b46cf8b2ca40f0c84d597c52d"
+      },
+      {
+        "path": "docs/development/changes/evidence/kitty-stage005-repository/uefi.log",
+        "sha256": "9c8ddcbd9676e2ef7f87148b2499f110e4613c30883b5ec6d90c9b78f2af9cf9"
+      }
+    ]
+  },
+  "file_sha256": {
+    "build/iso/standalone-001/first-uefi.iso": "68c65195d5fc039c7b66e5b9169cdacc6ffd4f1866ed2640ed66ddf117520673"
+  },
+  "id": "iso-standalone-001-failed-uefi",
+  "items": [
+    {
+      "bytes": 397754368,
+      "device": 66310,
+      "fingerprint": "055ad6184526664c6006acf1ecf460208580e2fae1369da578697312cf3eb766",
+      "inode": 2432782,
+      "owner": {
+        "inode": 2432706,
+        "marker_sha256": "459dc3287ca223905719597f334da7604c4dea40761042bd9f1bcd11bb1bc943",
+        "path": "build/iso/standalone-001"
+      },
+      "path": "build/iso/standalone-001/first-uefi.iso",
+      "sha256": "68c65195d5fc039c7b66e5b9169cdacc6ffd4f1866ed2640ed66ddf117520673"
+    }
+  ],
+  "kind": "intermediate",
+  "paths": [
+    "build/iso/standalone-001/first-uefi.iso"
+  ],
+  "reason": "Superseded failed boot attempt, matched original hash. The first serial panic and successful replacement evidence are retained.",
+  "reproduce": "See ISO-001 for the first boot failure. Build the replacement with scripts/build/kitty-development-iso using the recorded revision. Omit rootfstype=ramfs for the original tmpfs limit test.",
+  "revision": "45f73ef6dbf18be746ab5413f80e504fe83a6328",
+  "schema": 1,
+  "sealed": "2026-12-19T22:33:58.353664+00:00",
+  "state": "verified",
+  "subsystem": "iso"
+}

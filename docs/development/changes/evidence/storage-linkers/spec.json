@@ -1,0 +1,47 @@
+{
+  "id": "kernel-ebuild-005-completed-linkers",
+  "kind": "intermediate",
+  "subsystem": "kernel",
+  "state": "verified",
+  "revision": "0ab4125667d99cd1f0131e46d7bc81fb31b952d1",
+  "reason": "Completed source ebuild linker intermediates after staged installation and diskless boot.",
+  "paths": [
+    "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.o",
+    "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.unstripped"
+  ],
+  "file_sha256": {
+    "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.o": "422afdfc09aa476941dc63a91c53208aa9f0800fa5a1711cd591d29cfe859f22",
+    "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.unstripped": "f80e63b9cb6d14185430999785423b878cb986f57477aa9ac20b130d16176188"
+  },
+  "reproduce": "KITTY_FULL_KERNEL=1 scripts/testing/kitty-kernel-ebuild ebuild-006 in a fresh variant with sufficient storage. Ephemeral keys and timestamps vary.",
+  "evidence": {
+    "build": [
+      "docs/development/changes/evidence/kitty-source-kernel/full.log.gz",
+      "docs/development/changes/evidence/kitty-source-kernel/retry2.log.gz"
+    ],
+    "test": [
+      "docs/development/changes/evidence/kitty-source-kernel/source-script.log"
+    ],
+    "configuration": [
+      "docs/development/changes/evidence/kitty-source-kernel/resolved.config"
+    ],
+    "source": [
+      "kernel/manifests/upstream.json",
+      "repositories/official/sys-kernel/kitty-kernel/kitty-kernel-7.3.8-r2.ebuild",
+      "scripts/testing/kitty-kernel-ebuild"
+    ],
+    "reproduction": [
+      "docs/development/changes/evidence/storage-linkers/linkers.sha256",
+      "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/.vmlinux.o.cmd",
+      "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/.vmlinux.unstripped.cmd"
+    ],
+    "package": [
+      "docs/development/changes/evidence/storage-linkers/retained.sha256",
+      "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/arch/x86/boot/bzImage",
+      "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/modules.order"
+    ],
+    "documentation": [
+      "docs/development/changes/KERNEL-PKG-003.md"
+    ]
+  }
+}

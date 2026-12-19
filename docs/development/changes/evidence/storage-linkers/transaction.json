@@ -1,0 +1,211 @@
+{
+  "action": "safe",
+  "at": "2026-12-19T22:34:28.229775+00:00",
+  "eligible": [
+    {
+      "id": "iso-standalone-001-failed-uefi",
+      "paths": [
+        {
+          "bytes": 397754368,
+          "path": "build/iso/standalone-001/first-uefi.iso"
+        }
+      ],
+      "preserved": {
+        "build": [
+          {
+            "path": "docs/development/changes/evidence/kitty-iso/build.log",
+            "sha256": "b61930b889816cc901327c26b6660153303e85e4182f6af09af3a45109736761"
+          },
+          {
+            "path": "docs/development/changes/evidence/kitty-iso/boot-rebuild.log",
+            "sha256": "937150915b628536a8ac15b23d8be372f4504ad06dc9f6a711910de520679f23"
+          }
+        ],
+        "configuration": [
+          {
+            "path": "kernel/configs/thinkpad-e14-gen3.conf",
+            "sha256": "55a6471a52ea263015b91dd4bee7d069c57dd94c2f856d7ce7747e1c50424b34"
+          }
+        ],
+        "documentation": [
+          {
+            "path": "docs/development/changes/ISO-001.md",
+            "sha256": "01db1d234259630a02b2a3b50296312638062221e4b1a63684bc3eeb5089edfe"
+          }
+        ],
+        "package": [
+          {
+            "path": "releases/iso/kitty-development-amd64-v1-stage-005.iso",
+            "sha256": "f7e0793b42a9f151ebbfdafa957435bb54093088b199f8138466d987f68b0844"
+          },
+          {
+            "path": "releases/iso/kitty-development-amd64-v1-stage-005.iso.sha256",
+            "sha256": "6f1b8d111b1960c76543fd89327894edf0dd004bb67ac327716025998afa6b9d"
+          }
+        ],
+        "reproduction": [
+          {
+            "path": "docs/development/changes/evidence/storage-linkers/old-iso.sha256",
+            "sha256": "bddad1ce15ac499c1fb9776d33652002c2fb3cfce7667622d83a9cb58d572127"
+          },
+          {
+            "path": "build/iso/standalone-001/first-uefi.iso.sha256",
+            "sha256": "78e3e68132542c1716c7b5f106fbdf3d05d0e66fd84bb6272f320557421c6e79"
+          }
+        ],
+        "source": [
+          {
+            "path": "kernel/manifests/release-7.3.8-thinkpad.json",
+            "sha256": "cf956f84c1ee2a2044117c434dbefd30c2583080523e77666d350f671a0a714d"
+          },
+          {
+            "path": "releases/checksums/stage3-amd64-openrc-20261206T170153Z.tar.xz.sha256",
+            "sha256": "d57a487d434d8df3487ed363ae7d0bbd44506c955a24c90fd38ab5f36520111f"
+          }
+        ],
+        "test": [
+          {
+            "path": "docs/development/changes/evidence/kitty-iso/first-serial.log",
+            "sha256": "4e5170bb9a6f27776a19f77d3cb335def0d0c1ee2f759919bf6383b9423df4a4"
+          },
+          {
+            "path": "docs/development/changes/evidence/kitty-iso/serial.log",
+            "sha256": "82e6a7abcdbe723629fadbe9a2d05856cee8f80b46cf8b2ca40f0c84d597c52d"
+          },
+          {
+            "path": "docs/development/changes/evidence/kitty-stage005-repository/uefi.log",
+            "sha256": "9c8ddcbd9676e2ef7f87148b2499f110e4613c30883b5ec6d90c9b78f2af9cf9"
+          }
+        ]
+      },
+      "reason": "Superseded failed boot attempt, matched original hash. The first serial panic and successful replacement evidence are retained.",
+      "reproduce": "See ISO-001 for the first boot failure. Build the replacement with scripts/build/kitty-development-iso using the recorded revision. Omit rootfstype=ramfs for the original tmpfs limit test.",
+      "revision": "45f73ef6dbf18be746ab5413f80e504fe83a6328"
+    },
+    {
+      "id": "kernel-ebuild-005-completed-linkers",
+      "paths": [
+        {
+          "bytes": 1526622800,
+          "path": "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.o"
+        },
+        {
+          "bytes": 1340757712,
+          "path": "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.unstripped"
+        }
+      ],
+      "preserved": {
+        "build": [
+          {
+            "path": "docs/development/changes/evidence/kitty-source-kernel/full.log.gz",
+            "sha256": "e71e9e0dde260dba1a4bd1e34ce714f2dd07db405e4b5cd34eb4118354cae5f3"
+          },
+          {
+            "path": "docs/development/changes/evidence/kitty-source-kernel/retry2.log.gz",
+            "sha256": "e6d68c37e2b29a3453483bac0dbd01a2a7ccd36172384960ee4f266ad56955ce"
+          }
+        ],
+        "configuration": [
+          {
+            "path": "docs/development/changes/evidence/kitty-source-kernel/resolved.config",
+            "sha256": "ae2a56b67db1b01e925d0001db9ccb47c85d069268b23b0fbc29ba5e28c6cac1"
+          }
+        ],
+        "documentation": [
+          {
+            "path": "docs/development/changes/KERNEL-PKG-003.md",
+            "sha256": "4334323f8cd94568c84daefd58ee6676d83083705bbb1d6aadd1db6859333726"
+          }
+        ],
+        "package": [
+          {
+            "path": "docs/development/changes/evidence/storage-linkers/retained.sha256",
+            "sha256": "1989f831464be2ba606a80ae56d299a477d8aca3b622e15e64b0c3fe76b66d12"
+          },
+          {
+            "path": "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/arch/x86/boot/bzImage",
+            "sha256": "aef04cc1255a000d7e35a6faa380b1065962d51336f46c2026d6b67865686e70"
+          },
+          {
+            "path": "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/modules.order",
+            "sha256": "7942755204959da7da957d6b4527c17196ffd5db690dbfd981b4b9d12c4b50a3"
+          }
+        ],
+        "reproduction": [
+          {
+            "path": "docs/development/changes/evidence/storage-linkers/linkers.sha256",
+            "sha256": "b3c24ba685f2752d4b1df382adfbd7cafa5a908d5da492c7d3b2a47208ed6344"
+          },
+          {
+            "path": "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/.vmlinux.o.cmd",
+            "sha256": "af9ea3c99e17f9b643942df82cc8ea97fda4706c15c5006ad3c34648e43ba5b0"
+          },
+          {
+            "path": "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/.vmlinux.unstripped.cmd",
+            "sha256": "cb9d406c4045048e3ad3dde4aea19f0730c6bc726164b122af95b1e569bdaa42"
+          }
+        ],
+        "source": [
+          {
+            "path": "kernel/manifests/upstream.json",
+            "sha256": "20b4cc3a9370176dc0da38a4ac60cd22113040c441c7f0c8908fda5643cc0f52"
+          },
+          {
+            "path": "repositories/official/sys-kernel/kitty-kernel/kitty-kernel-7.3.8-r2.ebuild",
+            "sha256": "6c25425aeb0d97b8b65b880d06ec27c1cda486786c82092ef67a2263277766f7"
+          },
+          {
+            "path": "scripts/testing/kitty-kernel-ebuild",
+            "sha256": "ac244bb134c250d0c883bede5684dfee812ec3c304bfbd665ef630e3ad5bee80"
+          }
+        ],
+        "test": [
+          {
+            "path": "docs/development/changes/evidence/kitty-source-kernel/source-script.log",
+            "sha256": "7bc007aec0940adbf06e112d55875ef9c61800e24f673bb8d7c4cc43548bb52b"
+          }
+        ]
+      },
+      "reason": "Completed source ebuild linker intermediates after staged installation and diskless boot.",
+      "reproduce": "KITTY_FULL_KERNEL=1 scripts/testing/kitty-kernel-ebuild ebuild-006 in a fresh variant with sufficient storage. Ephemeral keys and timestamps vary.",
+      "revision": "0ab4125667d99cd1f0131e46d7bc81fb31b952d1"
+    }
+  ],
+  "filesystem_delta_bytes": 3254370304,
+  "filesystem_used_bytes": 83989667840,
+  "free_after_bytes": 8077516800,
+  "free_before_bytes": 4823146496,
+  "original_eligible_bytes": 3265134880,
+  "profile": "balanced",
+  "protected": [
+    "sources and Git history",
+    "active and unregistered builds",
+    "releases",
+    "logs and screenshots",
+    "signing keys",
+    "user files and host systems"
+  ],
+  "removed": [
+    {
+      "bytes": 397754368,
+      "id": "iso-standalone-001-failed-uefi",
+      "path": "build/iso/standalone-001/first-uefi.iso",
+      "reason": "Superseded failed boot attempt, matched original hash. The first serial panic and successful replacement evidence are retained."
+    },
+    {
+      "bytes": 1526622800,
+      "id": "kernel-ebuild-005-completed-linkers",
+      "path": "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.o",
+      "reason": "Completed source ebuild linker intermediates after staged installation and diskless boot."
+    },
+    {
+      "bytes": 1340757712,
+      "id": "kernel-ebuild-005-completed-linkers",
+      "path": "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.unstripped",
+      "reason": "Completed source ebuild linker intermediates after staged installation and diskless boot."
+    }
+  ],
+  "removed_bytes": 3265134880,
+  "skipped": [],
+  "verified": "Evidence hash and registered ownership checked for listed candidates"
+}

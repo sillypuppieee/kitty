@@ -1,0 +1,119 @@
+{
+  "evidence": {
+    "build": [
+      {
+        "path": "docs/development/changes/evidence/kitty-source-kernel/full.log.gz",
+        "sha256": "e71e9e0dde260dba1a4bd1e34ce714f2dd07db405e4b5cd34eb4118354cae5f3"
+      },
+      {
+        "path": "docs/development/changes/evidence/kitty-source-kernel/retry2.log.gz",
+        "sha256": "e6d68c37e2b29a3453483bac0dbd01a2a7ccd36172384960ee4f266ad56955ce"
+      }
+    ],
+    "configuration": [
+      {
+        "path": "docs/development/changes/evidence/kitty-source-kernel/resolved.config",
+        "sha256": "ae2a56b67db1b01e925d0001db9ccb47c85d069268b23b0fbc29ba5e28c6cac1"
+      }
+    ],
+    "documentation": [
+      {
+        "path": "docs/development/changes/KERNEL-PKG-003.md",
+        "sha256": "4334323f8cd94568c84daefd58ee6676d83083705bbb1d6aadd1db6859333726"
+      }
+    ],
+    "package": [
+      {
+        "path": "docs/development/changes/evidence/storage-linkers/retained.sha256",
+        "sha256": "1989f831464be2ba606a80ae56d299a477d8aca3b622e15e64b0c3fe76b66d12"
+      },
+      {
+        "path": "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/arch/x86/boot/bzImage",
+        "sha256": "aef04cc1255a000d7e35a6faa380b1065962d51336f46c2026d6b67865686e70"
+      },
+      {
+        "path": "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/modules.order",
+        "sha256": "7942755204959da7da957d6b4527c17196ffd5db690dbfd981b4b9d12c4b50a3"
+      }
+    ],
+    "reproduction": [
+      {
+        "path": "docs/development/changes/evidence/storage-linkers/linkers.sha256",
+        "sha256": "b3c24ba685f2752d4b1df382adfbd7cafa5a908d5da492c7d3b2a47208ed6344"
+      },
+      {
+        "path": "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/.vmlinux.o.cmd",
+        "sha256": "af9ea3c99e17f9b643942df82cc8ea97fda4706c15c5006ad3c34648e43ba5b0"
+      },
+      {
+        "path": "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/.vmlinux.unstripped.cmd",
+        "sha256": "cb9d406c4045048e3ad3dde4aea19f0730c6bc726164b122af95b1e569bdaa42"
+      }
+    ],
+    "source": [
+      {
+        "path": "kernel/manifests/upstream.json",
+        "sha256": "20b4cc3a9370176dc0da38a4ac60cd22113040c441c7f0c8908fda5643cc0f52"
+      },
+      {
+        "path": "repositories/official/sys-kernel/kitty-kernel/kitty-kernel-7.3.8-r2.ebuild",
+        "sha256": "6c25425aeb0d97b8b65b880d06ec27c1cda486786c82092ef67a2263277766f7"
+      },
+      {
+        "path": "scripts/testing/kitty-kernel-ebuild",
+        "sha256": "ac244bb134c250d0c883bede5684dfee812ec3c304bfbd665ef630e3ad5bee80"
+      }
+    ],
+    "test": [
+      {
+        "path": "docs/development/changes/evidence/kitty-source-kernel/source-script.log",
+        "sha256": "7bc007aec0940adbf06e112d55875ef9c61800e24f673bb8d7c4cc43548bb52b"
+      }
+    ]
+  },
+  "file_sha256": {
+    "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.o": "422afdfc09aa476941dc63a91c53208aa9f0800fa5a1711cd591d29cfe859f22",
+    "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.unstripped": "f80e63b9cb6d14185430999785423b878cb986f57477aa9ac20b130d16176188"
+  },
+  "id": "kernel-ebuild-005-completed-linkers",
+  "items": [
+    {
+      "bytes": 1526622800,
+      "device": 66310,
+      "fingerprint": "52616478c3e850a83bd4a1f0c739e772cd7178d6502730592e297474c88d2544",
+      "inode": 2119925,
+      "owner": {
+        "inode": 1835740,
+        "marker_sha256": "c68371918afb050143b246a3c4d5dfd1b2f136ffe4dcb0bec008308bdcf9a02a",
+        "path": "build/kernel/ebuild-005"
+      },
+      "path": "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.o",
+      "sha256": "422afdfc09aa476941dc63a91c53208aa9f0800fa5a1711cd591d29cfe859f22"
+    },
+    {
+      "bytes": 1340757712,
+      "device": 66310,
+      "fingerprint": "fcafe989a04e6de640f033df50478591b66f033d78c5a4d6e4710c1464a0f0da",
+      "inode": 2120115,
+      "owner": {
+        "inode": 1835740,
+        "marker_sha256": "c68371918afb050143b246a3c4d5dfd1b2f136ffe4dcb0bec008308bdcf9a02a",
+        "path": "build/kernel/ebuild-005"
+      },
+      "path": "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.unstripped",
+      "sha256": "f80e63b9cb6d14185430999785423b878cb986f57477aa9ac20b130d16176188"
+    }
+  ],
+  "kind": "intermediate",
+  "paths": [
+    "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.o",
+    "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build/vmlinux.unstripped"
+  ],
+  "reason": "Completed source ebuild linker intermediates after staged installation and diskless boot.",
+  "reproduce": "KITTY_FULL_KERNEL=1 scripts/testing/kitty-kernel-ebuild ebuild-006 in a fresh variant with sufficient storage. Ephemeral keys and timestamps vary.",
+  "revision": "0ab4125667d99cd1f0131e46d7bc81fb31b952d1",
+  "schema": 1,
+  "sealed": "2026-12-19T22:33:43.506712+00:00",
+  "state": "verified",
+  "subsystem": "kernel"
+}
