@@ -1,0 +1,25 @@
+{
+  "id": "STORAGE-005",
+  "recorded_at": "2026-12-19",
+  "files": [
+    "build/iso/v1-stage-004/iso/boot/stage.cpio.zst",
+    "build/iso/v1-stage-004/iso/packages/7.3.8-modules.tar.gz"
+  ],
+  "validation": {
+    "commands": [
+      "scripts/build/kitty-seal-iso-duplicates v1-stage-004 docs/development/changes/ISO-005.md docs/development/changes/evidence/kitty-iso-v1-owned",
+      "tools/kitty-clean --dry-run",
+      "tools/kitty-clean --safe",
+      "cd releases/iso && sha256sum -c --strict *stage-004.iso.sha256 *stage-005.iso.sha256"
+    ],
+    "result": "712639162 bytes removed. Both release checksums passed.",
+    "logs": [
+      "evidence/storage-older-builds/after-iso.log",
+      "evidence/storage-older-builds/iso-check.log",
+      "evidence/storage-older-builds/iso-cleanup.log",
+      "evidence/storage-older-builds/iso-preview.log",
+      "evidence/storage-older-builds/iso-transaction.json"
+    ]
+  },
+  "rollback": "Extract the two members from the retained stage 004 ISO and check their SHA-256 digests."
+}

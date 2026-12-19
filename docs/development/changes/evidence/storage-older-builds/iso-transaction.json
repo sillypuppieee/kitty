@@ -1,0 +1,109 @@
+{
+  "action": "safe",
+  "at": "2026-12-19T22:28:57.557928+00:00",
+  "eligible": [
+    {
+      "id": "iso-v1-stage-004-embedded-output",
+      "paths": [
+        {
+          "bytes": 369866491,
+          "path": "build/iso/v1-stage-004/iso/boot/stage.cpio.zst"
+        },
+        {
+          "bytes": 342772671,
+          "path": "build/iso/v1-stage-004/iso/packages/7.3.8-modules.tar.gz"
+        }
+      ],
+      "preserved": {
+        "build": [
+          {
+            "path": "docs/development/changes/evidence/kitty-iso-v1-owned/build.log",
+            "sha256": "361e2317119b81a93f89dd8ee6777de1a1e5ab1f631f3120b55eb1383114904a"
+          },
+          {
+            "path": "docs/development/changes/evidence/storage-iso-duplicates/v1-stage-004-proof.log",
+            "sha256": "df4b414b56df283a9ca250bb50e8957eb3ccc07a81875722b753ba45135e98ea"
+          }
+        ],
+        "configuration": [
+          {
+            "path": "kernel/configs/thinkpad-e14-gen3.conf",
+            "sha256": "55a6471a52ea263015b91dd4bee7d069c57dd94c2f856d7ce7747e1c50424b34"
+          }
+        ],
+        "documentation": [
+          {
+            "path": "docs/development/changes/ISO-005.md",
+            "sha256": "1af46613907b061ca00d8020b9798e5c2d3ec479d311d52194d39b732d1211de"
+          }
+        ],
+        "package": [
+          {
+            "path": "releases/iso/kitty-development-amd64-v1-stage-004.iso",
+            "sha256": "8cac419ecc7a8ed643eb86d51b694ad9b047873ada85f3e988d101c06221ec40"
+          },
+          {
+            "path": "releases/iso/kitty-development-amd64-v1-stage-004.iso.sha256",
+            "sha256": "cfb0065081a6ba2df703585a16d2cb51a639679573d7b3634558dd1a64962c8d"
+          }
+        ],
+        "reproduction": [
+          {
+            "path": "docs/development/changes/evidence/storage-iso-duplicates/v1-stage-004-embedded.sha256",
+            "sha256": "26114e611e110cce35e585c3dc8767b6f34161e212be34811d6d1201c8e5522a"
+          }
+        ],
+        "source": [
+          {
+            "path": "releases/checksums/stage3-amd64-openrc-20261206T170153Z.tar.xz.sha256",
+            "sha256": "d57a487d434d8df3487ed363ae7d0bbd44506c955a24c90fd38ab5f36520111f"
+          },
+          {
+            "path": "kernel/manifests/release-7.3.8-thinkpad.json",
+            "sha256": "cf956f84c1ee2a2044117c434dbefd30c2583080523e77666d350f671a0a714d"
+          }
+        ],
+        "test": [
+          {
+            "path": "docs/development/changes/evidence/kitty-iso-v1-owned/serial.log",
+            "sha256": "b7427dcb0fb663ac7131bd8e723592de2c97dc23f9f821661c1769ab9263c707"
+          }
+        ]
+      },
+      "reason": "Byte-identical large staging files embedded in the preserved verified ISO.",
+      "reproduce": "Extract each recorded member from releases/iso/kitty-development-amd64-v1-stage-004.iso with bsdtar -xOf.",
+      "revision": "924c89768a0afe24b890946c6780fcbb5e554f8c"
+    }
+  ],
+  "filesystem_delta_bytes": 712646656,
+  "filesystem_used_bytes": 87242928128,
+  "free_after_bytes": 4824256512,
+  "free_before_bytes": 4111609856,
+  "original_eligible_bytes": 712639162,
+  "profile": "balanced",
+  "protected": [
+    "sources and Git history",
+    "active and unregistered builds",
+    "releases",
+    "logs and screenshots",
+    "signing keys",
+    "user files and host systems"
+  ],
+  "removed": [
+    {
+      "bytes": 369866491,
+      "id": "iso-v1-stage-004-embedded-output",
+      "path": "build/iso/v1-stage-004/iso/boot/stage.cpio.zst",
+      "reason": "Byte-identical large staging files embedded in the preserved verified ISO."
+    },
+    {
+      "bytes": 342772671,
+      "id": "iso-v1-stage-004-embedded-output",
+      "path": "build/iso/v1-stage-004/iso/packages/7.3.8-modules.tar.gz",
+      "reason": "Byte-identical large staging files embedded in the preserved verified ISO."
+    }
+  ],
+  "removed_bytes": 712639162,
+  "skipped": [],
+  "verified": "Evidence hash and registered ownership checked for listed candidates"
+}

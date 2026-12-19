@@ -1,0 +1,9 @@
+Kitty storage · balanced
+Free 3.83 → 4.49 GiB
+Eligible 712639162 bytes. Removed 712639162 bytes.
+  eligible build/iso/v1-stage-004/iso/boot/stage.cpio.zst (369866491 bytes) · iso-v1-stage-004-embedded-output
+  eligible build/iso/v1-stage-004/iso/packages/7.3.8-modules.tar.gz (342772671 bytes) · iso-v1-stage-004-embedded-output
+  50% removed build/iso/v1-stage-004/iso/boot/stage.cpio.zst
+  100% removed build/iso/v1-stage-004/iso/packages/7.3.8-modules.tar.gz
+Protected: sources and Git history, active and unregistered builds, releases, logs and screenshots, signing keys, user files and host systems
+Evidence hash and registered ownership checked for listed candidates
