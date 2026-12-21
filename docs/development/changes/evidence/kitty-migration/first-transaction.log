@@ -1,0 +1,71 @@
+++ dirname scripts/testing/kitty-migration
++ cd scripts/testing/../..
++ archive=/home/lillie/Projects/kitty/releases/stage3/stage3-amd64-openrc-20261206T170153Z.tar.xz
++ checks=/home/lillie/Projects/kitty/releases/checksums
++ stage=/home/lillie/Projects/kitty/build/portage/staging-001
++ variant=migration-001
++ [[ migration-001 =~ ^migration-[a-z0-9-]+$ ]]
++ work=/home/lillie/Projects/kitty/build/portage/migration-001
++ df -B1 .
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 78099517440 13967667200  85% /home/lillie/Projects/kitty
++ printf '%s\n' 'Estimated peak for the migration stage, source build and rollback package: 3 GiB.'
+Estimated peak for the migration stage, source build and rollback package: 3 GiB.
+++ df -B1 --output=avail .
+++ tail -1
++ available=13967667200
++ ((  available >= 5 * 1024 ** 3  ))
++ tools/kitty-clean --claim build/portage/migration-001 --subsystem portage --kind intermediate
+{
+  "claimed": "2026-12-16T13:38:15.888826+00:00",
+  "inode": 1908057,
+  "kind": "intermediate",
+  "path": "build/portage/migration-001",
+  "subsystem": "portage",
+  "type": "Kitty build directory"
+}
++ exec
++ flock -s 8
++ exec
++ flock -n 9
++ gpgv --keyring /home/lillie/Projects/kitty/build/portage/staging-001/keys/release.gpg /home/lillie/Projects/kitty/releases/checksums/stage3-amd64-openrc-20261206T170153Z.tar.xz.asc /home/lillie/Projects/kitty/releases/stage3/stage3-amd64-openrc-20261206T170153Z.tar.xz
+gpgv: Signature made Sun Dec  6 17:41:06 2026 GMT
+gpgv:                using RSA key 534E4209AB49EEE1C19D96162C44695DB9F6043D
+gpgv: Good signature from "Gentoo Linux Release Engineering (Automated Weekly Release Key) <releng@gentoo.org>"
++ mkdir /home/lillie/Projects/kitty/build/portage/migration-001/root /home/lillie/Projects/kitty/build/portage/migration-001/scratch
++ tar -xJf /home/lillie/Projects/kitty/releases/stage3/stage3-amd64-openrc-20261206T170153Z.tar.xz -C /home/lillie/Projects/kitty/build/portage/migration-001/root --no-same-owner '--exclude=./dev/*'
++ mkdir -p /home/lillie/Projects/kitty/build/portage/migration-001/root/var/cache/distfiles
++ scripts/build/kitty-kat-distfile /home/lillie/Projects/kitty/build/portage/migration-001/root/var/cache/distfiles
+8d3418340513dbd65687dc0c281687487245906e9b39d7e6c834717cc59bb645  /home/lillie/Projects/kitty/build/portage/migration-001/root/var/cache/distfiles/kat-a17e1ed68dce8326575180a500fd8ede727fb106.tar.gz
++ bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root --bind /home/lillie/Projects/kitty/build/portage/migration-001/root / --dev /dev --proc /proc --tmpfs /tmp --ro-bind /home/lillie/Projects/kitty/upstream/gentoo /var/db/repos/gentoo --ro-bind /home/lillie/Projects/kitty/repositories/official /var/db/repos/kitty --ro-bind /home/lillie/Projects/kitty/build/portage/staging-001/scratch/stock-prefix /scratch/stock-prefix --ro-bind /home/lillie/Projects/kitty/scripts/portage-to-cat.sh /scratch/migrate -- /bin/bash -euxo pipefail -c $'\n    emerge --version\n    if command -v kat; then exit 1; fi\n    before=$(portageq best_version / sys-apps/portage)\n    mkdir -p /etc/portage/repos.conf\n    printf "[kitty]\\nlocation = /var/db/repos/kitty\\nauto-sync = no\\n" > /etc/portage/repos.conf/kitty.conf\n    cp /etc/portage/make.conf /scratch/make.conf.before\n    printf "\\n# migration fixture\\n" >> /etc/portage/make.conf\n    export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs"\n    export MAKEOPTS=-j3 CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false\n    digest=$(sha256sum /etc/portage/make.conf)\n    /scratch/migrate --plan\n    test ! -e /var/lib/kitty/migration\n    /scratch/migrate --apply --yes\n    /scratch/migrate --verify\n    test "$(sha256sum /etc/portage/make.conf)" = "$digest"\n    portageq has_version / sys-apps/portage::kitty\n    printf "#!/bin/sh\\nexit 91\\n" > /usr/local/bin/kitty-failed-engine\n    chmod +x /usr/local/bin/kitty-failed-engine\n    mv /usr/bin/emerge /scratch/broken-downstream-emerge\n    cp /usr/local/bin/kitty-failed-engine /usr/bin/emerge\n    if emerge --version; then exit 1; fi\n    /scratch/migrate --rollback --yes --engine /scratch/stock-prefix/bin/emerge\n    test "$(portageq best_version / sys-apps/portage)" = "$before"\n    test "$(sha256sum /etc/portage/make.conf)" = "$digest"\n    if command -v kat; then exit 1; fi\n    grep -Fx "rolled back" /var/lib/kitty/migration/status\n'
++ [[ ehuxBc != *i* ]]
++ return
++ emerge --version
+Portage 3.0.83 (python 3.14.10-final-0, default/linux/amd64/23.0, gcc-16, glibc-2.43-r4, 7.3.4-gentoo-dist-bin x86_64)
++ command -v kat
+++ portageq best_version / sys-apps/portage
++ before=sys-apps/portage-3.0.83-r1
++ mkdir -p /etc/portage/repos.conf
++ printf '[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n'
++ cp /etc/portage/make.conf /scratch/make.conf.before
++ printf '\n# migration fixture\n'
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export MAKEOPTS=-j3 CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ MAKEOPTS=-j3
++ CLEAN_DELAY=0
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
+++ sha256sum /etc/portage/make.conf
++ digest='6bf747952887931aa9d6e58abdbed716fd95cad5f077a54a1d9178878165083d  /etc/portage/make.conf'
++ /scratch/migrate --plan
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 21.42 s (backtrack: 0/20).
+
+[ebuild    fU  ] sys-apps/portage-3.0.84-r100::kitty [3.0.83-r1::gentoo] USE="(ipc) native-extensions rsync-verify xattr -apidoc -build -doc -gentoo-dev (-selinux) -test" PYTHON_TARGETS="python3_14 -python3_12 -python3_13 (-python3_15)" 0 KiB
+
+Total: 1 package (1 upgrade), Size of downloads: 0 KiB
+Fetch Restriction: 1 package

@@ -1,0 +1,16 @@
++ [[ ehxBc != *i* ]]
++ return
++ kat-complete --kitty-package-mode=b
++ grep -Fx -- --kitty-package-mode=binary
+--kitty-package-mode=binary
++ kat-complete sys-libs/zl
++ grep -Fx sys-libs/zlib
+sys-libs/zlib
++ kat-complete sys-libs/zlib::gen
++ grep -Fx sys-libs/zlib::gentoo
+sys-libs/zlib::gentoo
++ kat-complete @sys
++ grep -Fx @system
+@system
++ source /usr/share/bash-completion/completions/kat
+/bin/bash: line 6: /usr/share/bash-completion/completions/kat: No such file or directory

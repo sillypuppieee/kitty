@@ -1,0 +1,263 @@
+     Avail
+5706489856
+Estimated peak: 64 MiB persistent output and 3 GiB transient package and module build.
+{
+  "claimed": "2026-12-18T16:34:45.494061+00:00",
+  "inode": 1911825,
+  "kind": "intermediate",
+  "path": "build/kernel/devel-001",
+  "subsystem": "kernel",
+  "type": "Kitty build directory"
+}
+7.3.8-debug.tar.gz: OK
+7.3.8-headers.tar.gz: OK
+7.3.8-identity.tar.gz: OK
+7.3.8-image.tar.gz: OK
+7.3.8-module-devel.tar.gz: OK
+7.3.8-modules.tar.gz: OK
+0bda985632382ac573c1abd245495b258576010473e21ed9f04ac86624cfc38f  kitty-thinkpad-7.3.8-574ab6169f36684d068e-image.tar.gz
+e03d9e5f4c3145712dbc71fe620e6839dd7925cf51b7ce2a7b335662b39d530c  kitty-thinkpad-7.3.8-574ab6169f36684d068e-modules.tar.gz
+37d96b4ecc9b9a642f88c5f07c32d8ccda270283263b2b425ea9a8d7f0cba0dc  kitty-thinkpad-7.3.8-574ab6169f36684d068e-module-devel.tar.gz
+d01ed1b2bfa92f4dd3756137c172d9f03b393de8abefa5659077a14f61dc07b0  kitty-thinkpad-7.3.8-574ab6169f36684d068e-manifest.json
++ [[ ehuxBc != *i* ]]
++ return
++ mkdir -p /etc/portage/repos.conf /etc/portage/package.accept_keywords /boot
++ printf '[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n'
++ printf 'sys-kernel/kitty-kernel-bin::kitty ~amd64\n'
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -preserve-libs'
++ export DISTDIR=/distfiles MAKEOPTS=-j2 CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ DISTDIR=/distfiles
++ MAKEOPTS=-j2
++ CLEAN_DELAY=0
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ options=(--ignore-default-opts --package-moves=n --oneshot)
++ USE='-dracut -efistub -grub -refind -systemd -systemd-boot -ugrd -uki -ukify'
++ emerge --ignore-default-opts --package-moves=n --oneshot =sys-kernel/installkernel-70-r1::gentoo
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.77 s (backtrack: 0/20).
+
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) sys-kernel/installkernel-70-r1::gentoo
+ * installkernel-70.tar.gz BLAKE2B SHA512 size ;-) ...                   [ ok ]
+>>> Unpacking source...
+>>> Unpacking 'installkernel-70.tar.gz' to /var/tmp/portage/sys-kernel/installkernel-70-r1/work
+>>> Source unpacked in /var/tmp/portage/sys-kernel/installkernel-70-r1/work
+>>> Preparing source in /var/tmp/portage/sys-kernel/installkernel-70-r1/work/installkernel-gentoo-70 ...
+>>> Source prepared.
+>>> Configuring source in /var/tmp/portage/sys-kernel/installkernel-70-r1/work/installkernel-gentoo-70 ...
+>>> Source configured.
+>>> Compiling source in /var/tmp/portage/sys-kernel/installkernel-70-r1/work/installkernel-gentoo-70 ...
+>>> Source compiled.
+>>> Test phase [not enabled]: sys-kernel/installkernel-70-r1
+
+>>> Install sys-kernel/installkernel-70-r1 into /var/tmp/portage/sys-kernel/installkernel-70-r1/image
+>>> Completed installing sys-kernel/installkernel-70-r1 into /var/tmp/portage/sys-kernel/installkernel-70-r1/image
+
+ [32m*[0m Final size of build directory: 212 KiB
+ [32m*[0m Final size of installed tree:   88 KiB
+
+
+>>> Installing (1 of 1) sys-kernel/installkernel-70-r1::gentoo
+
+>>> Completed (1 of 1) sys-kernel/installkernel-70-r1::gentoo
+
+ * GNU info directory index is up-to-date.
++ USE='-initramfs devel'
++ emerge --ignore-default-opts --package-moves=n --oneshot --nodeps sys-kernel/kitty-kernel-bin::kitty
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+
+>>> Verifying ebuild manifests
+
+>>> Running pre-merge checks for sys-kernel/kitty-kernel-bin-7.3.8
+ [32m*[0m Assuming you do not have a separate /boot partition.
+ [33;01m*[0m sys-kernel/linux-firmware not found installed on your system.
+ [33;01m*[0m This package provides various firmware files that may be needed
+ [33;01m*[0m for your hardware to work.  If in doubt, it is recommended
+ [33;01m*[0m to pause or abort the build process and install it before
+ [33;01m*[0m resuming.
+ [32;01m*[0m 
+ [32;01m*[0m If you decide to install linux-firmware later, you can rebuild
+ [32;01m*[0m the initramfs via issuing a command equivalent to:
+ [32;01m*[0m 
+ [32;01m*[0m     emerge --config sys-kernel/kitty-kernel-bin:7.3.8
+ [33;01m*[0m 
+ [33;01m*[0m WARNING: The default distribution kernel configuration is designed
+ [33;01m*[0m to be used with an initramfs! Although possible, there is no guarantee
+ [33;01m*[0m that distribution kernels will boot without an initramfs.
+ [33;01m*[0m 
+ [33;01m*[0m You have disabled the initramfs USE flag, and as a result the package manager
+ [33;01m*[0m will not enforce the configuration of an initramfs generator in
+ [33;01m*[0m sys-kernel/installkernel.
+ [33;01m*[0m 
+ [33;01m*[0m If you wish to use a custom initramfs generator, then please ensure that
+ [33;01m*[0m /sbin/installkernel is capable of calling it via a kernel installation hook,
+ [33;01m*[0m and is also configured to use it via /etc/kernel/install.conf.
+ [33;01m*[0m 
+ [33;01m*[0m If you wish to boot without an initramfs, then please ensure that
+ [33;01m*[0m all kernel drivers required to boot your system are built into the
+ [33;01m*[0m kernel by modifying the default distribution kernel configuration
+ [33;01m*[0m using /etc/kernel/config.d
+ [33;01m*[0m 
+ [33;01m*[0m Please refer to the installkernel and distribution kernel documentation:
+ [33;01m*[0m     https://wiki.gentoo.org/wiki/Installkernel
+ [33;01m*[0m     https://wiki.gentoo.org/wiki/Project:Distribution_Kernel
+
+>>> Emerging (1 of 1) sys-kernel/kitty-kernel-bin-7.3.8::kitty
+ * kitty-thinkpad-7.3.8-574ab6169f36684d068e-image.tar.gz BLAKE2B SHA512 size ;-) ...            [ ok ]
+ * kitty-thinkpad-7.3.8-574ab6169f36684d068e-modules.tar.gz BLAKE2B SHA512 size ;-) ...              [ ok ]
+ * kitty-thinkpad-7.3.8-574ab6169f36684d068e-manifest.json BLAKE2B SHA512 size ;-) ...             [ ok ]
+ * kitty-thinkpad-7.3.8-574ab6169f36684d068e-module-devel.tar.gz BLAKE2B SHA512 size ;-) ...                   [ ok ]
+>>> Unpacking source...
+>>> Unpacking 'kitty-thinkpad-7.3.8-574ab6169f36684d068e-image.tar.gz' to /var/tmp/portage/sys-kernel/kitty-kernel-bin-7.3.8/work/image
+>>> Unpacking 'kitty-thinkpad-7.3.8-574ab6169f36684d068e-modules.tar.gz' to /var/tmp/portage/sys-kernel/kitty-kernel-bin-7.3.8/work/modules
+>>> Unpacking 'kitty-thinkpad-7.3.8-574ab6169f36684d068e-module-devel.tar.gz' to /var/tmp/portage/sys-kernel/kitty-kernel-bin-7.3.8/work/module-devel
+>>> Source unpacked in /var/tmp/portage/sys-kernel/kitty-kernel-bin-7.3.8/work
+>>> Preparing source in /var/tmp/portage/sys-kernel/kitty-kernel-bin-7.3.8/work ...
+>>> Source prepared.
+>>> Configuring source in /var/tmp/portage/sys-kernel/kitty-kernel-bin-7.3.8/work ...
+>>> Source configured.
+>>> Compiling source in /var/tmp/portage/sys-kernel/kitty-kernel-bin-7.3.8/work ...
+>>> Source compiled.
+ [32m*[0m Skipping make test/check due to ebuild restriction.
+>>> Test phase [disabled because of RESTRICT=test]: sys-kernel/kitty-kernel-bin-7.3.8
+
+>>> Install sys-kernel/kitty-kernel-bin-7.3.8 into /var/tmp/portage/sys-kernel/kitty-kernel-bin-7.3.8/image
+>>> Completed installing sys-kernel/kitty-kernel-bin-7.3.8 into /var/tmp/portage/sys-kernel/kitty-kernel-bin-7.3.8/image
+
+ [32m*[0m Final size of build directory:   39532 KiB (38.6 MiB)
+ [32m*[0m Final size of installed tree:  1203292 KiB ( 1.1 GiB)
+
+[33m * [39;49;00mQA Notice: Unresolved soname dependencies:
+[33m * [39;49;00m
+[33m * [39;49;00m	/usr/src/linux-7.3.8/scripts/sign-file: libcrypto.so.4
+[33m * [39;49;00m	/usr/src/linux-7.3.8/tools/objtool/objtool: libopcodes-2.47.0.gentoo-sys-libs-binutils-libs-st-def.so
+[33m * [39;49;00m
+
+>>> Installing (1 of 1) sys-kernel/kitty-kernel-bin-7.3.8::kitty
+[33m * [39;49;00mQA Notice: Symbolic link /usr/src/linux-7.3.8/scripts/kernel-doc points to /usr/src/linux-7.3.8/tools/docs/kernel-doc which does not exist.
+ [32m*[0m Updating /usr/src/linux symlink ...
+[A[72C [34;01m[ [32;01mok[34;01m ][0m
+ [32m*[0m Assuming you do not have a separate /boot partition.
+ [32m*[0m Installing the kernel via installkernel ...
+Reading /usr/lib/kernel/install.conf...
+Read configuration layout=compat
+Read configuration initrd_generator=none
+Read configuration uki_generator=none
+
+Running /usr/lib/kernel/preinst.d/05-check-chroot.install 7.3.8 /usr/src/linux-7.3.8/arch/x86/boot/bzImage...
+
+
+Hook /usr/lib/kernel/preinst.d/05-check-chroot.install finished successfully
+
+
+Running /usr/lib/kernel/preinst.d/99-check-diskspace.install 7.3.8 /usr/src/linux-7.3.8/arch/x86/boot/bzImage...
+
+ [1;32m*[0m Checking available disk space on /boot...
+ [1;32m*[0m Disk space okay. Need at least 34732 KiB, found 2240812 KiB.
+
+Hook /usr/lib/kernel/preinst.d/99-check-diskspace.install finished successfully
+
+Installing kernel image for 7.3.8...
+Installing System.map for 7.3.8...
+Installing config for 7.3.8...
+
+Running /usr/lib/kernel/postinst.d/99-write-log.install 7.3.8 /boot/vmlinuz-7.3.8...
+
+ [1;32m*[0m Appending installed kernel to /var/log/installkernel.log...
+
+Hook /usr/lib/kernel/postinst.d/99-write-log.install finished successfully
+
+[A[72C [34;01m[ [32;01mok[34;01m ][0m
+
+>>> Completed (1 of 1) sys-kernel/kitty-kernel-bin-7.3.8::kitty
+
+ * Messages for package sys-kernel/kitty-kernel-bin-7.3.8:
+
+ * sys-kernel/linux-firmware not found installed on your system.
+ * This package provides various firmware files that may be needed
+ * for your hardware to work.  If in doubt, it is recommended
+ * to pause or abort the build process and install it before
+ * resuming.
+ * If you decide to install linux-firmware later, you can rebuild
+ * the initramfs via issuing a command equivalent to:
+ *     emerge --config sys-kernel/kitty-kernel-bin:7.3.8
+ * WARNING: The default distribution kernel configuration is designed
+ * to be used with an initramfs! Although possible, there is no guarantee
+ * that distribution kernels will boot without an initramfs.
+ * You have disabled the initramfs USE flag, and as a result the package manager
+ * will not enforce the configuration of an initramfs generator in
+ * sys-kernel/installkernel.
+ * If you wish to use a custom initramfs generator, then please ensure that
+ * /sbin/installkernel is capable of calling it via a kernel installation hook,
+ * and is also configured to use it via /etc/kernel/install.conf.
+ * If you wish to boot without an initramfs, then please ensure that
+ * all kernel drivers required to boot your system are built into the
+ * kernel by modifying the default distribution kernel configuration
+ * using /etc/kernel/config.d
+ * Please refer to the installkernel and distribution kernel documentation:
+ *     https://wiki.gentoo.org/wiki/Installkernel
+ *     https://wiki.gentoo.org/wiki/Project:Distribution_Kernel
+
+ * GNU info directory index is up-to-date.
++ portageq has_version / sys-kernel/kitty-kernel-bin::kitty
+++ cat /usr/src/linux-7.3.8/include/config/kernel.release
++ test 7.3.8 = 7.3.8
++ test -f /lib/modules/7.3.8/build/Module.symvers
++ grep -F 'obj /usr/src/linux-7.3.8/tools/objtool/objtool ' /var/db/pkg/sys-kernel/kitty-kernel-bin-7.3.8/CONTENTS
+obj /usr/src/linux-7.3.8/tools/objtool/objtool 7a9ebcd544813433f67deb932a8d6f44 1796516699
++ ldd /lib/modules/7.3.8/build/tools/objtool/objtool
+	linux-vdso.so.1 (0x00007f502d24e000)
+	libelf.so.1 => /usr/lib64/libelf.so.1 (0x00007f502c807000)
+	libxxhash.so.0 => /usr/lib64/libxxhash.so.0 (0x00007f502c7fb000)
+	libopcodes-2.47.0.gentoo-sys-libs-binutils-libs-st-def.so => /usr/lib64/libopcodes-2.47.0.gentoo-sys-libs-binutils-libs-st-def.so (0x00007f502c73a000)
+	libc.so.6 => /usr/lib64/libc.so.6 (0x00007f502c544000)
+	libz.so.1 => /usr/lib64/libz.so.1 (0x00007f502c529000)
+	libbfd-2.47.0.gentoo-sys-libs-binutils-libs-st-def.so => /usr/lib64/libbfd-2.47.0.gentoo-sys-libs-binutils-libs-st-def.so (0x00007f502c3ee000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007f502d250000)
+	libsframe.so.3 => /usr/lib64/libsframe.so.3 (0x00007f502c3e3000)
++ ldd /lib/modules/7.3.8/build/scripts/sign-file
+	linux-vdso.so.1 (0x00007f54781fd000)
+	libcrypto.so.4 => /usr/lib64/libcrypto.so.4 (0x00007f5477c00000)
+	libc.so.6 => /usr/lib64/libc.so.6 (0x00007f5477a0a000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007f54781ff000)
++ mkdir /tmp/extension
++ cat
++ printf 'obj-m := kitty_extension.o\n'
++ make -C /lib/modules/7.3.8/build M=/tmp/extension -j2 modules
+make: Entering directory '/usr/src/linux-7.3.8'
+make[1]: Entering directory '/tmp/extension'
+warning: pahole version differs from the one used to build the kernel
+  The kernel was built with: 132
+  You are using:             0
+  CC [M]  kitty_extension.o
+  MODPOST Module.symvers
+WARNING: modpost: kitty_extension.ko: missing MODULE_DESCRIPTION()
+  CC [M]  kitty_extension.mod.o
+  CC [M]  .module-common.o
+  LD [M]  kitty_extension.ko
+  BTF [M] kitty_extension.ko
+Skipping BTF generation for kitty_extension.ko due to unavailability of vmlinux
+make[1]: Leaving directory '/tmp/extension'
+make: Leaving directory '/usr/src/linux-7.3.8'
++ modinfo --field vermagic /tmp/extension/kitty_extension.ko
++ grep '^7.3.8 '
+7.3.8 SMP preempt mod_unload 
++ printf 'External module built through the installed Kitty development tree.\n'
+External module built through the installed Kitty development tree.
+     Avail
+5705539584

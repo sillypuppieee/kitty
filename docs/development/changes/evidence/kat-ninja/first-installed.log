@@ -1,0 +1,30 @@
++ [[ ehxBc != *i* ]]
++ return
++ tar -C /scratch/payload -cf - .
++ tar --keep-directory-symlink -xf - -C /
++ /usr/bin/python3 -c 'from _emerge import kitty_events; from portage.util import _whirlpool; print(kitty_events.__file__); print(_whirlpool.__file__)'
+/usr/lib/python3.14/site-packages/_emerge/kitty_events.py
+/usr/lib/python3.14/site-packages/portage/util/_whirlpool.cpython-314-x86_64-linux-gnu.so
++ exec
++ KITTY_EVENT_FD=3
++ /usr/bin/emerge --version
+Traceback (most recent call last):
+  File "/usr/bin/emerge", line 64, in main
+    retval = emerge_main()
+  File "/usr/lib/python3.14/site-packages/_emerge/main.py", line 1279, in emerge_main
+    from _emerge.actions import load_emerge_config, run_action
+  File "/usr/lib/python3.14/site-packages/_emerge/actions.py", line 78, in <module>
+    from _emerge import _depgraph_fork
+  File "/usr/lib/python3.14/site-packages/_emerge/_depgraph_fork.py", line 26, in <module>
+    from _emerge.depgraph import _scheduler_graph_config
+  File "/usr/lib/python3.14/site-packages/_emerge/depgraph.py", line 96, in <module>
+    from _emerge.FakeVartree import FakeVartree
+  File "/usr/lib/python3.14/site-packages/_emerge/FakeVartree.py", line 9, in <module>
+    from portage.dbapi.vartree import vartree
+  File "/usr/lib/python3.14/site-packages/portage/dbapi/vartree.py", line 34, in <module>
+    from _emerge.EbuildPhase import EbuildPhase
+  File "/usr/lib/python3.14/site-packages/_emerge/EbuildPhase.py", line 45, in <module>
+    from _emerge.EbuildProcess import EbuildProcess
+  File "/usr/lib/python3.14/site-packages/_emerge/EbuildProcess.py", line 5, in <module>
+    from _emerge.kitty_ninja_progress import STATUS
+ModuleNotFoundError: No module named '_emerge.kitty_ninja_progress'

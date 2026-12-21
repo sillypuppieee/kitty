@@ -1,0 +1,5 @@
+qemu-system-x86_64: -qmp unix:/tmp/kitty-qemu-lk54zq1e/qmp,server=on,wait=off: Failed to bind socket to /tmp/kitty-qemu-lk54zq1e/qmp: Operation not permitted
+Traceback (most recent call last):
+  File "/home/lillie/Projects/kitty/scripts/testing/kitty-iso", line 89, in <module>
+    raise RuntimeError("Guest exited before reaching the live shell")
+RuntimeError: Guest exited before reaching the live shell

@@ -1,0 +1,91 @@
+++ dirname scripts/testing/kitty-kernel-ebuild
++ cd scripts/testing/../..
++ variant=ebuild-001
++ [[ ebuild-001 =~ ^ebuild-[a-z0-9-]+$ ]]
++ work=/home/lillie/Projects/kitty/build/kernel/ebuild-001
++ source=/home/lillie/Projects/kitty/kernel/source/linux-7.3.8
++ stage=/home/lillie/Projects/kitty/build/portage/migration-001/root
++ package=/home/lillie/Projects/kitty/repositories/official/sys-kernel/kitty-kernel
++ ebuild=/var/db/repos/kitty/sys-kernel/kitty-kernel/kitty-kernel-7.3.8-r2.ebuild
++ builddir=/var/tmp/portage/sys-kernel/kitty-kernel-7.3.8-r2
++ df -B1 .
+Filesystem       1B-blocks        Used  Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 85797396480 6269788160  94% /home/lillie/Projects/kitty
++ printf '%s\n' 'Estimated peak for the source overlay and package configuration: 128 MiB.'
+Estimated peak for the source overlay and package configuration: 128 MiB.
+++ df -B1 --output=avail .
+++ tail -1
++ available=6269788160
++ ((  available >= 5 * 1024 ** 3 + 128 * 1024 ** 2  ))
++ test -d /home/lillie/Projects/kitty/build/portage/migration-001/root
+++ git -C /home/lillie/Projects/kitty/kernel/source/linux-7.3.8 status --porcelain
++ test -z ''
++ test '!' -e /home/lillie/Projects/kitty/build/kernel/ebuild-001
++ tools/kitty-clean --claim build/kernel/ebuild-001 --subsystem kernel --kind intermediate
+{
+  "claimed": "2026-12-16T21:13:44.328000+00:00",
+  "inode": 1911096,
+  "kind": "intermediate",
+  "path": "build/kernel/ebuild-001",
+  "subsystem": "kernel",
+  "type": "Kitty build directory"
+}
++ exec
++ flock -s 8
++ cmp kernel/patches/diagnostics/0001-boot-release-marker.patch /home/lillie/Projects/kitty/repositories/official/sys-kernel/kitty-kernel/files/0001-boot-release-marker.patch
++ cmp kernel/patches/branding/0002-kitty-boot-identity.patch /home/lillie/Projects/kitty/repositories/official/sys-kernel/kitty-kernel/files/0002-kitty-boot-identity.patch
++ printf '%s  %s\n' b57719fd16077f9a26d7cff2c09a2ed175b59817ff6c0f11c45101ae04a2861d /home/lillie/Projects/kitty/repositories/official/sys-kernel/kitty-kernel/files/thinkpad-7.3.8.config
++ sha256sum --check --strict
+/home/lillie/Projects/kitty/repositories/official/sys-kernel/kitty-kernel/files/thinkpad-7.3.8.config: OK
++ mkdir -p /home/lillie/Projects/kitty/build/kernel/ebuild-001/pristine/init
++ git -C /home/lillie/Projects/kitty/kernel/source/linux-7.3.8 diff --name-only 'HEAD^' HEAD
++ printf 'init/Kconfig\ninit/main.c\n'
++ cmp - /home/lillie/Projects/kitty/build/kernel/ebuild-001/downstream-files
++ IFS=
++ read -r path
++ git -C /home/lillie/Projects/kitty/kernel/source/linux-7.3.8 show 'HEAD^:init/Kconfig'
++ IFS=
++ read -r path
++ git -C /home/lillie/Projects/kitty/kernel/source/linux-7.3.8 show 'HEAD^:init/main.c'
++ IFS=
++ read -r path
++ mkdir -m 700 /home/lillie/Projects/kitty/build/kernel/ebuild-001/key-export
++ gpg --no-options --batch --homedir /home/lillie/Projects/kitty/build/kernel/ebuild-001/key-export --no-default-keyring --keyring /home/lillie/Projects/kitty/kernel/keys/gregkh.gpg --armor --export
++ bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root --setenv KITTY_TEST_EBUILD /var/db/repos/kitty/sys-kernel/kitty-kernel/kitty-kernel-7.3.8-r2.ebuild --setenv KITTY_TEST_BUILD_DIR /var/tmp/portage/sys-kernel/kitty-kernel-7.3.8-r2 --overlay-src /home/lillie/Projects/kitty/build/portage/migration-001/root --tmp-overlay / --dev /dev --proc /proc --tmpfs /tmp --ro-bind /home/lillie/Projects/kitty/upstream/gentoo /var/db/repos/gentoo --ro-bind /home/lillie/Projects/kitty/repositories/official /var/db/repos/kitty --ro-bind /home/lillie/Projects/kitty/sources/kernel /distfiles --ro-bind /home/lillie/Projects/kitty/build/kernel/ebuild-001/pristine /pristine --ro-bind /home/lillie/Projects/kitty/build/kernel/ebuild-001/kernel.org.asc /usr/share/openpgp-keys/kernel.org.asc --overlay-src /home/lillie/Projects/kitty/kernel/source/linux-7.3.8 --tmp-overlay /var/tmp/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/linux-7.3.8 --tmpfs /var/tmp/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/linux-7.3.8/.git -- /bin/bash -euxo pipefail -c $'\n    mkdir -p /etc/portage/repos.conf\n    printf "[kitty]\\nlocation = /var/db/repos/kitty\\nauto-sync = no\\n" > /etc/portage/repos.conf/kitty.conf\n    export FEATURES="-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news noauto"\n    export DISTDIR=/distfiles MAKEOPTS=-j2 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false\n    ebuild "$KITTY_TEST_EBUILD" setup\n    src="$KITTY_TEST_BUILD_DIR/work/linux-7.3.8"\n    cp /pristine/init/{Kconfig,main.c} "$src/init/"\n    cp "$KITTY_TEST_EBUILD" /tmp/kernel-unpack.ebuild\n    T=$(mktemp -d)\n    PV=7.3.8\n    BROOT=\n    inherit() { :; }\n    ver_cut() { printf "%s\\n" 7; }\n    die() { printf "%s\\n" "$*" >&2; exit 1; }\n    unpack() { test "$1" = linux-7.3.8.tar.xz; }\n    (source /tmp/kernel-unpack.ebuild; src_unpack)\n    touch "$KITTY_TEST_BUILD_DIR/.unpacked"\n    mkdir -p /etc/kernel/config.d\n    printf "CONFIG_LOCALVERSION=\\"-fixture\\"\\nCONFIG_LOCALVERSION_AUTO=y\\n" > /etc/kernel/config.d/99-fixture.config\n    ebuild "$KITTY_TEST_EBUILD" prepare\n    ebuild "$KITTY_TEST_EBUILD" configure\n    prepared="$KITTY_TEST_BUILD_DIR/work/modprep"\n    test "$(cat "$prepared/include/config/kernel.release")" = 7.3.8\n    grep -Fx "CONFIG_LOCALVERSION=\\"\\"" "$prepared/.config"\n    grep -Fx "# CONFIG_LOCALVERSION_AUTO is not set" "$prepared/.config"\n    grep -Fx "CONFIG_DEFAULT_HOSTNAME=\\"kitty\\"" "$prepared/.config"\n    grep -Fx -e CONFIG_KITTY_BRANDING=y -e CONFIG_KITTY_BOOT_DIAGNOSTICS=y \\\n        -e CONFIG_BT_HCIBTUSB=y -e CONFIG_MT7921E=y -e CONFIG_DRM_AMDGPU=m \\\n        -e CONFIG_MODULE_SIG=y -e CONFIG_MODULE_SIG_FORCE=y "$prepared/.config" |\n        tee /tmp/asserted-config\n    test "$(wc -l </tmp/asserted-config)" = 7\n    printf "Kitty ebuild configured kernel %s\\n" "$(cat "$prepared/include/config/kernel.release")"\n'
++ [[ ehuxBc != *i* ]]
++ return
++ mkdir -p /etc/portage/repos.conf
++ printf '[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n'
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news noauto'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news noauto'
++ export DISTDIR=/distfiles MAKEOPTS=-j2 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ DISTDIR=/distfiles
++ MAKEOPTS=-j2
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ ebuild /var/db/repos/kitty/sys-kernel/kitty-kernel/kitty-kernel-7.3.8-r2.ebuild setup
+ * checking linux-7.3.8.tar.sign ;-) ...                                 [ ok ]
+ * checking linux-7.3.8.tar.xz ;-) ...                                   [ ok ]
+ [32m*[0m Checking whether python3_14 is suitable ...
+ [32m*[0m   dev-lang/python:3.14 ...
+[A[72C [34;01m[ [32;01mok[34;01m ][0m
+ [32m*[0m Using python3.14 to build (via PYTHON_COMPAT iteration)
++ src=/var/tmp/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/linux-7.3.8
++ cp /pristine/init/Kconfig /pristine/init/main.c /var/tmp/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/linux-7.3.8/init/
++ cp /var/db/repos/kitty/sys-kernel/kitty-kernel/kitty-kernel-7.3.8-r2.ebuild /tmp/kernel-unpack.ebuild
+++ mktemp -d
++ T=/tmp/tmp.WeUTXWKlUG
++ PV=7.3.8
++ BROOT=
++ source /tmp/kernel-unpack.ebuild
+++ EAPI=8
+++ inherit kernel-build
+++ :
+++ DESCRIPTION='Kitty kernel for the ThinkPad E14 Gen 3 AMD'
+++ HOMEPAGE=https://www.kernel.org/
++++ ver_cut 1
++++ printf '%s\n' 7
++++ ver_cut 1
++++ printf '%s\n' 7
+++ SRC_URI=$'\n\thttps://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.xz\n\thttps://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.sign\n'
+/tmp/kernel-unpack.ebuild: line 14: WORKDIR: unbound variable

@@ -1,0 +1,105 @@
++ cd releases/iso
++ sha256sum --strict -c kitty-development-amd64.iso.sha256
+kitty-development-amd64.iso: OK
++ for member in "${members[@]}"
++ file=build/iso/standalone-001/iso/boot/stage.cpio.zst
++ test -f build/iso/standalone-001/iso/boot/stage.cpio.zst
+++ bsdtar -xOf releases/iso/kitty-development-amd64.iso boot/stage.cpio.zst
+++ sha256sum
+++ cut '-d ' -f1
++ digest=4f54375e546b71603f8e002f8bb24054097ba0e05109ad3ff0c663aa61b722d9
+++ sha256sum build/iso/standalone-001/iso/boot/stage.cpio.zst
+++ cut '-d ' -f1
++ local_digest=4f54375e546b71603f8e002f8bb24054097ba0e05109ad3ff0c663aa61b722d9
++ test 4f54375e546b71603f8e002f8bb24054097ba0e05109ad3ff0c663aa61b722d9 = 4f54375e546b71603f8e002f8bb24054097ba0e05109ad3ff0c663aa61b722d9
++ printf '%s  %s\n' 4f54375e546b71603f8e002f8bb24054097ba0e05109ad3ff0c663aa61b722d9 build/iso/standalone-001/iso/boot/stage.cpio.zst
++ sha256sum --strict -c docs/development/changes/evidence/storage-iso-duplicates/standalone-001-embedded.sha256
+build/iso/standalone-001/iso/boot/stage.cpio.zst: OK
+{
+  "evidence": {
+    "build": [
+      {
+        "path": "docs/development/changes/evidence/kitty-iso/build.log",
+        "sha256": "b61930b889816cc901327c26b6660153303e85e4182f6af09af3a45109736761"
+      },
+      {
+        "path": "docs/development/changes/evidence/storage-iso-duplicates/standalone-001-proof.log",
+        "sha256": "77cf4aa3f2be8fd33273bc77985a52fdd4fc9af33dbb9de458197eec9f9ec81e"
+      }
+    ],
+    "configuration": [
+      {
+        "path": "kernel/configs/thinkpad-e14-gen3.conf",
+        "sha256": "55a6471a52ea263015b91dd4bee7d069c57dd94c2f856d7ce7747e1c50424b34"
+      }
+    ],
+    "documentation": [
+      {
+        "path": "docs/development/changes/ISO-001.md",
+        "sha256": "01db1d234259630a02b2a3b50296312638062221e4b1a63684bc3eeb5089edfe"
+      }
+    ],
+    "package": [
+      {
+        "path": "releases/iso/kitty-development-amd64.iso",
+        "sha256": "b8a4e729648cba82cca59022b8188ca52efff4672e8da101ab15eb45a390827e"
+      },
+      {
+        "path": "releases/iso/kitty-development-amd64.iso.sha256",
+        "sha256": "9b27db890d7af1e48c521da546bf4e4db3f645b678d7f97ee0b536af8349db1f"
+      }
+    ],
+    "reproduction": [
+      {
+        "path": "docs/development/changes/evidence/storage-iso-duplicates/standalone-001-embedded.sha256",
+        "sha256": "338c9152e4327c91be46202d95e13694414b48cccff8988f7c873e3482587d3b"
+      }
+    ],
+    "source": [
+      {
+        "path": "releases/checksums/stage3-amd64-openrc-20261206T170153Z.tar.xz.sha256",
+        "sha256": "d57a487d434d8df3487ed363ae7d0bbd44506c955a24c90fd38ab5f36520111f"
+      },
+      {
+        "path": "kernel/manifests/release-7.3.8-thinkpad.json",
+        "sha256": "cf956f84c1ee2a2044117c434dbefd30c2583080523e77666d350f671a0a714d"
+      }
+    ],
+    "test": [
+      {
+        "path": "docs/development/changes/evidence/kitty-iso/serial.log",
+        "sha256": "82e6a7abcdbe723629fadbe9a2d05856cee8f80b46cf8b2ca40f0c84d597c52d"
+      }
+    ]
+  },
+  "file_sha256": {
+    "build/iso/standalone-001/iso/boot/stage.cpio.zst": "4f54375e546b71603f8e002f8bb24054097ba0e05109ad3ff0c663aa61b722d9"
+  },
+  "id": "iso-standalone-001-embedded-output",
+  "items": [
+    {
+      "bytes": 369307981,
+      "device": 66310,
+      "fingerprint": "96fb7690b0f70f2321754db91af7a8212ce30d3dcd0d2d1f31c00fce62ddc20b",
+      "inode": 2432778,
+      "owner": {
+        "inode": 2432706,
+        "marker_sha256": "459dc3287ca223905719597f334da7604c4dea40761042bd9f1bcd11bb1bc943",
+        "path": "build/iso/standalone-001"
+      },
+      "path": "build/iso/standalone-001/iso/boot/stage.cpio.zst",
+      "sha256": "4f54375e546b71603f8e002f8bb24054097ba0e05109ad3ff0c663aa61b722d9"
+    }
+  ],
+  "kind": "intermediate",
+  "paths": [
+    "build/iso/standalone-001/iso/boot/stage.cpio.zst"
+  ],
+  "reason": "Byte-identical large staging files embedded in the preserved verified ISO.",
+  "reproduce": "Extract each recorded member from releases/iso/kitty-development-amd64.iso with bsdtar -xOf.",
+  "revision": "45f73ef6dbf18be746ab5413f80e504fe83a6328",
+  "schema": 1,
+  "sealed": "2026-12-18T16:38:16.734063+00:00",
+  "state": "verified",
+  "subsystem": "iso"
+}

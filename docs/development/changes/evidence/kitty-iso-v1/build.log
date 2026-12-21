@@ -1,0 +1,58 @@
+{
+  "claimed": "2026-12-16T13:40:58.925464+00:00",
+  "inode": 2434834,
+  "kind": "intermediate",
+  "path": "build/iso/v1-stage-001",
+  "subsystem": "iso",
+  "type": "Kitty build directory"
+}
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 79373492224 12693692416  87% /home/lillie/Projects/kitty
+gpgv: Signature made Sun Dec  6 17:41:06 2026 GMT
+gpgv:                using RSA key 534E4209AB49EEE1C19D96162C44695DB9F6043D
+gpgv: Good signature from "Gentoo Linux Release Engineering (Automated Weekly Release Key) <releng@gentoo.org>"
+7.3.8-debug.tar.gz: OK
+7.3.8-headers.tar.gz: OK
+7.3.8-identity.tar.gz: OK
+7.3.8-image.tar.gz: OK
+7.3.8-module-devel.tar.gz: OK
+7.3.8-modules.tar.gz: OK
+29217 blocks
+xorriso 1.5.8.pl02 : RockRidge filesystem manipulator, libburnia project.
+
+Drive current: -outdev 'stdio:/home/lillie/Projects/kitty/build/iso/v1-stage-001/kitty.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data, 11.4g free
+Added to ISO image: directory '/'='/home/lillie/Projects/kitty/build/iso/v1-stage-001/iso'
+xorriso : UPDATE :       4 files added in 1 seconds
+xorriso : UPDATE :       4 files added in 1 seconds
+xorriso : WARNING : EFI boot equipment is provided but no directory /EFI/BOOT
+xorriso : WARNING : will emerge in the ISO filesystem. A popular method to
+xorriso : WARNING : prepare a USB stick on MS-Windows relies on having in the
+xorriso : WARNING : ISO filesystem a copy of the EFI System Partition tree.
+xorriso : UPDATE :  23.56% done
+xorriso : UPDATE :  47.70% done
+xorriso : UPDATE :  98.74% done
+ISO image produced: 194239 sectors
+Written to medium : 194239 sectors at LBA 0
+Writing to 'stdio:/home/lillie/Projects/kitty/build/iso/v1-stage-001/kitty.iso' completed successfully.
+
+xorriso 1.5.8.pl02 : RockRidge filesystem manipulator, libburnia project.
+
+xorriso : NOTE : Loading ISO image tree from LBA 0
+xorriso : UPDATE :       5 nodes read in 1 seconds
+xorriso : NOTE : Detected El-Torito boot information which currently is set to be discarded
+Drive current: -indev '/home/lillie/Projects/kitty/build/iso/v1-stage-001/kitty.iso'
+Media current: stdio file, overwriteable
+Media status : is written , is appendable
+Boot record  : El Torito
+Media summary: 1 session, 194239 data blocks,  379m data, 11.1g free
+Volume id    : 'KITTY_DEV'
+El Torito catalog  : 33  1
+El Torito cat path : /boot.catalog
+El Torito images   :   N  Pltf  B   Emul  Ld_seg  Hdpt  Ldsiz         LBA
+El Torito boot img :   1  UEFI  y   none  0x0000  0x00   5760          34
+El Torito img path :   1  /boot/efi.img
+Filesystem       1B-blocks        Used   Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 80186445824 11880738816  88% /home/lillie/Projects/kitty

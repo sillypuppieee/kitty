@@ -1,0 +1,59 @@
+++ dirname scripts/testing/kitty-source-format
++ cd scripts/testing/../..
++ tool=/home/lillie/Projects/kitty/kitty/source/kitty-source
+++ mktemp -d
++ scratch=/tmp/tmp.RAyTbhW9qs
++ trap 'rm -rf -- "$scratch"' EXIT
++ git init -q /tmp/tmp.RAyTbhW9qs/source
++ printf 'old value\n'
++ printf 'retired\n'
++ git -C /tmp/tmp.RAyTbhW9qs/source add .
++ git -C /tmp/tmp.RAyTbhW9qs/source -c user.name=Fixture -c user.email=fixture@kitty.invalid commit -qm Baseline
++ git clone -q /tmp/tmp.RAyTbhW9qs/source /tmp/tmp.RAyTbhW9qs/target
++ printf '[kat]\nnew value\n'
++ printf 'new file\n'
++ git -C /tmp/tmp.RAyTbhW9qs/source rm -q old.txt
++ git -C /tmp/tmp.RAyTbhW9qs/source add new.txt
++ /home/lillie/Projects/kitty/kitty/source/kitty-source export app-test/demo --version 1 --repository fixture --workspace /tmp/tmp.RAyTbhW9qs/source --output /tmp/tmp.RAyTbhW9qs/demo.kat
+/tmp/tmp.RAyTbhW9qs/demo.kat
++ /home/lillie/Projects/kitty/kitty/source/kitty-source inspect /tmp/tmp.RAyTbhW9qs/demo.kat
+{
+  "kat": {
+    "format": 1,
+    "name": "app-test/demo"
+  },
+  "package": {
+    "atom": "app-test/demo",
+    "version": "1",
+    "repository": "fixture",
+    "baseline": "4e22aaf9a17271bdc7c9ad9c24c324bb301abecc"
+  }
+}
+ demo.txt |    3 ++-
+ new.txt  |    1 +
+ old.txt  |    1 -
+ 3 files changed, 3 insertions(+), 2 deletions(-)
+ create mode 100644 new.txt
+ delete mode 100644 old.txt
++ /home/lillie/Projects/kitty/kitty/source/kitty-source import /tmp/tmp.RAyTbhW9qs/demo.kat --workspace /tmp/tmp.RAyTbhW9qs/target --dry-run
+Patch applies to the exact baseline
+++ git -C /tmp/tmp.RAyTbhW9qs/target status --porcelain
++ test -z ''
++ /home/lillie/Projects/kitty/kitty/source/kitty-source import /tmp/tmp.RAyTbhW9qs/demo.kat --workspace /tmp/tmp.RAyTbhW9qs/target
+Applied to the development workspace
++ cmp /tmp/tmp.RAyTbhW9qs/source/demo.txt /tmp/tmp.RAyTbhW9qs/target/demo.txt
++ cmp /tmp/tmp.RAyTbhW9qs/source/new.txt /tmp/tmp.RAyTbhW9qs/target/new.txt
++ test '!' -e /tmp/tmp.RAyTbhW9qs/target/old.txt
++ sed s@b/demo.txt@b/../escape.txt@g /tmp/tmp.RAyTbhW9qs/demo.kat
++ /home/lillie/Projects/kitty/kitty/source/kitty-source inspect /tmp/tmp.RAyTbhW9qs/unsafe.kat
+kitty-source: Unsafe or unsupported patch path: b/../escape.txt
++ test '!' -e /tmp/tmp.RAyTbhW9qs/escape.txt
++ git clone -q /tmp/tmp.RAyTbhW9qs/source /tmp/tmp.RAyTbhW9qs/wrong-baseline
++ printf 'different version\n'
++ git -C /tmp/tmp.RAyTbhW9qs/wrong-baseline add demo.txt
++ git -C /tmp/tmp.RAyTbhW9qs/wrong-baseline -c user.name=Fixture -c user.email=fixture@kitty.invalid commit -qm Different
++ /home/lillie/Projects/kitty/kitty/source/kitty-source import /tmp/tmp.RAyTbhW9qs/demo.kat --workspace /tmp/tmp.RAyTbhW9qs/wrong-baseline --dry-run
+kitty-source: Workspace tree does not match the modification baseline
+++ git -C /tmp/tmp.RAyTbhW9qs/wrong-baseline status --porcelain
++ test -z ''
++ rm -rf -- /tmp/tmp.RAyTbhW9qs

@@ -1,0 +1,105 @@
++ cd releases/iso
++ sha256sum --strict -c kitty-development-amd64-tooling-001.iso.sha256
+kitty-development-amd64-tooling-001.iso: OK
++ for member in "${members[@]}"
++ file=build/iso/tooling-001/iso/boot/stage.cpio.zst
++ test -f build/iso/tooling-001/iso/boot/stage.cpio.zst
+++ bsdtar -xOf releases/iso/kitty-development-amd64-tooling-001.iso boot/stage.cpio.zst
+++ sha256sum
+++ cut '-d ' -f1
++ digest=016f800cc172e0a017a6bbf76040ac529f02d4f38ce4c77ac7072fe50ccf2529
+++ cut '-d ' -f1
+++ sha256sum build/iso/tooling-001/iso/boot/stage.cpio.zst
++ local_digest=016f800cc172e0a017a6bbf76040ac529f02d4f38ce4c77ac7072fe50ccf2529
++ test 016f800cc172e0a017a6bbf76040ac529f02d4f38ce4c77ac7072fe50ccf2529 = 016f800cc172e0a017a6bbf76040ac529f02d4f38ce4c77ac7072fe50ccf2529
++ printf '%s  %s\n' 016f800cc172e0a017a6bbf76040ac529f02d4f38ce4c77ac7072fe50ccf2529 build/iso/tooling-001/iso/boot/stage.cpio.zst
++ sha256sum --strict -c docs/development/changes/evidence/storage-iso-duplicates/tooling-001-embedded.sha256
+build/iso/tooling-001/iso/boot/stage.cpio.zst: OK
+{
+  "evidence": {
+    "build": [
+      {
+        "path": "docs/development/changes/evidence/kitty-iso-tooling/build.log",
+        "sha256": "594d3c74eb77458695ce3592963afd323302d94403977deaaa2f1ef378ad4630"
+      },
+      {
+        "path": "docs/development/changes/evidence/storage-iso-duplicates/tooling-001-proof.log",
+        "sha256": "fd221444b07df334cf974d83423fe6d6e23f73cd0b4cbe5042af81b84d530852"
+      }
+    ],
+    "configuration": [
+      {
+        "path": "kernel/configs/thinkpad-e14-gen3.conf",
+        "sha256": "55a6471a52ea263015b91dd4bee7d069c57dd94c2f856d7ce7747e1c50424b34"
+      }
+    ],
+    "documentation": [
+      {
+        "path": "docs/development/changes/ISO-002.md",
+        "sha256": "e6a7d4418f7765a1e086458e619928c6afaf4010c1b0afc68034979ec8004fae"
+      }
+    ],
+    "package": [
+      {
+        "path": "releases/iso/kitty-development-amd64-tooling-001.iso",
+        "sha256": "e42e54bfd6ad60f8ffcf3c688e2a1c7bcb75659542bed7c610218e346a25f3bd"
+      },
+      {
+        "path": "releases/iso/kitty-development-amd64-tooling-001.iso.sha256",
+        "sha256": "d7fb39334894968d59bd66cf6f6cde28e2c9e25d34c8571ed93d4f1495323e95"
+      }
+    ],
+    "reproduction": [
+      {
+        "path": "docs/development/changes/evidence/storage-iso-duplicates/tooling-001-embedded.sha256",
+        "sha256": "1a8493a9a53940e10c409ac25d5f5c61497cd30ab0baeef7e340707fc813d933"
+      }
+    ],
+    "source": [
+      {
+        "path": "releases/checksums/stage3-amd64-openrc-20261206T170153Z.tar.xz.sha256",
+        "sha256": "d57a487d434d8df3487ed363ae7d0bbd44506c955a24c90fd38ab5f36520111f"
+      },
+      {
+        "path": "kernel/manifests/release-7.3.8-thinkpad.json",
+        "sha256": "cf956f84c1ee2a2044117c434dbefd30c2583080523e77666d350f671a0a714d"
+      }
+    ],
+    "test": [
+      {
+        "path": "docs/development/changes/evidence/kitty-iso-tooling/serial.log",
+        "sha256": "24e1cbdd2adea3d4ecab722514bd10d473986826b96769e02cd31c4ac07e4642"
+      }
+    ]
+  },
+  "file_sha256": {
+    "build/iso/tooling-001/iso/boot/stage.cpio.zst": "016f800cc172e0a017a6bbf76040ac529f02d4f38ce4c77ac7072fe50ccf2529"
+  },
+  "id": "iso-tooling-001-embedded-output",
+  "items": [
+    {
+      "bytes": 369327689,
+      "device": 66310,
+      "fingerprint": "8de1636b225c071c9e90d12eeec5ca10cad31ec79a0aa4b5ee41b959f14fa2d5",
+      "inode": 2432824,
+      "owner": {
+        "inode": 2432792,
+        "marker_sha256": "f8bd6694e91573895e1ad39d74c94319226132ddabaa26079a745079d0563451",
+        "path": "build/iso/tooling-001"
+      },
+      "path": "build/iso/tooling-001/iso/boot/stage.cpio.zst",
+      "sha256": "016f800cc172e0a017a6bbf76040ac529f02d4f38ce4c77ac7072fe50ccf2529"
+    }
+  ],
+  "kind": "intermediate",
+  "paths": [
+    "build/iso/tooling-001/iso/boot/stage.cpio.zst"
+  ],
+  "reason": "Byte-identical large staging files embedded in the preserved verified ISO.",
+  "reproduce": "Extract each recorded member from releases/iso/kitty-development-amd64-tooling-001.iso with bsdtar -xOf.",
+  "revision": "45f73ef6dbf18be746ab5413f80e504fe83a6328",
+  "schema": 1,
+  "sealed": "2026-12-18T16:38:19.058181+00:00",
+  "state": "verified",
+  "subsystem": "iso"
+}

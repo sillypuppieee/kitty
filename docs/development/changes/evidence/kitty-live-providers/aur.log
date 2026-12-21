@@ -1,0 +1,2 @@
++ curl --fail --show-error --silent --connect-timeout 5 --max-time 10 'https://aur.archlinux.org/rpc/v5/info?arg%5B%5D=paru' -o /tmp/kitty-public-aur-response.json
+curl: (6) Could not resolve host: aur.archlinux.org (Could not contact DNS servers)

@@ -1,0 +1,43 @@
+     Avail
+6270894080
+Estimated peak for the Kitty tools install and file protection tests: 128 MiB.
+{
+  "claimed": "2026-12-16T21:17:31.681521+00:00",
+  "inode": 1911144,
+  "kind": "intermediate",
+  "path": "build/portage/tools-001",
+  "subsystem": "portage",
+  "type": "Kitty build directory"
+}
+kitty-tools-1.0_pre1.tar.gz: OK
++ [[ ehuxBc != *i* ]]
++ return
++ mkdir -p /etc/portage/repos.conf /etc/portage/package.accept_keywords
++ printf '[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n'
++ printf '=sys-apps/kitty-tools-1.0_pre1::kitty ~amd64\n'
++ export DISTDIR=/distfiles CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ DISTDIR=/distfiles
++ CLEAN_DELAY=0
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news'
++ options=(--ignore-default-opts --package-moves=n)
++ tools=sys-apps/kitty-tools::kitty
++ emerge --ignore-default-opts --package-moves=n --oneshot --nodeps sys-apps/kitty-tools::kitty
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+
+!!! All ebuilds that could satisfy "sys-apps/kitty-tools::kitty" have been masked.
+!!! One of the following masked packages is required to complete your request:
+- sys-apps/kitty-tools-1.0_pre1::kitty (masked by: all-rights-reserved license(s))
+A copy of the 'all-rights-reserved' license is located at '/var/db/repos/gentoo/licenses/all-rights-reserved'.
+
+
+For more information, see the MASKED PACKAGES section in the emerge
+man page or refer to the Gentoo Handbook.
+

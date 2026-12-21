@@ -1,0 +1,133 @@
++ cd releases/iso
++ sha256sum --strict -c kitty-development-amd64-v1-stage-003.iso.sha256
+kitty-development-amd64-v1-stage-003.iso: OK
++ for member in "${members[@]}"
++ file=build/iso/v1-stage-003/iso/boot/stage.cpio.zst
++ test -f build/iso/v1-stage-003/iso/boot/stage.cpio.zst
+++ bsdtar -xOf releases/iso/kitty-development-amd64-v1-stage-003.iso boot/stage.cpio.zst
+++ sha256sum
+++ cut '-d ' -f1
++ digest=c5a7d6c3952aaeeff2c442197d9aed20a975f3e31006356dc2e5ac12455e3c35
+++ sha256sum build/iso/v1-stage-003/iso/boot/stage.cpio.zst
+++ cut '-d ' -f1
++ local_digest=c5a7d6c3952aaeeff2c442197d9aed20a975f3e31006356dc2e5ac12455e3c35
++ test c5a7d6c3952aaeeff2c442197d9aed20a975f3e31006356dc2e5ac12455e3c35 = c5a7d6c3952aaeeff2c442197d9aed20a975f3e31006356dc2e5ac12455e3c35
++ printf '%s  %s\n' c5a7d6c3952aaeeff2c442197d9aed20a975f3e31006356dc2e5ac12455e3c35 build/iso/v1-stage-003/iso/boot/stage.cpio.zst
++ for member in "${members[@]}"
++ file=build/iso/v1-stage-003/iso/packages/7.3.8-modules.tar.gz
++ test -f build/iso/v1-stage-003/iso/packages/7.3.8-modules.tar.gz
+++ bsdtar -xOf releases/iso/kitty-development-amd64-v1-stage-003.iso packages/7.3.8-modules.tar.gz
+++ sha256sum
+++ cut '-d ' -f1
++ digest=e03d9e5f4c3145712dbc71fe620e6839dd7925cf51b7ce2a7b335662b39d530c
+++ sha256sum build/iso/v1-stage-003/iso/packages/7.3.8-modules.tar.gz
+++ cut '-d ' -f1
++ local_digest=e03d9e5f4c3145712dbc71fe620e6839dd7925cf51b7ce2a7b335662b39d530c
++ test e03d9e5f4c3145712dbc71fe620e6839dd7925cf51b7ce2a7b335662b39d530c = e03d9e5f4c3145712dbc71fe620e6839dd7925cf51b7ce2a7b335662b39d530c
++ printf '%s  %s\n' e03d9e5f4c3145712dbc71fe620e6839dd7925cf51b7ce2a7b335662b39d530c build/iso/v1-stage-003/iso/packages/7.3.8-modules.tar.gz
++ sha256sum --strict -c docs/development/changes/evidence/storage-iso-duplicates/v1-stage-003-embedded.sha256
+build/iso/v1-stage-003/iso/boot/stage.cpio.zst: OK
+build/iso/v1-stage-003/iso/packages/7.3.8-modules.tar.gz: OK
+{
+  "evidence": {
+    "build": [
+      {
+        "path": "docs/development/changes/evidence/kitty-iso-first-boot/build.log",
+        "sha256": "6221df35cdace4c3fd63824fc4936c21fc14df845373a1b428e28cc56d2038b6"
+      },
+      {
+        "path": "docs/development/changes/evidence/storage-iso-duplicates/v1-stage-003-proof.log",
+        "sha256": "e3b7743b8dfde047450b86263abe858bf81afa91bf98c8f500dc7676599b8fa0"
+      }
+    ],
+    "configuration": [
+      {
+        "path": "kernel/configs/thinkpad-e14-gen3.conf",
+        "sha256": "55a6471a52ea263015b91dd4bee7d069c57dd94c2f856d7ce7747e1c50424b34"
+      }
+    ],
+    "documentation": [
+      {
+        "path": "docs/development/changes/ISO-004.md",
+        "sha256": "efc4f297bdec21f752f9fd4d8e0e6cc476bfe25a27f3bc83cec7295f4abda924"
+      }
+    ],
+    "package": [
+      {
+        "path": "releases/iso/kitty-development-amd64-v1-stage-003.iso",
+        "sha256": "fd6e77059c48641f89e0e9f7e2aa4c1a187c2b76bd9d3ce0e9eba22d78e24151"
+      },
+      {
+        "path": "releases/iso/kitty-development-amd64-v1-stage-003.iso.sha256",
+        "sha256": "3d56ca996b1bcdc1d0cabf41bf66da00005160733917c204870eed0c6807c40d"
+      }
+    ],
+    "reproduction": [
+      {
+        "path": "docs/development/changes/evidence/storage-iso-duplicates/v1-stage-003-embedded.sha256",
+        "sha256": "cb660fc3dca335484496b76c9e5aa8e5e4886752e8baf8f8008d2b9d2e0786df"
+      }
+    ],
+    "source": [
+      {
+        "path": "releases/checksums/stage3-amd64-openrc-20261206T170153Z.tar.xz.sha256",
+        "sha256": "d57a487d434d8df3487ed363ae7d0bbd44506c955a24c90fd38ab5f36520111f"
+      },
+      {
+        "path": "kernel/manifests/release-7.3.8-thinkpad.json",
+        "sha256": "cf956f84c1ee2a2044117c434dbefd30c2583080523e77666d350f671a0a714d"
+      }
+    ],
+    "test": [
+      {
+        "path": "docs/development/changes/evidence/kitty-iso-first-boot/serial.log",
+        "sha256": "9c7f467d2185bcc7f54aec7e61e4f0cec43906f5db29312903a5d1b6aa02c0f2"
+      }
+    ]
+  },
+  "file_sha256": {
+    "build/iso/v1-stage-003/iso/boot/stage.cpio.zst": "c5a7d6c3952aaeeff2c442197d9aed20a975f3e31006356dc2e5ac12455e3c35",
+    "build/iso/v1-stage-003/iso/packages/7.3.8-modules.tar.gz": "e03d9e5f4c3145712dbc71fe620e6839dd7925cf51b7ce2a7b335662b39d530c"
+  },
+  "id": "iso-v1-stage-003-embedded-output",
+  "items": [
+    {
+      "bytes": 369420038,
+      "device": 66310,
+      "fingerprint": "be42a8a07222b4f696693074b731b62f2982a726d55eeb40669c52cc1dc388eb",
+      "inode": 2950565,
+      "owner": {
+        "inode": 2948693,
+        "marker_sha256": "0327d114dd410df96bf73459fa40a7d8d020af99e62b1f44190b74761fb872eb",
+        "path": "build/iso/v1-stage-003"
+      },
+      "path": "build/iso/v1-stage-003/iso/boot/stage.cpio.zst",
+      "sha256": "c5a7d6c3952aaeeff2c442197d9aed20a975f3e31006356dc2e5ac12455e3c35"
+    },
+    {
+      "bytes": 342772671,
+      "device": 66310,
+      "fingerprint": "c7adc9b4f675148c2d7142401965ed2a83c53ffe4a39945d3a8b57d30871a2d4",
+      "inode": 2948703,
+      "owner": {
+        "inode": 2948693,
+        "marker_sha256": "0327d114dd410df96bf73459fa40a7d8d020af99e62b1f44190b74761fb872eb",
+        "path": "build/iso/v1-stage-003"
+      },
+      "path": "build/iso/v1-stage-003/iso/packages/7.3.8-modules.tar.gz",
+      "sha256": "e03d9e5f4c3145712dbc71fe620e6839dd7925cf51b7ce2a7b335662b39d530c"
+    }
+  ],
+  "kind": "intermediate",
+  "paths": [
+    "build/iso/v1-stage-003/iso/boot/stage.cpio.zst",
+    "build/iso/v1-stage-003/iso/packages/7.3.8-modules.tar.gz"
+  ],
+  "reason": "Byte-identical large staging files embedded in the preserved verified ISO.",
+  "reproduce": "Extract each recorded member from releases/iso/kitty-development-amd64-v1-stage-003.iso with bsdtar -xOf.",
+  "revision": "2a7de63bcf1e43934aeba29cabf518d59b3abba7",
+  "schema": 1,
+  "sealed": "2026-12-18T16:38:28.250545+00:00",
+  "state": "verified",
+  "subsystem": "iso"
+}

@@ -1,0 +1,279 @@
+++ mktemp -d /scratch/kitty-tweak-use.XXXXXX
++ repo=/scratch/kitty-tweak-use.FpSzkT
++ atom=app-test/kitty-tweak-use
++ dep=app-test/kitty-tweak-dependency
++ repository=kitty-tweak-use
++ conf=/etc/portage/repos.conf/kitty-tweak-use.conf
++ policy=/etc/portage/package.use/99-kitty-tweak-test
++ test '!' -e /etc/portage/repos.conf/kitty-tweak-use.conf
++ test '!' -e /etc/portage/package.use/99-kitty-tweak-test
++ trap 'rm -f -- "$conf" "$policy"' EXIT
++ mkdir -p /scratch/kitty-tweak-use.FpSzkT/profiles /scratch/kitty-tweak-use.FpSzkT/metadata /scratch/kitty-tweak-use.FpSzkT/app-test/kitty-tweak-use /scratch/kitty-tweak-use.FpSzkT/app-test/kitty-tweak-dependency /etc/portage/repos.conf /etc/portage/package.use
++ printf '%s\n' kitty-tweak-use
++ printf 'app-test\n'
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ printf '[%s]\nlocation = %s\nauto-sync = no\n' kitty-tweak-use /scratch/kitty-tweak-use.FpSzkT
++ cat
++ cat
++ export PATH=/scratch:/usr/bin:/bin
++ PATH=/scratch:/usr/bin:/bin
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export CLEAN_DELAY=0
++ CLEAN_DELAY=0
+++ sha256sum /etc/portage/make.conf
++ settings='a1c0b8a0287554321f5fbf6e79e0273a67933cd00ee978534e03f5e0859fe27c  /etc/portage/make.conf'
++ kat --ignore-default-opts --oneshot app-test/kitty-tweak-use
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.37 s (backtrack: 0/20).
+
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) app-test/kitty-tweak-use-1::kitty-tweak-use
+
+>>> Install app-test/kitty-tweak-use-1 into /var/tmp/portage/app-test/kitty-tweak-use-1/image
+>>> Completed installing app-test/kitty-tweak-use-1 into /var/tmp/portage/app-test/kitty-tweak-use-1/image
+
+ [32m*[0m Final size of build directory:  4 KiB
+ [32m*[0m Final size of installed tree:  20 KiB
+
+
+>>> Installing (1 of 1) app-test/kitty-tweak-use-1::kitty-tweak-use
+
+>>> Completed (1 of 1) app-test/kitty-tweak-use-1::kitty-tweak-use
+
+ * GNU info directory index is up-to-date.
++ grep -Fx disabled /usr/share/kitty-tweak-use/option
+disabled
++ kitty-source prepare app-test/kitty-tweak-use --workspace /scratch/kitty-tweak-use.FpSzkT/workspace
+>>> Unpacking source...
+>>> Source unpacked in /scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-m2or6iq5/portage/app-test/kitty-tweak-use-1/work
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-m2or6iq5/portage/app-test/kitty-tweak-use-1/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-m2or6iq5/portage/app-test/kitty-tweak-use-1/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-m2or6iq5/portage/app-test/kitty-tweak-use-1/.unpacked' to force unpack.
+>>> Preparing source in /scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-m2or6iq5/portage/app-test/kitty-tweak-use-1/work ...
+>>> Source prepared.
+/scratch/kitty-tweak-use.FpSzkT/workspace
++ kitty-source export app-test/kitty-tweak-use --version 1 --repository kitty-tweak-use --use kitty-extra --workspace /scratch/kitty-tweak-use.FpSzkT/workspace --output /scratch/kitty-tweak-use.FpSzkT/feature.kat
+/scratch/kitty-tweak-use.FpSzkT/feature.kat
++ kitty-source build /scratch/kitty-tweak-use.FpSzkT/feature.kat --output-dir /scratch/kitty-tweak-use.FpSzkT/missing-dependency
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 0.35 s (backtrack: 0/20).
+
+[ebuild  N     ] app-test/kitty-tweak-dependency-1 
+kitty-source: Install the resolved build dependencies before continuing: app-test/kitty-tweak-dependency-1
++ test '!' -e /scratch/kitty-tweak-use.FpSzkT/missing-dependency
++ portageq has_version / app-test/kitty-tweak-dependency
++ kitty-source enable /scratch/kitty-tweak-use.FpSzkT/feature.kat
+/etc/portage/kitty-modifications/app-test/kitty-tweak-use.kat
++ kat --ignore-default-opts --oneshot app-test/kitty-tweak-use
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.74 s (backtrack: 0/20).
+
+KAT local modification: app-test/kitty-tweak-use-1 · app-test/kitty-tweak-use (c51b277ee9cc, use=['kitty-extra'])
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 2) app-test/kitty-tweak-dependency-1::kitty-tweak-use
+ * Fetching files in the background.
+ * To view fetch progress, run in another terminal:
+ * tail -f /var/log/emerge-fetch.log
+
+>>> Install app-test/kitty-tweak-dependency-1 into /var/tmp/portage/app-test/kitty-tweak-dependency-1/image
+>>> Completed installing app-test/kitty-tweak-dependency-1 into /var/tmp/portage/app-test/kitty-tweak-dependency-1/image
+
+ [32m*[0m Final size of build directory:  4 KiB
+ [32m*[0m Final size of installed tree:  20 KiB
+
+
+>>> Installing (1 of 2) app-test/kitty-tweak-dependency-1::kitty-tweak-use
+
+>>> Completed (1 of 2) app-test/kitty-tweak-dependency-1::kitty-tweak-use
+
+>>> Emerging (2 of 2) app-test/kitty-tweak-use-1::kitty-tweak-use
+>>> Unpacking source...
+>>> Source unpacked in /var/tmp/portage/app-test/kitty-tweak-use-1/work
+>>> Preparing source in /var/tmp/portage/app-test/kitty-tweak-use-1/work ...
+>>> Source prepared.
+>>> Configuring source in /var/tmp/portage/app-test/kitty-tweak-use-1/work ...
+>>> Source configured.
+>>> Compiling source in /var/tmp/portage/app-test/kitty-tweak-use-1/work ...
+>>> Source compiled.
+>>> Test phase [not enabled]: app-test/kitty-tweak-use-1
+
+>>> Install app-test/kitty-tweak-use-1 into /var/tmp/portage/app-test/kitty-tweak-use-1/image
+>>> Completed installing app-test/kitty-tweak-use-1 into /var/tmp/portage/app-test/kitty-tweak-use-1/image
+
+ [32m*[0m Final size of build directory:  4 KiB
+ [32m*[0m Final size of installed tree:  20 KiB
+
+
+>>> Installing (2 of 2) app-test/kitty-tweak-use-1::kitty-tweak-use
+
+>>> Completed (2 of 2) app-test/kitty-tweak-use-1::kitty-tweak-use
+
+ * GNU info directory index is up-to-date.
++ portageq has_version / app-test/kitty-tweak-dependency
++ grep -Fx enabled /usr/share/kitty-tweak-use/option
+enabled
++ portageq metadata / installed app-test/kitty-tweak-use-1 USE
++ grep -w kitty-extra
+abi_x86_64 amd64 elibc_glibc kernel_linux kitty-extra
++ kitty-source build /scratch/kitty-tweak-use.FpSzkT/feature.kat --output-dir /scratch/kitty-tweak-use.FpSzkT/test-bundle
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 0.31 s (backtrack: 0/20).
+
+>>> Unpacking source...
+>>> Source unpacked in /scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/work
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.unpacked' to force unpack.
+>>> Preparing source in /scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/work ...
+>>> Source prepared.
+Forcing test.
+>>> Existing ${T}/environment for 'kitty-tweak-use-1' will be sourced. Run
+>>> 'clean' to start with a fresh environment.
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.unpacked' to force unpack.
+>>> It appears that 'prepare' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.prepared' to force prepare.
+>>> Configuring source in /scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/work ...
+>>> Source configured.
+>>> Compiling source in /scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/work ...
+>>> Source compiled.
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.unpacked' to force unpack.
+>>> It appears that 'prepare' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.prepared' to force prepare.
+>>> It appears that 'configure' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.configured' to force configure.
+>>> It appears that 'compile' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.compiled' to force compile.
+>>> Test phase: app-test/kitty-tweak-use-1
+>>> Completed testing app-test/kitty-tweak-use-1
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.unpacked' to force unpack.
+>>> It appears that 'prepare' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.prepared' to force prepare.
+>>> It appears that 'configure' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.configured' to force configure.
+>>> It appears that 'compile' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.compiled' to force compile.
+>>> It appears that 'test' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.tested' to force test.
+
+>>> Install app-test/kitty-tweak-use-1 into /scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/image
+>>> Completed installing app-test/kitty-tweak-use-1 into /scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/image
+
+ [32m*[0m Final size of build directory:  4 KiB
+ [32m*[0m Final size of installed tree:  20 KiB
+
+>>> Existing ${T}/environment for 'kitty-tweak-use-1' will be sourced. Run
+>>> 'clean' to start with a fresh environment.
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.unpacked' to force unpack.
+>>> It appears that 'prepare' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.prepared' to force prepare.
+>>> It appears that 'configure' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.configured' to force configure.
+>>> It appears that 'compile' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.compiled' to force compile.
+>>> It appears that 'test' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.tested' to force test.
+>>> It appears that 'install' has already executed for 'kitty-tweak-use-1'; skipping.
+>>> Remove '/scratch/kitty-tweak-use.FpSzkT/.kitty-prepare-p_td6twu/portage/app-test/kitty-tweak-use-1/.installed' to force install.
+>>> Creating binpkg
+>>> Done.
+/scratch/kitty-tweak-use.FpSzkT/test-bundle
++ test -e /scratch/kitty-tweak-use.FpSzkT/test-bundle/kitty-source-bundle.json
++ printf '%s -kitty-extra\n' app-test/kitty-tweak-use
++ kat --ignore-default-opts --pretend --oneshot app-test/kitty-tweak-use
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 0.75 s (backtrack: 0/20).
+
+[ebuild   R    ] app-test/kitty-tweak-use-1  USE="-kitty-extra*" 
+KAT modification conflict for app-test/kitty-tweak-use-1: requested USE flag 'kitty-extra' conflicts with package or administrator policy
++ grep -Fx enabled /usr/share/kitty-tweak-use/option
+enabled
++ kitty-source disable app-test/kitty-tweak-use
+/etc/portage/kitty-modifications/app-test/kitty-tweak-use.kat.disabled
++ mv /etc/portage/kitty-modifications/app-test/kitty-tweak-use.kat.disabled /scratch/kitty-tweak-use.FpSzkT/disabled.kat
++ kat --ignore-default-opts --unmerge app-test/kitty-tweak-use app-test/kitty-tweak-dependency
+ * This action can remove important packages! In order to be safer, use
+ * `emerge -pv --depclean <atom>` to check for reverse dependencies before
+ * removing packages.
+
+ app-test/kitty-tweak-use
+    selected: 1 
+   protected: none 
+     omitted: none 
+
+ app-test/kitty-tweak-dependency
+    selected: 1 
+   protected: none 
+     omitted: none 
+
+All selected packages: =app-test/kitty-tweak-dependency-1 =app-test/kitty-tweak-use-1
+
+>>> 'Selected' packages are slated for removal.
+>>> 'Protected' and 'omitted' packages will not be removed.
+
+>>> Unmerging (1 of 2) app-test/kitty-tweak-use-1...
+>>> Unmerging (2 of 2) app-test/kitty-tweak-dependency-1...
+
+ * GNU info directory index is up-to-date.
+++ sha256sum /etc/portage/make.conf
++ test 'a1c0b8a0287554321f5fbf6e79e0273a67933cd00ee978534e03f5e0859fe27c  /etc/portage/make.conf' = 'a1c0b8a0287554321f5fbf6e79e0273a67933cd00ee978534e03f5e0859fe27c  /etc/portage/make.conf'
++ rm -f -- /etc/portage/repos.conf/kitty-tweak-use.conf /etc/portage/package.use/99-kitty-tweak-test
+Filesystem       1B-blocks        Used  Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 83221884928 8845299712  91% /home/lillie/Projects/kitty

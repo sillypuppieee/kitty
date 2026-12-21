@@ -1,0 +1,17 @@
+test_archive_needs_external_destination (test_kitty_storage.RetentionTest.test_archive_needs_external_destination) ... ok
+test_archive_profile_safe_does_not_remove (test_kitty_storage.RetentionTest.test_archive_profile_safe_does_not_remove) ... ok
+test_dry_run_then_safe (test_kitty_storage.RetentionTest.test_dry_run_then_safe) ... ok
+test_file_claim_change_blocks_cleanup (test_kitty_storage.RetentionTest.test_file_claim_change_blocks_cleanup) ... ok
+test_lock_protects_active_build (test_kitty_storage.RetentionTest.test_lock_protects_active_build) ... ok
+test_modified_evidence_blocks_cleanup (test_kitty_storage.RetentionTest.test_modified_evidence_blocks_cleanup) ... ok
+test_protect_signing_keys (test_kitty_storage.RetentionTest.test_protect_signing_keys) ... ok
+test_protect_unclaimed_dirs_and_unsafe_paths (test_kitty_storage.RetentionTest.test_protect_unclaimed_dirs_and_unsafe_paths) ... ok
+test_protected_files_cannot_be_sealed (test_kitty_storage.RetentionTest.test_protected_files_cannot_be_sealed) ... ok
+test_remove_only_claimed_output_file (test_kitty_storage.RetentionTest.test_remove_only_claimed_output_file) ... ok
+test_same_size_modification_blocks_cleanup (test_kitty_storage.RetentionTest.test_same_size_modification_blocks_cleanup) ... ok
+test_unclaimed_file_cannot_be_sealed (test_kitty_storage.RetentionTest.test_unclaimed_file_cannot_be_sealed) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.131s
+
+OK

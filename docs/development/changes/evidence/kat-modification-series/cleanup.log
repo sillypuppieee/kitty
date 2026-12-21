@@ -1,0 +1,56 @@
+++ mktemp -d /scratch/fixture.XXXXXX
++ repo=/scratch/fixture.Qjqz0G
++ name=kitty-staged-test
++ repository=kitty-fixture
++ [[ cleanup == approved ]]
++ mkdir -p /etc/portage/repos.conf
++ cat
++ mkdir -p /scratch/fixture.Qjqz0G/profiles /scratch/fixture.Qjqz0G/metadata /scratch/fixture.Qjqz0G/app-test/kitty-staged-test
++ printf '%s\n' kitty-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ cat
++ [[ cleanup == source ]]
++ [[ cleanup == registry ]]
++ [[ cleanup == series ]]
++ [[ cleanup == restore ]]
++ [[ cleanup == stock-restore ]]
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export CLEAN_DELAY=0
++ CLEAN_DELAY=0
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ options=(--kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n)
++ atom=app-test/kitty-staged-test
++ marker=/usr/share/kitty-staged-test/marker
++ manager=emerge
++ request=app-test/kitty-staged-test
++ [[ cleanup == kat ]]
++ [[ cleanup == dashboard ]]
++ [[ cleanup == dashboard ]]
++ [[ cleanup == ambiguity ]]
++ [[ cleanup == cleanup ]]
++ emerge --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --unmerge app-test/kitty-staged-test
+ * This action can remove important packages! In order to be safer, use
+ * `emerge -pv --depclean <atom>` to check for reverse dependencies before
+ * removing packages.
+
+ app-test/kitty-staged-test
+    selected: 1 
+   protected: none 
+     omitted: none 
+
+All selected packages: =app-test/kitty-staged-test-1
+
+>>> 'Selected' packages are slated for removal.
+>>> 'Protected' and 'omitted' packages will not be removed.
+
+>>> Unmerging (1 of 1) app-test/kitty-staged-test-1...
+
+ * GNU info directory index is up-to-date.
++ test '!' -e /usr/share/kitty-staged-test/marker
++ exit
+Filesystem       1B-blocks        Used  Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 83221196800 8845987840  91% /home/lillie/Projects/kitty

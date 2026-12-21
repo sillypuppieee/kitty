@@ -1,0 +1,92 @@
+++ mktemp -d /scratch/fixture.XXXXXX
++ repo=/scratch/fixture.Clwcej
++ name=kitty-staged-test
++ repository=kitty-fixture
++ [[ series == approved ]]
++ mkdir -p /etc/portage/repos.conf
++ cat
++ mkdir -p /scratch/fixture.Clwcej/profiles /scratch/fixture.Clwcej/metadata /scratch/fixture.Clwcej/app-test/kitty-staged-test
++ printf '%s\n' kitty-fixture
++ printf '%s\n' app-test
++ printf '%s\n' 'masters = gentoo' 'thin-manifests = true'
++ cat
++ [[ series == source ]]
++ [[ series == registry ]]
++ [[ series == series ]]
++ cat
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export CLEAN_DELAY=0
++ CLEAN_DELAY=0
++ export FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ options=(--kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n)
++ atom=app-test/kitty-staged-test
++ marker=/usr/share/kitty-staged-test/marker
++ manager=emerge
++ request=app-test/kitty-staged-test
++ [[ series == kat ]]
++ [[ series == dashboard ]]
++ [[ series == dashboard ]]
++ [[ series == ambiguity ]]
++ [[ series == cleanup ]]
++ [[ series == source ]]
++ [[ series == registry ]]
++ [[ series == series ]]
++ [[ -e /usr/share/kitty-staged-test/marker ]]
++ test '!' -e /usr/share/kitty-staged-test/marker
++ [[ series == binary ]]
++ [[ series == binary-prompt ]]
++ exec
++ KITTY_EVENT_FD=3
++ emerge --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --pretend --oneshot app-test/kitty-staged-test
+Kitty Resolving dependencies
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 0.35 s (backtrack: 0/20).
+
+Kitty Dependency planning returned status 0
+[ebuild  N     ] app-test/kitty-staged-test-1  USE="kitty-demo" 
+KAT local modification: app-test/kitty-staged-test-1 · app-test/kitty-staged-test (315d6a963bec)
+KAT local modification: app-test/kitty-staged-test-1 · Add marker (779a0d45b686)
++ test '!' -e /usr/share/kitty-staged-test/marker
++ exec
++ KITTY_EVENT_FD=3
++ emerge --kitty-progress=verbose --color=n --ignore-default-opts --package-moves=n --oneshot app-test/kitty-staged-test
+Kitty Resolving dependencies
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/site-packages/_emerge/_run_in_child.py", line 150, in _run_in_child
+    child_sock.sendall(_CHILD_READY)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+PermissionError: [Errno 1] Operation not permitted
+!!! Falling back to an in-process dependency calculation: the child exited before it started
+Calculating dependencies ... done!
+Dependency resolution took 0.32 s (backtrack: 0/20).
+
+Kitty Dependency planning returned status 0
+Kitty Processing 1 package jobs
+KAT local modification: app-test/kitty-staged-test-1 · app-test/kitty-staged-test (315d6a963bec)
+KAT local modification: app-test/kitty-staged-test-1 · Add marker (779a0d45b686)
+
+>>> Verifying ebuild manifests
+
+>>> Emerging (1 of 1) app-test/kitty-staged-test-1::kitty-fixture
+Kitty app-test/kitty-staged-test-1 · clean
+Kitty app-test/kitty-staged-test-1 · setup
+Kitty app-test/kitty-staged-test-1 · unpack
+>>> Unpacking source...
+>>> Source unpacked in /var/tmp/portage/app-test/kitty-staged-test-1/work
+Kitty app-test/kitty-staged-test-1 · prepare
+>>> Preparing source in /var/tmp/portage/app-test/kitty-staged-test-1/work ...
+>>> Source prepared.
+!!! KAT source modification failed: [Errno 2] No such file or directory: 'git'
+Kitty app-test/kitty-staged-test-1 failed in build (exit 1)
+
+>>> Failed to emerge app-test/kitty-staged-test-1, Log file:
+
+>>>  '/var/tmp/portage/app-test/kitty-staged-test-1/temp/build.log'
+Kitty diagnosis for app-test/kitty-staged-test-1: unknown (unknown).
+Build log: /var/tmp/portage/app-test/kitty-staged-test-1/temp/build.log

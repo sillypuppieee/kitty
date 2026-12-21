@@ -1,0 +1,28 @@
++ [[ ehxBc != *i* ]]
++ return
++ kat-complete --kitty-package-mode=b
++ grep -Fx -- --kitty-package-mode=binary
+--kitty-package-mode=binary
++ kat-complete sys-libs/zl
++ grep -Fx sys-libs/zlib
+sys-libs/zlib
++ kat-complete sys-libs/zlib::gen
++ grep -Fx sys-libs/zlib::gentoo
+sys-libs/zlib::gentoo
++ kat-complete @sys
++ grep -Fx @system
+@system
++ source /usr/share/bash-completion/completions/kat
+++ complete -F _kitty_kat_completion kat
++ COMP_WORDS=(kat sys-libs/zl)
++ COMP_CWORD=1
++ _kitty_kat_completion
++ mapfile -t COMPREPLY
+++ kat-complete sys-libs/zl
++ printf '%s\n' sys-libs/zlib sys-libs/zlib-ng
++ grep -Fx sys-libs/zlib
+sys-libs/zlib
++ test -f /usr/share/zsh/site-functions/_kat
+--kitty-progress=dashboard
+Filesystem       1B-blocks        Used  Available Use% Mounted on
+/dev/nvme0n1p6 97044090880 83226865664 8840318976  91% /home/lillie/Projects/kitty

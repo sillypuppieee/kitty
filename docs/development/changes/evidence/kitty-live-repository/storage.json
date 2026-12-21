@@ -1,0 +1,23 @@
+{
+  "action": "dry-run",
+  "at": "2026-12-16T20:50:27.914932+00:00",
+  "eligible": [],
+  "filesystem_delta_bytes": 0,
+  "filesystem_used_bytes": 85998071808,
+  "free_after_bytes": 6069112832,
+  "free_before_bytes": 6069112832,
+  "original_eligible_bytes": 0,
+  "profile": "balanced",
+  "protected": [
+    "sources and Git history",
+    "active and unregistered builds",
+    "releases",
+    "logs and screenshots",
+    "signing keys",
+    "user files and host systems"
+  ],
+  "removed": [],
+  "removed_bytes": 0,
+  "skipped": [],
+  "verified": "Evidence hash and registered ownership checked for listed candidates"
+}
