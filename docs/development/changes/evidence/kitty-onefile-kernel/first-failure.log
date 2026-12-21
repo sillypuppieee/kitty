@@ -1,0 +1,2 @@
+kitty-migrate-kernel.sh: line 1: ZGlzd
+First build emitted Base64 before shell header. Stopped with exit 130. Flush the header before starting base64.

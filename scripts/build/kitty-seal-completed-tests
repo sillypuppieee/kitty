@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Prepare receipts for the completed ebuild-005 and target-001 tests."""
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+root = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(root / "tools"))
+from kitty_storage import locked
+
+def sha(p):
+    with p.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+def receipt(name, subsystem, files, reason, command, evidence, revision):
+    checksums = {str(p.relative_to(root)): sha(p) for p in files}
+    spec = dict(id=name, subsystem=subsystem, kind="intermediate", state="verified",
+                revision=revision, paths=list(checksums), file_sha256=checksums,
+                reason=reason, reproduce=command, evidence=evidence)
+    with (out / (name + ".json")).open("x") as f:
+        json.dump(spec, f, indent=2)
+        f.write("\n")
+
+out = root / "docs/development/changes/evidence/storage-completed"
+out.mkdir(exist_ok=True)
+e = "docs/development/changes/evidence/"
+with locked(root, shared=True):
+    kernel = root / "build/kernel/ebuild-005/portage/sys-kernel/kitty-kernel-7.3.8-r2/work/build"
+    retained = e + "storage-linkers/retained.sha256"
+    subprocess.run(["sha256sum", "-c", "--strict", "--quiet", retained], cwd=root, check=True)
+    # Only intermediate linker work and the largest freshly generated object
+    # files, each paired with a Kbuild command. Do not include module binaries.
+    selected = [p for p in kernel.glob(".tmp_vmlinux*") if p.is_file() and not p.is_symlink()]
+    objects = [p for p in kernel.rglob("*.o") if p.is_file() and not p.is_symlink()
+               and p.stat().st_size >= 1024**2 and p.with_name("." + p.name + ".cmd").is_file()
+               and not p.name.startswith(".") and "certs" not in p.parts]
+    selected += objects
+    assert selected and all(p.stat().st_mtime_ns <= (kernel / "arch/x86/boot/bzImage").stat().st_mtime_ns for p in selected)
+    receipt("completed-kernel-005-work", "kernel", sorted(selected),
+            "Completed linking and compiler intermediates. Retain the kernel, debug image, commands, modules and signing material.",
+            "KITTY_FULL_KERNEL=1 scripts/testing/kitty-kernel-ebuild ebuild-006 after storage preflight",
+            dict(build=[e+"kitty-source-kernel/full.log.gz", e+"kitty-source-kernel/retry2.log.gz"],
+                 test=[e+"kitty-source-kernel/source-script.log"], configuration=[e+"kitty-source-kernel/resolved.config"],
+                 source=["kernel/manifests/upstream.json"], reproduction=["docs/development/changes/KERNEL-PKG-003.json"],
+                 package=[retained, str((kernel/"arch/x86/boot/bzImage").relative_to(root))],
+                 documentation=["docs/development/changes/KERNEL-PKG-003.md"]), "0ab4125")
+    disk = root / "build/installer/target-001/root.ext4"
+    hashes = e+"kitty-target/disk.sha256"
+    assert sha(disk) + "  root.ext4" in (root/hashes).read_text().splitlines()
+    receipt("completed-guest-001", "installer", [disk], "Disposable test root after two successful boots and rescue. Checked against the archived disk hash.",
+            "scripts/testing/kitty-target target-002",
+            dict(build=[hashes],test=[e+"kitty-target/"+n+".log" for n in ["FIRST","PERSISTED","FALLBACK","final-fsck"]],
+                 configuration=["build/installer/target-001/menu/boot/grub/grub.cfg","build/installer/target-001/early/init"],
+                 source=["scripts/testing/kitty-target","scripts/testing/kitty-target-rescue.c"],
+                 reproduction=["docs/development/changes/TARGET-001.json"],
+                 package=["releases/iso/kitty-development-amd64-v1-stage-005.iso.sha256","kernel/manifests/release-7.3.8-thinkpad.json"],
+                 documentation=["docs/development/changes/TARGET-001.md"]), "59afd18")

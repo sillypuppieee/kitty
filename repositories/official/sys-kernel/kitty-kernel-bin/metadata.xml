@@ -3,5 +3,6 @@
 <pkgmetadata>
   <use>
     <flag name="devel">Install the prepared external-module build tree and its matching host-tool libraries.</flag>
+    <flag name="manual-boot">Leave boot deployment to the standalone migration instead of running installkernel hooks.</flag>
   </use>
 </pkgmetadata>

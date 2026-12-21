@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Run the exact migration menus on private ext4 and EFI disks.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+exec 8>build/storage-registry/active.lock
+flock -s 8
+work="$PWD/build/installer/migrate-grub-001"
+test -f "$work/.kitty-owner.json"
+test -s "$work/kitty.cfg" && test -s "$work/gentoo.cfg"
+echo 'Estimated peak 240 MiB of workspace and 1 GiB of VM memory'
+(( $(df -B1 --output=avail . | tail -1) > 3*1024**3 ))
+cd "$work"
+vm=$(mktemp -d "$work/vm.XXXXXXXX")
+mkdir -p "$vm"/{root/{boot/grub,dev,sbin},esp/EFI/BOOT}
+cp vmlinuz-* "$vm/root/boot/"
+cat >"$vm/init.c" <<'C'
+#include <stdio.h>
+#include <sys/utsname.h>
+#include <sys/reboot.h>
+#include <unistd.h>
+int main(void) {
+    struct utsname k;
+    if (getpid()!=1 || uname(&k)) return 1;
+    printf("KITTY_GRUB_ROOT %s\n",k.release);
+    fflush(stdout);
+    reboot(RB_POWER_OFF);
+    return 1;
+}
+C
+gcc -static -Os -o "$vm/root/sbin/init" "$vm/init.c"
+echo 'search --label --set=root KITTY_MIGRATE
+set prefix=($root)/boot/grub' > "$vm/early.cfg"
+grub-mkimage -O x86_64-efi -p /boot/grub -c "$vm/early.cfg" -o "$vm/esp/EFI/BOOT/BOOTX64.EFI" normal linux boot ext2 fat part_gpt part_msdos search search_label serial terminal test
+qemu-img convert -f vvfat -O raw "fat:floppy:$vm/esp" "$vm/esp.img"
+for menu in kitty gentoo; do
+    cp "$menu.cfg" "$vm/root/boot/grub/grub.cfg"
+    truncate -s 100M "$vm/$menu.img"
+    printf 'label: dos\nstart=2048, type=83\n' | sfdisk -q "$vm/$menu.img"
+    mke2fs -q -F -t ext4 -b 4096 -E offset=1048576 -L KITTY_MIGRATE -d "$vm/root" "$vm/$menu.img" 25000
+    timeout 110 qemu-system-x86_64 -machine q35,accel=tcg -cpu max -m 1024 -smp 2 \
+      -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/OvmfX64/OVMF_CODE.fd \
+      -drive "if=none,id=esp,format=raw,readonly=on,file=$vm/esp.img" -device virtio-blk-pci,drive=esp,bootindex=1 \
+      -drive "if=none,id=root,format=raw,readonly=on,file=$vm/$menu.img" -device virtio-blk-pci,drive=root,bootindex=2 \
+      -display none -serial stdio -monitor none -nic none -no-reboot > "$vm/$menu.log" 2>&1 </dev/null
+    expected=7.3.8
+    if [[ $menu == gentoo ]]; then expected=7.3.8-kitty.1; fi
+    tr -d '\r' < "$vm/$menu.log" | grep -Fx "KITTY_GRUB_ROOT $expected"
+done

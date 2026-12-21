@@ -18,7 +18,8 @@ SRC_URI="
 S="${WORKDIR}"
 KEYWORDS="~amd64"
 KV_FULL=${PV}
-IUSE="devel"
+IUSE="devel manual-boot"
+REQUIRED_USE+=" manual-boot? ( !devel !initramfs )"
 RESTRICT+=" fetch strip"
 QA_PREBUILT="*"
 BDEPEND="app-arch/gzip"
@@ -91,7 +92,9 @@ src_install() {
 }
 
 pkg_postinst() {
-	if use devel; then
+	if use manual-boot; then
+		einfo "Boot deployment is managed separately by the Kitty migration."
+	elif use devel; then
 		kernel-install_pkg_postinst
 	else
 		dist-kernel_compressed_module_cleanup "${EROOT}/lib/modules/${KV_FULL}"

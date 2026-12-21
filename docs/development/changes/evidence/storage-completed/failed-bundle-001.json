@@ -1,0 +1,38 @@
+{
+  "id": "failed-bundle-001",
+  "subsystem": "installer",
+  "kind": "intermediate",
+  "state": "verified",
+  "revision": "aa76a5f with kernel streaming builder before flush",
+  "reason": "Malformed first development bundle. No header at offset zero. Retain its hash, error record and working replacement.",
+  "paths": [
+    "build/installer/migrate-grub-001/kitty-migrate-kernel.sh"
+  ],
+  "file_sha256": {
+    "build/installer/migrate-grub-001/kitty-migrate-kernel.sh": "fad70662746a16c044b88d960f8f76a379f1eb0050a43445d9c822377aa40f6d"
+  },
+  "reproduce": "Use scripts/build/kitty-migration-bundle without file.flush() before the base64 subprocess to reproduce the failure in isolation.",
+  "evidence": {
+    "build": [
+      "docs/development/changes/evidence/kitty-onefile-kernel/first-failure.log"
+    ],
+    "test": [
+      "docs/development/changes/evidence/kitty-onefile-kernel/run2.log"
+    ],
+    "configuration": [
+      "kernel/configs/thinkpad-e14-gen3.conf"
+    ],
+    "source": [
+      "scripts/build/kitty-migration-bundle"
+    ],
+    "reproduction": [
+      "build/installer/migrate-grub-001/kitty-migrate-kernel.sh.sha256"
+    ],
+    "package": [
+      "docs/development/changes/evidence/kitty-onefile-kernel/kitty-migrate-kernel.sh.sha256"
+    ],
+    "documentation": [
+      "docs/development/changes/KERNEL-PKG-003.md"
+    ]
+  }
+}

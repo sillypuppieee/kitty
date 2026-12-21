@@ -1,0 +1,7 @@
+# Combined GRUB migration and storage handoff
+
+On 19 December 2026 the separate `releases/migration/kitty-migrate-kernel.sh` bundle [installed KAT, OpenRC, branding and kernel 7.3.8](evidence/kitty-onefile-kernel/run2.log.gz) in a disposable Gentoo stage. After deliberately breaking KAT, independent rollback restored stock userspace and the original GRUB configuration. The original script for userspace only remains available.
+
+The initial bundle had [wrong payload ordering](evidence/kitty-onefile-kernel/first-failure.log). Flushing the header before Base64 encoding fixed it. QEMU could not write a snapshot outside the workspace. With read-only disks the [selected kernel](evidence/kitty-onefile-kernel/grub-kitty.log) and [fallback fixture](evidence/kitty-onefile-kernel/grub-gentoo.log) mounted ext4 and reached PID 1. The fallback used the old Kitty rescue kernel under a fixture filename. The guest halted without powering off. The first dracut fixture staged modules too early. The second produced ownership errors in a user namespace despite a successful exit. These runs do not validate a physical boot or the initramfs.
+
+The [retention run](evidence/storage-completed/cleanup.log) removed 171 generated files after checking the completed guest disk, failed first bundle and compiler intermediates. Allocated free space grew from 7.13 to 12.68 GiB. Rebuild the previous test disk in a fresh target directory before attempting another persistent VM test.

@@ -1,0 +1,44 @@
+{
+  "id": "completed-guest-001",
+  "subsystem": "installer",
+  "kind": "intermediate",
+  "state": "verified",
+  "revision": "59afd18",
+  "paths": [
+    "build/installer/target-001/root.ext4"
+  ],
+  "file_sha256": {
+    "build/installer/target-001/root.ext4": "8bc850d0428e0c106a64aa208955fa33d21e0c4a363357c10a8b0dd136493745"
+  },
+  "reason": "Disposable test root after two successful boots and rescue. Checked against the archived disk hash.",
+  "reproduce": "scripts/testing/kitty-target target-002",
+  "evidence": {
+    "build": [
+      "docs/development/changes/evidence/kitty-target/disk.sha256"
+    ],
+    "test": [
+      "docs/development/changes/evidence/kitty-target/FIRST.log",
+      "docs/development/changes/evidence/kitty-target/PERSISTED.log",
+      "docs/development/changes/evidence/kitty-target/FALLBACK.log",
+      "docs/development/changes/evidence/kitty-target/final-fsck.log"
+    ],
+    "configuration": [
+      "build/installer/target-001/menu/boot/grub/grub.cfg",
+      "build/installer/target-001/early/init"
+    ],
+    "source": [
+      "scripts/testing/kitty-target",
+      "scripts/testing/kitty-target-rescue.c"
+    ],
+    "reproduction": [
+      "docs/development/changes/TARGET-001.json"
+    ],
+    "package": [
+      "releases/iso/kitty-development-amd64-v1-stage-005.iso.sha256",
+      "kernel/manifests/release-7.3.8-thinkpad.json"
+    ],
+    "documentation": [
+      "docs/development/changes/TARGET-001.md"
+    ]
+  }
+}

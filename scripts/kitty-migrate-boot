@@ -1,0 +1,139 @@
+# Boot deployment for the standalone migration. Never replace a working entry.
+release=7.3.8
+grub=/boot/grub/grub.cfg
+image=/boot/vmlinuz-$release
+initrd=/boot/initramfs-$release-kitty.img
+bootstate=/var/lib/kitty/boot-migration
+boot_check_mounts() {
+    local mount
+    for mount in /boot /boot/efi /efi; do
+        if findmnt --fstab --mountpoint "$mount" >/dev/null; then
+            mountpoint -q "$mount" || fail "Mount $mount first."
+        fi
+    done
+    [[ -f $grub && ! -L $grub ]] || fail 'A regular /boot/grub/grub.cfg is required.'
+}
+boot_plan() {
+    boot_check_mounts
+    command -v grub-script-check >/dev/null || fail 'GRUB tools are required.'
+    grub-script-check "$grub"
+    local entry
+    for entry in "$image" "$initrd" "/lib/modules/$release" "/usr/src/linux-$release" "$bootstate"; do
+        [[ ! -e $entry && ! -L $entry ]] || fail "Existing $entry preserved. Check for kernel conflicts."
+    done
+    if [[ -d /sys/firmware/efi ]]; then
+        local secure=/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c
+        [[ -r $secure && $(od -An -tu1 -j4 -N1 "$secure" | tr -d ' ') == 0 ]] ||
+            fail 'Cannot verify Secure Boot is off. This kernel has no trusted EFI signature.'
+    fi
+    (( $(df -B1 --output=avail /boot | tail -1) >= 384*1024**2 )) || fail 'Need 384 MiB free on /boot.'
+    cp "$grub" "$tmp/original.cfg"
+    python3 - "$tmp" "$(uname -r)" "$release" <<'PYBOOT'
+import pathlib, re, sys
+work, running, version = sys.argv[1:]
+work = pathlib.Path(work)
+text = (work / "original.cfg").read_text()
+if "kitty-migration-" in text:
+    sys.exit("An existing Kitty boot entry needs review")
+for match in re.finditer(r"^menuentry[ \t]+[^\n]*\{[ \t]*\n(.*?)^\}", text, re.M | re.S):
+    body = match[1]
+    linux = re.findall(r"^[ \t]*linux[ \t]+(\S+)[ \t]+([^\n]+)", body, re.M)
+    if len(linux) != 1:
+        continue
+    path, args = linux[0]
+    if path not in ("/vmlinuz-" + running, "/boot/vmlinuz-" + running,
+                    "/kernel-" + running, "/boot/kernel-" + running):
+        continue
+    prefix = path.rsplit("/", 1)[0]
+    if not re.search(r"(?:^|\s)root=\S+", args) or re.search(r"(?:^|\s)(?:init|rdinit|BOOT_IMAGE)=", args):
+        sys.exit("Unsupported GRUB root or init arguments")
+    old = pathlib.Path("/boot") / pathlib.Path(path).name
+    if not old.is_file() or not old.stat().st_size or old.is_symlink():
+        sys.exit("Missing versioned fallback kernel")
+    keep = [str(old)]
+    body = body.replace(path, prefix + "/vmlinuz-" + version, 1)
+    init = list(re.finditer(r"^[ \t]*initrd[ \t]+([^\n]+)", body, re.M))
+    if len(init) > 1 or re.search(r"^\s*(?:linuxefi|initrdefi|chainloader|configfile)\s", body, re.M):
+        sys.exit("Unsupported GRUB loader directives")
+    if init:
+        items = init[0][1].split()
+        for item in items:
+            if not re.fullmatch(re.escape(prefix) + r"/[\w.+-]+", item):
+                sys.exit("Unsupported initrd path")
+            file = pathlib.Path("/boot") / pathlib.Path(item).name
+            if not file.is_file() or not file.stat().st_size:
+                sys.exit("Missing fallback initrd")
+            keep.append(str(file))
+        if not re.search(r"initr(?:amfs|d)", items[-1]):
+            sys.exit("Cannot identify the existing initramfs")
+        items[-1] = prefix + "/initramfs-" + version + "-kitty.img"
+        body = body[:init[0].start(1)] + " ".join(items) + body[init[0].end(1):]
+        (work / "needs-initrd").touch()
+    elif not re.search(r"(?:^|\s)root=(?:PARTUUID=[\w-]+|/dev/(?:nvme\d+n\d+p\d+|[sv]d[a-z]\d+))(?:\s|$)", args):
+        sys.exit("Direct boot requires a plain partition or PARTUUID")
+    (work / "fallback").write_text("".join(p + "\n" for p in keep))
+    ident = "kitty-migration-" + version
+    with (work / "next.cfg").open("w") as cfg:
+        cfg.write(text + "\nmenuentry 'Kitty " + version + "' --id " + ident + " {\n" + body + "}\n")
+        cfg.write("set default=" + ident + "\nset timeout_style=menu\nset timeout=10\n")
+    print("Adding Kitty", version, "as GRUB default. Retaining", old)
+    break
+else:
+    sys.exit("No supported top-level GRUB entry for the running kernel. No boot changes made.")
+PYBOOT
+    grub-script-check "$tmp/next.cfg"
+    if [[ -e $tmp/needs-initrd ]]; then
+        command -v dracut >/dev/null && command -v lsinitrd >/dev/null || fail 'Install dracut and lsinitrd first.'
+    fi
+    xargs -d '\n' sha256sum < "$tmp/fallback" > "$tmp/fallback.sha256"
+}
+boot_save() {
+    cmp "$grub" "$tmp/original.cfg"
+    mkdir -p /var/lib/kitty
+    mkdir -m700 "$bootstate"
+    cp "$tmp"/{original.cfg,next.cfg,fallback.sha256} "$bootstate/"
+    if [[ -f $tmp/needs-initrd ]]; then touch "$bootstate/needs-initrd"; fi
+}
+boot_switch() {
+    local source=$1 expected=$2 staged
+    cmp "$grub" "$expected" || fail 'GRUB changed independently. Refusing to overwrite it.'
+    grub-script-check "$source"
+    staged=$(mktemp /boot/grub/.kitty-grub.XXXXXX)
+    cp "$source" "$staged"
+    chmod --reference="$grub" "$staged"
+    sync "$staged"
+    mv -T "$staged" "$grub"
+    sync -f /boot
+}
+boot_verify() {
+    boot_check_mounts
+    sha256sum --strict -c "$bootstate/fallback.sha256"
+    cmp "$image" "/usr/src/linux-$release/arch/x86/boot/bzImage"
+    if [[ -e $bootstate/needs-initrd ]]; then
+        test -s "$initrd"
+        lsinitrd "$initrd" > "$tmp/initrd-list"
+        grep -Eq '[[:space:]](\./)?init([[:space:]]|$)' "$tmp/initrd-list" || fail 'No /init in the new initramfs.'
+    fi
+}
+boot_deploy() {
+    local source=/usr/src/linux-$release/arch/x86/boot/bzImage
+    [[ -s $source && ! -e $image && ! -L $image ]] || fail 'Unexpected kernel deployment state.'
+    grep -Fx CONFIG_BINFMT_SCRIPT=y "/usr/src/linux-$release/.config"
+    cp -n "$source" "$image"
+    chmod 644 "$image"
+    if [[ -e $bootstate/needs-initrd ]]; then
+        dracut --no-hostonly --kver "$release" "$initrd"
+    fi
+    boot_verify
+    sync -f /boot
+    boot_switch "$bootstate/next.cfg" "$bootstate/original.cfg"
+    echo 'Kitty is the GRUB default. Select the previous Gentoo entry if the first boot fails.'
+}
+boot_restore() {
+    boot_check_mounts
+    sha256sum --strict -c "$bootstate/fallback.sha256"
+    if ! cmp -s "$grub" "$bootstate/original.cfg"; then
+        boot_switch "$bootstate/original.cfg" "$bootstate/next.cfg"
+    fi
+    echo 'Original GRUB menu restored. Kitty kernel files remain installed.'
+}

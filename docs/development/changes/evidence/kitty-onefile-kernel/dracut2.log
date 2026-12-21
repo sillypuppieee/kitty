@@ -1,0 +1,147 @@
+Estimated peak 1 GiB memory overlay and 180 MiB of workspace for dracut
+Adding Kitty 7.3.8 as GRUB default. Retaining /boot/vmlinuz-7.3.4-gentoo-dist-bin
+CONFIG_BINFMT_SCRIPT=y
+ * Python or Portage seems to be broken, attempting to locate CHOST ourselves ...
+ * gcc-config: Could not get portage CHOST!
+ * gcc-config: You should verify that CHOST is set in one of these places:
+ * gcc-config:  - //etc/portage/make.conf
+ * gcc-config:  - active environment
+mknod: /var/tmp/dracut.dGZoEBq/initramfs/dev/null: Operation not permitted
+mknod: /var/tmp/dracut.dGZoEBq/initramfs/dev/kmsg: Operation not permitted
+mknod: /var/tmp/dracut.dGZoEBq/initramfs/dev/console: Operation not permitted
+mknod: /var/tmp/dracut.dGZoEBq/initramfs/dev/random: Operation not permitted
+mknod: /var/tmp/dracut.dGZoEBq/initramfs/dev/urandom: Operation not permitted
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/lib/udev/console_init': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/20i18n/console_init.sh /var/tmp/dracut.dGZoEBq/initramfs/lib/udev/console_init' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/20i18n/console_init.sh' to '/lib/udev/console_init'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/20i18n/console_init.sh /lib/udev/console_init
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/etc/udev/rules.d/10-console.rules': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/20i18n/10-console.rules /var/tmp/dracut.dGZoEBq/initramfs/etc/udev/rules.d/10-console.rules' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/20i18n/10-console.rules' to '/etc/udev/rules.d/10-console.rules'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/20i18n/10-console.rules /etc/udev/rules.d/10-console.rules
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/cmdline/20-parse-i18n.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/20i18n/parse-i18n.sh /var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/cmdline/20-parse-i18n.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/20i18n/parse-i18n.sh' to '/var/lib/dracut/hooks/cmdline/20-parse-i18n.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/20i18n/parse-i18n.sh /var/lib/dracut/hooks/cmdline/20-parse-i18n.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/lib/fs-lib.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/70fs-lib/fs-lib.sh /var/tmp/dracut.dGZoEBq/initramfs/lib/fs-lib.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/70fs-lib/fs-lib.sh' to '/lib/fs-lib.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/70fs-lib/fs-lib.sh /lib/fs-lib.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/usr/lib/udev/fc_transport_scan_lun.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/74lunmask/fc_transport_scan_lun.sh /var/tmp/dracut.dGZoEBq/initramfs/usr/lib/udev/fc_transport_scan_lun.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/74lunmask/fc_transport_scan_lun.sh' to '/usr/lib/udev/fc_transport_scan_lun.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/74lunmask/fc_transport_scan_lun.sh /usr/lib/udev/fc_transport_scan_lun.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/usr/lib/udev/sas_transport_scan_lun.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/74lunmask/sas_transport_scan_lun.sh /var/tmp/dracut.dGZoEBq/initramfs/usr/lib/udev/sas_transport_scan_lun.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/74lunmask/sas_transport_scan_lun.sh' to '/usr/lib/udev/sas_transport_scan_lun.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/74lunmask/sas_transport_scan_lun.sh /usr/lib/udev/sas_transport_scan_lun.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/cmdline/30-parse-lunmask.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/74lunmask/parse-lunmask.sh /var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/cmdline/30-parse-lunmask.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/74lunmask/parse-lunmask.sh' to '/var/lib/dracut/hooks/cmdline/30-parse-lunmask.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/74lunmask/parse-lunmask.sh /var/lib/dracut/hooks/cmdline/30-parse-lunmask.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/cmdline/10-parse-resume.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/74resume/parse-resume.sh /var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/cmdline/10-parse-resume.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/74resume/parse-resume.sh' to '/var/lib/dracut/hooks/cmdline/10-parse-resume.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/74resume/parse-resume.sh /var/lib/dracut/hooks/cmdline/10-parse-resume.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/lib/dracut/resume.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/74resume/resume.sh /var/tmp/dracut.dGZoEBq/initramfs/lib/dracut/resume.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/74resume/resume.sh' to '/lib/dracut/resume.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/74resume/resume.sh /lib/dracut/resume.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/cmdline/95-parse-block.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/74rootfs-block/parse-block.sh /var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/cmdline/95-parse-block.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/74rootfs-block/parse-block.sh' to '/var/lib/dracut/hooks/cmdline/95-parse-block.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/74rootfs-block/parse-block.sh /var/lib/dracut/hooks/cmdline/95-parse-block.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/pre-udev/30-block-genrules.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/74rootfs-block/block-genrules.sh /var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/pre-udev/30-block-genrules.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/74rootfs-block/block-genrules.sh' to '/var/lib/dracut/hooks/pre-udev/30-block-genrules.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/74rootfs-block/block-genrules.sh /var/lib/dracut/hooks/pre-udev/30-block-genrules.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/mount/99-mount-root.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/74rootfs-block/mount-root.sh /var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/mount/99-mount-root.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/74rootfs-block/mount-root.sh' to '/var/lib/dracut/hooks/mount/99-mount-root.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/74rootfs-block/mount-root.sh /var/lib/dracut/hooks/mount/99-mount-root.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/etc/udev/rules.d/59-persistent-storage.rules': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/74rootfs-block/59-persistent-storage.rules /var/tmp/dracut.dGZoEBq/initramfs/etc/udev/rules.d/59-persistent-storage.rules' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/74rootfs-block/59-persistent-storage.rules' to '/etc/udev/rules.d/59-persistent-storage.rules'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/74rootfs-block/59-persistent-storage.rules /etc/udev/rules.d/59-persistent-storage.rules
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/etc/udev/rules.d/61-persistent-storage.rules': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/74rootfs-block/61-persistent-storage.rules /var/tmp/dracut.dGZoEBq/initramfs/etc/udev/rules.d/61-persistent-storage.rules' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/74rootfs-block/61-persistent-storage.rules' to '/etc/udev/rules.d/61-persistent-storage.rules'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/74rootfs-block/61-persistent-storage.rules /etc/udev/rules.d/61-persistent-storage.rules
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/cmdline/95-parse-virtfs.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/74virtfs/parse-virtfs.sh /var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/cmdline/95-parse-virtfs.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/74virtfs/parse-virtfs.sh' to '/var/lib/dracut/hooks/cmdline/95-parse-virtfs.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/74virtfs/parse-virtfs.sh /var/lib/dracut/hooks/cmdline/95-parse-virtfs.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/pre-mount/99-mount-virtfs.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/74virtfs/mount-virtfs.sh /var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/pre-mount/99-mount-virtfs.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/74virtfs/mount-virtfs.sh' to '/var/lib/dracut/hooks/pre-mount/99-mount-virtfs.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/74virtfs/mount-virtfs.sh /var/lib/dracut/hooks/pre-mount/99-mount-virtfs.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/cmdline/95-parse-virtiofs.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/74virtiofs/parse-virtiofs.sh /var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/cmdline/95-parse-virtiofs.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/74virtiofs/parse-virtiofs.sh' to '/var/lib/dracut/hooks/cmdline/95-parse-virtiofs.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/74virtiofs/parse-virtiofs.sh /var/lib/dracut/hooks/cmdline/95-parse-virtiofs.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/pre-mount/99-mount-virtiofs.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/74virtiofs/mount-virtiofs.sh /var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/pre-mount/99-mount-virtiofs.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/74virtiofs/mount-virtiofs.sh' to '/var/lib/dracut/hooks/pre-mount/99-mount-virtiofs.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/74virtiofs/mount-virtiofs.sh /var/lib/dracut/hooks/pre-mount/99-mount-virtiofs.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/sbin/initqueue': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/77initqueue/initqueue.sh /var/tmp/dracut.dGZoEBq/initramfs/sbin/initqueue' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/77initqueue/initqueue.sh' to '/sbin/initqueue'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/77initqueue/initqueue.sh /sbin/initqueue
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/pre-pivot/50-mount-usr.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/77usrmount/mount-usr.sh /var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/pre-pivot/50-mount-usr.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/77usrmount/mount-usr.sh' to '/var/lib/dracut/hooks/pre-pivot/50-mount-usr.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/77usrmount/mount-usr.sh /var/lib/dracut/hooks/pre-pivot/50-mount-usr.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/usr/bin/dracut-util': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/dracut-util /var/tmp/dracut.dGZoEBq/initramfs/usr/bin/dracut-util' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/dracut-util' to '/usr/bin/dracut-util'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/dracut-util /usr/bin/dracut-util
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/sbin/loginit': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/80base/loginit.sh /var/tmp/dracut.dGZoEBq/initramfs/sbin/loginit' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/80base/loginit.sh' to '/sbin/loginit'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/80base/loginit.sh /sbin/loginit
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/sbin/rdsosreport': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/80base/rdsosreport.sh /var/tmp/dracut.dGZoEBq/initramfs/sbin/rdsosreport' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/80base/rdsosreport.sh' to '/sbin/rdsosreport'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/80base/rdsosreport.sh /sbin/rdsosreport
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/lib/dracut-lib.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/80base/dracut-lib.sh /var/tmp/dracut.dGZoEBq/initramfs/lib/dracut-lib.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/80base/dracut-lib.sh' to '/lib/dracut-lib.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/80base/dracut-lib.sh /lib/dracut-lib.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/lib/dracut-dev-lib.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/80base/dracut-dev-lib.sh /var/tmp/dracut.dGZoEBq/initramfs/lib/dracut-dev-lib.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/80base/dracut-dev-lib.sh' to '/lib/dracut-dev-lib.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/80base/dracut-dev-lib.sh /lib/dracut-dev-lib.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/sbin/insmodpost.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/80base/insmodpost.sh /var/tmp/dracut.dGZoEBq/initramfs/sbin/insmodpost.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/80base/insmodpost.sh' to '/sbin/insmodpost.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/80base/insmodpost.sh /sbin/insmodpost.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/init': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/80base/init.sh /var/tmp/dracut.dGZoEBq/initramfs/init' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/80base/init.sh' to '/init'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/80base/init.sh /init
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/cmdline/01-parse-kernel.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/80base/parse-kernel.sh /var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/cmdline/01-parse-kernel.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/80base/parse-kernel.sh' to '/var/lib/dracut/hooks/cmdline/01-parse-kernel.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/80base/parse-kernel.sh /var/lib/dracut/hooks/cmdline/01-parse-kernel.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/cmdline/10-parse-root-opts.sh': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/80base/parse-root-opts.sh /var/tmp/dracut.dGZoEBq/initramfs/var/lib/dracut/hooks/cmdline/10-parse-root-opts.sh' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/80base/parse-root-opts.sh' to '/var/lib/dracut/hooks/cmdline/10-parse-root-opts.sh'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/80base/parse-root-opts.sh /var/lib/dracut/hooks/cmdline/10-parse-root-opts.sh
+cp: failed to preserve ownership for '/var/tmp/dracut.dGZoEBq/initramfs/shutdown': Invalid argument
+dracut-install: ERROR: 'cp --reflink=auto -fLp /usr/lib/dracut/modules.d/86shutdown/shutdown.sh /var/tmp/dracut.dGZoEBq/initramfs/shutdown' failed with 1
+dracut-install: ERROR: installing '/usr/lib/dracut/modules.d/86shutdown/shutdown.sh' to '/shutdown'
+dracut[E]: FAILED: /usr/lib/dracut/dracut-install -D /var/tmp/dracut.dGZoEBq/initramfs /usr/lib/dracut/modules.d/86shutdown/shutdown.sh /shutdown
+ * Python or Portage seems to be broken, attempting to locate CHOST ourselves ...
+ * gcc-config: Could not get portage CHOST!
+ * gcc-config: You should verify that CHOST is set in one of these places:
+ * gcc-config:  - //etc/portage/make.conf
+ * gcc-config:  - active environment
+ldconfig: need absolute file name for configuration file when using -r
+dracut[E]: ldconfig exited ungracefully
+/boot/vmlinuz-7.3.4-gentoo-dist-bin: OK
+/boot/initramfs-old.img: OK
+Kitty is the GRUB default. Select the previous Gentoo entry if the first boot fails.
+/boot/vmlinuz-7.3.4-gentoo-dist-bin: OK
+/boot/initramfs-old.img: OK
+Original GRUB menu restored. Kitty kernel files remain installed.
+KITTY_DRACUT_GRUB_VERIFIED

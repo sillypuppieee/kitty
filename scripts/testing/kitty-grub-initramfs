@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+exec 8>build/storage-registry/active.lock
+flock -s 8
+work="$PWD/build/installer/migrate-grub-001"
+test -f "$work/.kitty-owner.json"
+echo 'Estimated peak 1 GiB memory overlay and 180 MiB of workspace for dracut'
+(( $(df -B1 --output=avail . | tail -1) > 3*1024**3 ))
+bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv \
+    --setenv PATH /usr/sbin:/usr/bin:/sbin:/bin --setenv HOME /tmp \
+    --overlay-src "$PWD/build/portage/migration-001/root" --tmp-overlay / --dev /dev --proc /proc --tmpfs /tmp \
+    --ro-bind /usr/bin/grub-script-check /usr/bin/grub-script-check \
+    --ro-bind /usr/lib64/libdevmapper.so.1.02 /usr/lib64/libdevmapper.so.1.02 \
+    --ro-bind /usr/lib/dracut /usr/lib/dracut --ro-bind /usr/bin/dracut /usr/bin/dracut \
+    --ro-bind /usr/bin/lsinitrd /usr/bin/lsinitrd --ro-bind /usr/bin/gcpio /usr/bin/cpio \
+    --ro-bind "$PWD/scripts/kitty-migrate-boot" /boot-helper \
+    --ro-bind "$PWD/releases/kernel/7.3.8/574ab6169f36684d068e" /release \
+    --bind "$work" /proof -- /bin/bash -euo pipefail <<'STAGE'
+fail() { echo "$*" >&2; exit 1; }
+source /boot-helper
+tmp=$(mktemp -d)
+mkdir -p /boot/grub
+cp "/proof/vmlinuz-$(uname -r)" /boot/
+printf 'fixture only\n' > /boot/initramfs-old.img
+sed -e 's@root=/dev/vdb1@root=UUID=6b7144cb-eeb5-4d43-acf8-263fa8180c91@' -e '/^ linux /a\ initrd /boot/initramfs-old.img' /proof/gentoo.cfg > "$grub"
+boot_plan
+boot_save
+mkdir -p /usr/src/linux-7.3.8/arch/x86/boot
+cp /proof/vmlinuz-7.3.8 /usr/src/linux-7.3.8/arch/x86/boot/bzImage
+tar -xOf /release/7.3.8-image.tar.gz ./config-7.3.8 >/usr/src/linux-7.3.8/.config
+tar -xzf /release/7.3.8-modules.tar.gz --strip-components=2 -C /usr/lib ./lib/modules
+depmod -a 7.3.8
+boot_deploy
+cp "$grub" /proof/dracut.cfg
+cp "$initrd" /proof/
+boot_restore
+cmp "$grub" "$tmp/original.cfg"
+echo KITTY_DRACUT_GRUB_VERIFIED
+STAGE
