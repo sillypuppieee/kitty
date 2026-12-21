@@ -1,0 +1,3 @@
+PASS plain fastfetch loads Kitty system config over existing personal config
+PASS explicit personal config overrides default
+PASS --config none uses built-in Kitty mascot
