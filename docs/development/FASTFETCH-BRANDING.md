@@ -16,13 +16,15 @@ Upstream inclusion would make the built-in branding available from standard Fast
 
 ## Native Kitty logo for Fastfetch 2.72.0
 
-The [Kitty branding tweak](../../patches/fastfetch/kitty-branding-2.72.0-default.kat) implements the mascot and pink colours using the exact Gentoo-prepared source tree. The compiled binary selected the logo through the installed Kitty OS ID, including when using the system configuration.
+The [Kitty branding tweak](../../patches/fastfetch/kitty-branding-2.72.0-kat.kat) implements the mascot and pink colours using the exact Gentoo-prepared source tree. The compiled binary selected the logo through the installed Kitty OS ID, including when using the system configuration.
 
 ```bash
 sudo kitty-source disable app-misc/fastfetch # only if the previous tweak is enabled
-sudo kitty-source enable patches/fastfetch/kitty-branding-2.72.0-default.kat
+sudo kitty-source enable patches/fastfetch/kitty-branding-2.72.0-kat.kat
 sudo kat --oneshot --usepkg=n '=app-misc/fastfetch-2.72.0::gentoo'
 fastfetch
 ```
 
 The revised tweak prefers the Kitty system configuration automatically when the operating system ID is Kitty. Explicit `--config` and `--config none` retain their usual behavior. On other distributions or when the Kitty system config is missing, Fastfetch uses its existing search rules. The [default configuration tests](changes/evidence/kitty-fastfetch-272/default-config-checks.log) passed with the existing personal config in place.
+
+The latest tweak also prints the Portage-compatible package count as `kat` when the OS ID is Kitty. The existing format placeholders and JSON fields remain compatible. The [physical package count check](changes/evidence/kitty-fastfetch-272/kat-label.log) passed using the locally compiled Fastfetch binary.

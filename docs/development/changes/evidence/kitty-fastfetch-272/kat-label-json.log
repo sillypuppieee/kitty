@@ -1,0 +1,10 @@
+[
+  {
+    "type": "Packages",
+    "result": {
+      "all": 1050,
+      "emerge": 1032,
+      "flatpakUser": 18
+    }
+  }
+]
