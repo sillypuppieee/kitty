@@ -13,3 +13,15 @@ The `sys-apps/kitty-tools::kitty` package installs the same assets. In the dispo
 A Kitty Application Tweak can add a distro ID and built-in logo to the Fastfetch source. Use an exact package version and prepared Git baseline, export the source change into a `.kat` file, and test it before enabling it in KAT. Enabled changes appear in the local modification list and package provenance. [Kitty Source workflow](KAT-FORMAT.md)
 
 Upstream inclusion would make the built-in branding available from standard Fastfetch builds outside Kitty.
+
+## Native Kitty logo for Fastfetch 2.72.0
+
+The [Kitty branding tweak](../../patches/fastfetch/kitty-branding-2.72.0.kat) implements the mascot and pink colours using the exact Gentoo-prepared source tree. The compiled binary selected the logo through the installed Kitty OS ID, including when using the system configuration.
+
+```bash
+sudo kitty-source enable patches/fastfetch/kitty-branding-2.72.0.kat
+sudo kat --oneshot --usepkg=n '=app-misc/fastfetch-2.72.0::gentoo'
+fastfetch --config /etc/fastfetch/config.jsonc --logo Kitty --logo-type builtin
+```
+
+Personal Fastfetch configuration takes precedence by default. Keep it if desired, or explicitly choose the system configuration with the command above.

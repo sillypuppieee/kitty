@@ -1,0 +1,33 @@
+!!! No write access to '/var/cache/distfiles'
+ * fastfetch-2.72.0.tar.gz BLAKE2B SHA512 size ;-) ...                   [ ok ]
+ * checking ebuild checksums ;-) ...                                     [ ok ]
+ * checking auxfile checksums ;-) ...                                    [ ok ]
+ * checking miscfile checksums ;-) ...                                   [ ok ]
+/usr/bin/bash: /root/.bashrc: Permission denied
+/usr/bin/bash: /root/.bashrc: Permission denied
+>>> Unpacking source...
+>>> Unpacking 'fastfetch-2.72.0.tar.gz' to build/fastfetch/branding-001/.kitty-prepare-rom3wnwm/portage/app-misc/fastfetch-2.72.0/work
+>>> Source unpacked in build/fastfetch/branding-001/.kitty-prepare-rom3wnwm/portage/app-misc/fastfetch-2.72.0/work
+/usr/bin/bash: /root/.bashrc: Permission denied
+>>> Checking fastfetch-2.72.0.tar.gz's mtime...
+>>> WORKDIR is up-to-date, keeping...
+ * checking ebuild checksums ;-) ...                                     [ ok ]
+ * checking auxfile checksums ;-) ...                                    [ ok ]
+ * checking miscfile checksums ;-) ...                                   [ ok ]
+>>> It appears that 'pretend' has already executed for 'fastfetch-2.72.0'; skipping.
+>>> Remove 'build/fastfetch/branding-001/.kitty-prepare-rom3wnwm/portage/app-misc/fastfetch-2.72.0/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'fastfetch-2.72.0'; skipping.
+>>> Remove 'build/fastfetch/branding-001/.kitty-prepare-rom3wnwm/portage/app-misc/fastfetch-2.72.0/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'fastfetch-2.72.0'; skipping.
+>>> Remove 'build/fastfetch/branding-001/.kitty-prepare-rom3wnwm/portage/app-misc/fastfetch-2.72.0/.unpacked' to force unpack.
+>>> Preparing source in build/fastfetch/branding-001/.kitty-prepare-rom3wnwm/portage/app-misc/fastfetch-2.72.0/work/fastfetch-2.72.0 ...
+ * Applying fastfetch-2.64.1-cmake_lua_version.patch ...
+ [ ok ]
+ * Source directory (CMAKE_USE_DIR): "build/fastfetch/branding-001/.kitty-prepare-rom3wnwm/portage/app-misc/fastfetch-2.72.0/work/fastfetch-2.72.0"
+ * Build directory  (BUILD_DIR):     "build/fastfetch/branding-001/.kitty-prepare-rom3wnwm/portage/app-misc/fastfetch-2.72.0/work/fastfetch-2.72.0_build"
+ * Hardcoded definition(s) removed in CMakeLists.txt:
+ *     set(CMAKE_BUILD_TYPE RelWithDebInfo)
+ *     set(CMAKE_INSTALL_PREFIX "${TARGET_DIR_USR}" CACHE PATH "..." FORCE)
+>>> Source prepared.
+/usr/bin/bash: /root/.bashrc: Permission denied
+build/fastfetch/branding-001/source

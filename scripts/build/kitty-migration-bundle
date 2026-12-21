@@ -51,6 +51,7 @@ def build(output):
             sys.exit(f"Unverified distfile {path}")
         inputs[path] = "distfiles/" + name
     inputs[root / "scripts/portage-to-cat.sh"] = "migrate"
+    inputs[root / "kitty/branding/usr/share/fish/vendor_conf.d/kitty-branding.fish"] = "kitty-branding.fish"
     with tempfile.TemporaryDirectory(dir=output.parent) as work:
         payload = Path(work) / "payload"
         with tarfile.open(payload, mode="w") as tar:

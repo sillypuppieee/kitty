@@ -35,6 +35,21 @@ printf '%s\n' '=sys-apps/baselayout-2.18-r100::kitty ~amd64' '=sys-apps/openrc-0
 echo '=sys-apps/kitty-tools-1.0_pre5::kitty all-rights-reserved' > "$tmp/policy/kitty-license"
 echo '=sys-kernel/kitty-kernel-bin-7.3.8::kitty ~amd64' >> "$tmp/policy/kitty-keywords"
 echo '=sys-kernel/kitty-kernel-bin-7.3.8::kitty manual-boot -devel -initramfs' > "$tmp/policy/kitty-kernel"
+prompt=/usr/share/fish/vendor_conf.d/kitty-branding.fish
+install_prompt() {
+    if [[ -e $prompt || -L $prompt ]]; then
+        echo "Existing prompt preserved at $prompt"
+    else
+        install -Dm644 "$tmp/kitty-branding.fish" "$prompt"
+        touch "$state/prompt-installed"
+    fi
+    echo 'To enable the Kitty prompt in Fish, run: set -U KITTY_PROMPT 1'
+}
+restore_prompt() {
+    if [[ -f $state/prompt-installed && ! -L $prompt ]] && cmp -s "$prompt" "$tmp/kitty-branding.fish"; then
+        unlink "$prompt"
+    fi
+}
 files=(package.use/kitty-kernel repos.conf/kitty.conf package.accept_keywords/kitty-keywords package.license/kitty-license)
 if [[ $action == --verify ]]; then
     bash "$tmp/migrate" --verify --kernel
@@ -70,6 +85,7 @@ if [[ $action == --rollback ]]; then
             echo "Kept changed policy $conf/$file"
         fi
     done
+    restore_prompt
     echo "Original userspace restored. Retained the local repository at $base and backups at $state."
     exit
 fi
@@ -96,6 +112,13 @@ for file in "${files[@]}"; do
     install -Dm644 "$tmp/policy/${file##*/}" "$plan/$file"
 done
 sed -i "s|location = .*|location = $tmp/repo|" "$plan/repos.conf/kitty.conf"
+# Portage evaluates ebuild metadata as its unprivileged account.
+# Expose only the public repository and distfiles, keeping backups and copied
+# administrator configuration private.
+chgrp portage "$tmp"
+chmod 0710 "$tmp"
+chmod -R a+rX "$tmp/repo" "$tmp/distfiles"
+
 echo 'Kitty will select testing versions of baselayout, OpenRC and kitty-tools. The tools include all-rights-reserved assets.'
 echo 'Kitty will install kernel 7.3.8 and select it in GRUB. No EFI variables will be written.'
 PORTAGE_CONFIGROOT="$tmp/plan" DISTDIR="$tmp/distfiles" bash "$tmp/migrate" --plan --kernel
@@ -134,6 +157,7 @@ mark_backup() {
 trap 'mark_backup; rm -rf -- "$tmp"' EXIT
 if bash "$tmp/migrate" --apply --kernel --yes; then
     boot_deploy
+    install_prompt
     echo 'Kitty userspace verified. Keep this script for rollback. No reboot was performed.'
 else
     fail "Migration incomplete. Inspect $state/status before rollback."

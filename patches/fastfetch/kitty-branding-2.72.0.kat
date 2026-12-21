@@ -1,0 +1,12 @@
+[kat]
+format = 1
+name = "app-misc/fastfetch"
+
+[package]
+atom = "app-misc/fastfetch"
+version = "2.72.0"
+repository = "gentoo"
+baseline = "ffe7b4dabe5416f22ccdb6e77166952a8135ec93"
+
+[patch]
+unified = "diff --git a/fastfetch-2.72.0/src/logo/ascii/k.inc b/fastfetch-2.72.0/src/logo/ascii/k.inc\nindex 6441069..b52be88 100644\n--- a/fastfetch-2.72.0/src/logo/ascii/k.inc\n+++ b/fastfetch-2.72.0/src/logo/ascii/k.inc\n@@ -3,6 +3,15 @@\n #include \"common/color.h\"\n \n static const FFlogo K[] = {\n+    #ifdef FASTFETCH_DATATEXT_LOGO_KITTY\n+    {\n+        .names = { \"Kitty\" },\n+        .lines = FASTFETCH_DATATEXT_LOGO_KITTY,\n+        .colors = { FF_COLOR_FG_RGB \"232;166;202\" },\n+        .colorKeys = FF_COLOR_FG_RGB \"232;166;202\",\n+        .colorTitle = FF_COLOR_FG_RGB \"232;166;202\",\n+    },\n+    #endif\n     #ifdef FASTFETCH_DATATEXT_LOGO_KAISEN\n     // Kaisen\n     {\ndiff --git a/fastfetch-2.72.0/src/logo/ascii/k/kitty.txt b/fastfetch-2.72.0/src/logo/ascii/k/kitty.txt\nnew file mode 100644\nindex 0000000..1e3faf8\n--- /dev/null\n+++ b/fastfetch-2.72.0/src/logo/ascii/k/kitty.txt\n@@ -0,0 +1,12 @@\n+$1                 Z\n+                Z\n+               z\n+          /  >     フ\n+          |   _   _ |\n+         /` ミ _ xノ\n+      /           |\n+     /    \\      ノ\n+     |     |  |  |\n+ /__ |     |  |  |\n+|(__ \\ _ _ \\ _)__)\n+ \\ 二つ\n"

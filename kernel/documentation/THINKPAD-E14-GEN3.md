@@ -18,6 +18,18 @@ Observed identifiers include MT7921 PCI 14c3:7961, Bluetooth USB 0489:e0cd, R816
 
 Built-in device probes can race root mounting if firmware is only on the real root. The [firmware fragment](../configs/thinkpad-e14-gen3-dracut.conf) supplies the MediaTek and Realtek blobs and signed regulatory data in the initramfs. No firmware blobs are embedded in the kernel image. [Kernel firmware documentation](https://kernel.org/doc/html/v5.19/driver-api/firmware/direct-fs-lookup.html)
 
+## Wi-Fi after installing the precompiled kernel
+
+The ThinkPad MT7921 PCIe adapter uses the built-in `mt7921e` driver. On 21 December 2026, the user confirmed that Wi-Fi was restored on the physical laptop after rebuilding the Kitty 7.3.8 initramfs with MediaTek firmware included. Run this after installing the precompiled kernel and modules, with the target boot filesystem mounted.
+
+```bash
+sudo dracut --force --kver 7.3.8 \
+  --include /lib/firmware/mediatek /lib/firmware/mediatek \
+  /boot/initramfs-7.3.8.img
+```
+
+Boot Kitty 7.3.8 using that initramfs. If Wi-Fi still fails, inspect the running kernel with `sudo dmesg | grep -Ei 'mt7921|mt76|firmware'`. The supplied dracut fragment also lists the firmware needed for Bluetooth, Ethernet and regulatory data, but those devices still need independent physical validation.
+
 Valve documents unprivileged user namespace requirements for supported Steam runtime sandbox setups. Kitty retains kernel support for them and leaves runtime security policy in userspace. [Valve Steam Runtime notes](https://github.com/ValveSoftware/steam-runtime/blob/master/doc/steamlinuxruntime-known-issues.md)
 
 ## Reproduce the build
@@ -31,6 +43,6 @@ kernel/scripts/kitty-kernel test $profile --screenshot
 kernel/scripts/kitty-kernel package $profile
 ```
 
-The ThinkPad profile uses numerical releases by default after the isolated identity VM passed. Use `--no-kitty-identity` consistently to select the previous suffix style. The OVMF guest checks EFI, an emulated NVMe device with an ext4 read, zram, zswap, PSI, uinput, and a real 32-bit ELF executable. USB hardware, physical Wi-Fi, Bluetooth, GPU acceleration, sleep and Steam gameplay require testing on the laptop. Build, package, test and screenshot outputs stay in the workspace.
+The ThinkPad profile uses numerical releases by default after the isolated identity VM passed. Use `--no-kitty-identity` consistently to select the previous suffix style. The OVMF guest checks EFI, an emulated NVMe device with an ext4 read, zram, zswap, PSI, uinput, and a real 32-bit ELF executable. Physical Wi-Fi was confirmed by the user after the initramfs fix. USB hardware, Bluetooth, GPU acceleration, sleep and Steam gameplay still require testing on the laptop. Build, package, test and screenshot outputs stay in the workspace.
 
 See the [configuration change log](../../docs/development/changes/THINKPAD-CONFIG.md) for detailed before/after records.
