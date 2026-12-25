@@ -27,11 +27,19 @@ if [[ ! -f "$work/.extracted" ]]; then
 fi
 mkdir -p "$work/root/var/cache/distfiles" "$work/scratch"
 scripts/build/kitty-kat-distfile "$work/root/var/cache/distfiles" >/dev/null
+upgrade=${KITTY_KAT_UPGRADE:-0}
+if [[ $upgrade == 1 ]]; then
+    scripts/build/kitty-kat-distfile "$work/root/var/cache/distfiles" r103 >/dev/null
+fi
 bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv \
     --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root \
     --overlay-src "$work/root" --tmp-overlay / --dev /dev --proc /proc --tmpfs /tmp \
     --ro-bind "$PWD/upstream/gentoo" /var/db/repos/gentoo \
-    --ro-bind "$PWD/repositories/official" /var/db/repos/kitty \
+    --overlay-src "$PWD/repositories/official" --tmp-overlay /var/db/repos/kitty \
+    --setenv KITTY_KAT_UPGRADE "$upgrade" \
+    --ro-bind "$PWD/scripts/kitty-update-kat" /kit/scripts/kitty-update-kat \
+    --ro-bind "$PWD/repositories/official/sys-apps/portage" /kit/repositories/official/sys-apps/portage \
+    --ro-bind "$work/root/var/cache/distfiles" /kit/releases/portage/kat-1.0.0-dev \
     --bind "$work/scratch" /scratch --setenv KITTY_MEDIA_EXPORT "${KITTY_MEDIA_EXPORT:-0}" \
     --ro-bind "$stage/scratch/stock-prefix" /scratch/stock-prefix \
     --ro-bind "$PWD/scripts/build/kitty-kat-media-payload" /scratch/media-payload \
@@ -53,13 +61,28 @@ bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv 
     digest=$(sha256sum /etc/portage/make.conf)
     /scratch/migrate --plan
     test ! -e /var/lib/kitty/migration
+    if [[ $KITTY_KAT_UPGRADE == 1 ]]; then
+        # Recreate the previous release inside the disposable overlay.
+        package=/var/db/repos/kitty/sys-apps/portage
+        revision=$(sed -n "s/^KAT_REVISION=\"\([0-9a-f]\{40\}\)\"/\1/p" "$package/portage-3.0.84-r104.ebuild")
+        test -n "$revision"
+        rm "$package/portage-3.0.84-r104.ebuild"
+        sed -i "/$revision/d" "$package/Manifest"
+        rm "/var/cache/distfiles/kat-$revision.tar.gz"
+    fi
     /scratch/migrate --apply --yes
+    if [[ $KITTY_KAT_UPGRADE == 1 ]]; then
+        test "$(portageq best_version / sys-apps/portage)" = sys-apps/portage-3.0.84-r103
+        printf "yes\n" | script -qec "/kit/scripts/kitty-update-kat" /dev/null
+        /kit/scripts/kitty-update-kat
+        compgen -G "/usr/share/man/man1/kat.1*"
+    fi
     /scratch/migrate --verify
     test "$(sha256sum /etc/portage/make.conf)" = "$digest"
     portageq has_version / sys-apps/portage::kitty
-    test "$(portageq best_version / sys-apps/portage)" = sys-apps/portage-3.0.84-r103
+    test "$(portageq best_version / sys-apps/portage)" = sys-apps/portage-3.0.84-r104
     if [[ $KITTY_MEDIA_EXPORT == 1 ]]; then
-        /scratch/media-payload "$before" "$old_contents" sys-apps/portage-3.0.84-r103 /scratch/media-r103
+        /scratch/media-payload "$before" "$old_contents" sys-apps/portage-3.0.84-r104 /scratch/media-r104
     fi
     printf "#!/bin/sh\nexit 91\n" > /usr/local/bin/kitty-failed-engine
     chmod +x /usr/local/bin/kitty-failed-engine

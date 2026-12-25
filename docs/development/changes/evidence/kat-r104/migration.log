@@ -1,0 +1,405 @@
+       Avail
+119730262016
+Estimated peak for the migration stage, source build and rollback package: 3 GiB.
+gpgv: Signature made Sun Dec  6 17:41:06 2026 GMT
+gpgv:                using RSA key 534E4209AB49EEE1C19D96162C44695DB9F6043D
+gpgv: Good signature from "Gentoo Linux Release Engineering (Automated Weekly Release Key) <releng@gentoo.org>"
++ emerge --version
+Portage 3.0.83 (python 3.14.10-final-0, default/linux/amd64/23.0, gcc-16, glibc-2.43-r4, 7.3.8 x86_64)
++ command -v kat
+++ portageq best_version / sys-apps/portage
++ before=sys-apps/portage-3.0.83-r1
++ old_contents=
++ [[ 0 == 1 ]]
++ mkdir -p /etc/portage/repos.conf
++ printf '[kitty]\nlocation = /var/db/repos/kitty\nauto-sync = no\n'
++ printf '\n# migration fixture\n'
++ export 'FEATURES=-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ FEATURES='-sandbox -usersandbox -userpriv -userfetch -pid-sandbox -network-sandbox -ipc-sandbox -mount-sandbox -news -parallel-install -preserve-libs'
++ export MAKEOPTS=-j1 CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ MAKEOPTS=-j1
++ CLEAN_DELAY=0
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
+++ sha256sum /etc/portage/make.conf
++ digest='6bf747952887931aa9d6e58abdbed716fd95cad5f077a54a1d9178878165083d  /etc/portage/make.conf'
++ /scratch/migrate --plan
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 1.24 s (backtrack: 0/20).
+
+[ebuild    fU  ] sys-apps/portage-3.0.84-r104::kitty [3.0.83-r1::gentoo] USE="(ipc) native-extensions rsync-verify xattr -apidoc -build -doc -gentoo-dev (-selinux) -test" PYTHON_TARGETS="python3_14 -python3_12 -python3_13 (-python3_15)" 0 KiB
+
+Total: 1 package (1 upgrade), Size of downloads: 0 KiB
+Fetch Restriction: 1 package
++ test '!' -e /var/lib/kitty/migration
++ /scratch/migrate --apply --yes
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ... done!
+Dependency resolution took 0.93 s (backtrack: 0/20).
+
+[ebuild    fU  ] sys-apps/portage-3.0.84-r104::kitty [3.0.83-r1::gentoo] USE="(ipc) native-extensions rsync-verify xattr -apidoc -build -doc -gentoo-dev (-selinux) -test" PYTHON_TARGETS="python3_14 -python3_12 -python3_13 (-python3_15)" 0 KiB
+
+Total: 1 package (1 upgrade), Size of downloads: 0 KiB
+Fetch Restriction: 1 package
+ * Building package for sys-apps/portage-3.0.83-r1 ...                   [ ok ]
+ * Excluded config: '/etc/dispatch-conf.conf'
+ * Excluded config: '/etc/etc-update.conf'
+ * Excluded config: '/etc/logrotate.d/elog-save-summary'
+
+ * Packages now in '/var/lib/kitty/migration/packages':
+ * sys-apps/portage-3.0.83-r1: 4.2M
+ * Excluded config files: 3
+ * See --help if you would like to include config files.
+
+sys-apps/portage/portage-3.0.83-r1-2.gpkg.tar: OK
+packages/sys-apps/portage/portage-3.0.83-r1-2.gpkg.tar: OK
+Calculating dependencies ... done!
+Dependency resolution took 0.93 s (backtrack: 0/20).
+
+
+>>> Verifying ebuild manifests
+
+>>> Running pre-merge checks for sys-apps/portage-3.0.84-r104
+ * Determining the location of the kernel source code
+ * Unable to find kernel sources at /usr/src/linux
+ * Please make sure that /usr/src/linux points at your running kernel,
+ * (or the kernel you wish to build against).
+ * Alternatively, set the KERNEL_DIR environment variable to the kernel sources location
+ * Unable to calculate Linux Kernel version for build, attempting to use running version
+ * Checking for suitable kernel configuration options ...
+ [ ok ]
+
+>>> Emerging (1 of 1) sys-apps/portage-3.0.84-r104::kitty
+ * kat-3da36e1d0631d04c84a5c289aa7759c33bb13107.tar.gz BLAKE2B SHA512 size ;-) ...         [ ok ]
+ * Determining the location of the kernel source code
+ * Unable to find kernel sources at /usr/src/linux
+ * Please make sure that /usr/src/linux points at your running kernel,
+ * (or the kernel you wish to build against).
+ * Alternatively, set the KERNEL_DIR environment variable to the kernel sources location
+ * Unable to calculate Linux Kernel version for build, attempting to use running version
+>>> Unpacking source...
+>>> Unpacking 'kat-3da36e1d0631d04c84a5c289aa7759c33bb13107.tar.gz' to /var/tmp/portage/sys-apps/portage-3.0.84-r104/work
+>>> Source unpacked in /var/tmp/portage/sys-apps/portage-3.0.84-r104/work
+>>> Preparing source in /var/tmp/portage/sys-apps/portage-3.0.84-r104/work/kat-3da36e1d0631d04c84a5c289aa7759c33bb13107 ...
+>>> Source prepared.
+>>> Configuring source in /var/tmp/portage/sys-apps/portage-3.0.84-r104/work/kat-3da36e1d0631d04c84a5c289aa7759c33bb13107 ...
+ * python3_14: running my_src_configure
+meson setup -Db_lto=false --libdir lib64 --localstatedir /var/lib --prefix /usr --sysconfdir /etc --wrap-mode nodownload --build.pkg-config-path /var/tmp/portage/sys-apps/portage-3.0.84-r104/temp/python3.14/pkgconfig:/usr/share/pkgconfig --pkg-config-path /var/tmp/portage/sys-apps/portage-3.0.84-r104/temp/python3.14/pkgconfig:/usr/share/pkgconfig --native-file /var/tmp/portage/sys-apps/portage-3.0.84-r104/temp/meson.x86_64-pc-linux-gnu.ini -Db_pch=false -Dwerror=false -Dbuildtype=plain -Deprefix= -Dportage-bindir=/usr/lib/portage/python3.14 -Ddocdir=/usr/share/doc/portage-3.0.84-r104 -Ddoc=false -Dapidoc=false -Dgentoo-dev=false -Dipc=true -Dxattr=true -Dnative-extensions=true -Drsync-verify=true -Dcode-only=false /var/tmp/portage/sys-apps/portage-3.0.84-r104/work/kat-3da36e1d0631d04c84a5c289aa7759c33bb13107 /var/tmp/portage/sys-apps/portage-3.0.84-r104/work/kat-3da36e1d0631d04c84a5c289aa7759c33bb13107-python3_14
+The Meson build system
+Version: 1.12.1
+Source dir: /var/tmp/portage/sys-apps/portage-3.0.84-r104/work/kat-3da36e1d0631d04c84a5c289aa7759c33bb13107
+Build dir: /var/tmp/portage/sys-apps/portage-3.0.84-r104/work/kat-3da36e1d0631d04c84a5c289aa7759c33bb13107-python3_14
+Build type: native build
+Project name: portage
+Project version: 3.0.84
+C compiler for the host machine: x86_64-pc-linux-gnu-gcc (gcc 16.2.1 "x86_64-pc-linux-gnu-gcc (Gentoo 16.2.1_p20260926 p1) 16.2.1 20260926")
+C linker for the host machine: x86_64-pc-linux-gnu-gcc ld.bfd 2.47
+Host machine cpu family: x86_64
+Host machine cpu: x86_64
+Compiler for C supports arguments -Werror=implicit-function-declaration: YES
+Compiler for C supports arguments -Werror=implicit-int: YES
+Compiler for C supports arguments -Werror=incompatible-pointer-types: YES
+Compiler for C supports arguments -Werror=int-conversion: YES
+Program python3 found: YES (/var/tmp/portage/sys-apps/portage-3.0.84-r104/temp/python3.14/bin/python3)
+Program sed found: YES (/usr/bin/sed)
+Configuring const.py using configuration
+Configuring installation.py using configuration
+Configuring __init__.py using configuration
+Configuring AbstractEbuildProcess.py using configuration
+Configuring create_depgraph_params.py using configuration
+Configuring kat_build.py using configuration
+Found pkg-config: YES (/usr/bin/x86_64-pc-linux-gnu-pkg-config) 3.0.7
+Run-time dependency python found: YES 3.14
+Configuring METADATA using configuration
+Configuring make.globals#features with command
+Program patch found: YES (/usr/bin/patch)
+Configuring make.conf.example with command
+Program sphinx-apidoc found: NO
+Program sphinx-build found: NO
+Configuring version using configuration
+Program xmlto found: NO
+Configuring color.map.5 using configuration
+Configuring dispatch-conf.1 using configuration
+Configuring ebuild.1 using configuration
+Configuring ebuild.5 using configuration
+Configuring egencache.1 using configuration
+Configuring emaint.1 using configuration
+Configuring kat.1 using configuration
+Configuring emirrordist.1 using configuration
+Configuring env-update.1 using configuration
+Configuring etc-update.1 using configuration
+Configuring fixpackages.1 using configuration
+Configuring glsa-check.1 using configuration
+Configuring make.conf.5 using configuration
+Configuring portage.5 using configuration
+Configuring quickpkg.1 using configuration
+Configuring xpak.5 using configuration
+Configuring color.map.5 using configuration
+Configuring dispatch-conf.1 using configuration
+Configuring ebuild.1 using configuration
+Configuring env-update.1 using configuration
+Configuring etc-update.1 using configuration
+Configuring fixpackages.1 using configuration
+Build targets in project: 3
+
+portage 3.0.84
+
+  User defined options
+    Native files         : /var/tmp/portage/sys-apps/portage-3.0.84-r104/temp/meson.x86_64-pc-linux-gnu.ini
+    apidoc               : false
+    b_lto                : false
+    b_pch                : false
+    buildtype            : plain
+    code-only            : false
+    doc                  : false
+    docdir               : /usr/share/doc/portage-3.0.84-r104
+    eprefix              :
+    gentoo-dev           : false
+    ipc                  : true
+    libdir               : lib64
+    localstatedir        : /var/lib
+    native-extensions    : true
+    build.pkg_config_path: /var/tmp/portage/sys-apps/portage-3.0.84-r104/temp/python3.14/pkgconfig:/usr/share/pkgconfig
+    pkg_config_path      : /var/tmp/portage/sys-apps/portage-3.0.84-r104/temp/python3.14/pkgconfig:/usr/share/pkgconfig
+    portage-bindir       : /usr/lib/portage/python3.14
+    prefix               : /usr
+    rsync-verify         : true
+    sysconfdir           : /etc
+    werror               : false
+    wrap_mode            : nodownload
+    xattr                : true
+
+Found ninja-1.13.2 at /usr/bin/ninja
+>>> Source configured.
+>>> Compiling source in /var/tmp/portage/sys-apps/portage-3.0.84-r104/work/kat-3da36e1d0631d04c84a5c289aa7759c33bb13107 ...
+ * python3_14: running meson_src_compile
+ninja -v -l0 -j1
+>>> Source compiled.
+ * Skipping make test/check due to ebuild restriction.
+>>> Test phase [disabled because of RESTRICT=test]: sys-apps/portage-3.0.84-r104
+
+>>> Install sys-apps/portage-3.0.84-r104 into /var/tmp/portage/sys-apps/portage-3.0.84-r104/image
+ * python3_14: running my_src_install
+meson install --destdir /var/tmp/portage/sys-apps/portage-3.0.84-r104/image --no-rebuild
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Warning: trying to copy a symlink that points to a file. This currently copies
+the file by default, but will be changed in a future version of Meson to copy
+the link instead.  Set follow_symlinks to true to preserve current behavior, or
+false to copy the link.
+Installing /var/tmp/portage/sys-apps/portage-3.0.84-r104/work/kat-3da36e1d0631d04c84a5c289aa7759c33bb13107-python3_14/man/kat.1 to /var/tmp/portage/sys-apps/portage-3.0.84-r104/image/usr/share/man/man1
+Installing /var/tmp/portage/sys-apps/portage-3.0.84-r104/work/kat-3da36e1d0631d04c84a5c289aa7759c33bb13107/bin/kat to /var/tmp/portage/sys-apps/portage-3.0.84-r104/image/usr/bin
+Installing /var/tmp/portage/sys-apps/portage-3.0.84-r104/work/kat-3da36e1d0631d04c84a5c289aa7759c33bb13107/bin/kat to /var/tmp/portage/sys-apps/portage-3.0.84-r104/image/usr/bin
+
+Running custom install script '/var/tmp/portage/sys-apps/portage-3.0.84-r104/temp/python3.14/bin/python3 /var/tmp/portage/sys-apps/portage-3.0.84-r104/work/kat-3da36e1d0631d04c84a5c289aa7759c33bb13107-python3_14/meson-private/pycompile.py python-3.14-installed.json 0'
+ * Optimizing Python modules in /usr/lib/python3.14/site-packages
+ * Optimizing Python modules in /usr/lib/portage/python3.14
+>>> Completed installing sys-apps/portage-3.0.84-r104 into /var/tmp/portage/sys-apps/portage-3.0.84-r104/image
+
+ * Final size of build directory: 12652 KiB (12.3 MiB)
+ * Final size of installed tree:  26144 KiB (25.5 MiB)
+
+ * Verifying compiled files for python3.14
+strip: x86_64-pc-linux-gnu-strip --strip-unneeded -N __gentoo_check_ldflags__ -R .comment -R .GCC.command.line -R .note.gnu.gold-version
+   /usr/lib/python3.14/site-packages/portage/util/_whirlpool.cpython-314-x86_64-linux-gnu.so
+   /usr/lib/python3.14/site-packages/portage/dep/_parser.cpython-314-x86_64-linux-gnu.so
+
+>>> Installing (1 of 1) sys-apps/portage-3.0.84-r104::kitty
+ * Using python3.14 in global scope
+
+>>> Completed (1 of 1) sys-apps/portage-3.0.84-r104::kitty
+
+ * Messages for package sys-apps/portage-3.0.84-r104:
+
+ * Unable to find kernel sources at /usr/src/linux
+ * Unable to calculate Linux Kernel version for build, attempting to use running version
+
+ * Messages for package sys-apps/portage-3.0.84-r104:
+
+ * Unable to find kernel sources at /usr/src/linux
+ * Unable to calculate Linux Kernel version for build, attempting to use running version
+
+ * GNU info directory index is up-to-date.
+KAT — Kitty Package Manager
+Portage 3.0.84 (python 3.14.10-final-0, default/linux/amd64/23.0, gcc-16, glibc-2.43-r4, 7.3.8 x86_64)
+Selected native repository for future updates: sys-apps/portage::kitty
++ /scratch/migrate --verify
+KAT — Kitty Package Manager
+Portage 3.0.84 (python 3.14.10-final-0, default/linux/amd64/23.0, gcc-16, glibc-2.43-r4, 7.3.8 x86_64)
+++ sha256sum /etc/portage/make.conf
++ test '6bf747952887931aa9d6e58abdbed716fd95cad5f077a54a1d9178878165083d  /etc/portage/make.conf' = '6bf747952887931aa9d6e58abdbed716fd95cad5f077a54a1d9178878165083d  /etc/portage/make.conf'
++ portageq has_version / sys-apps/portage::kitty
+++ portageq best_version / sys-apps/portage
++ test sys-apps/portage-3.0.84-r104 = sys-apps/portage-3.0.84-r104
++ [[ 0 == 1 ]]
++ printf '#!/bin/sh\nexit 91\n'
++ chmod +x /usr/local/bin/kitty-failed-engine
++ mv /usr/bin/emerge /scratch/broken-downstream-emerge
++ cp /usr/local/bin/kitty-failed-engine /usr/bin/emerge
++ emerge --version
+++ python3 -c 'import portage; print(portage.__file__)'
++ site=/usr/lib/python3.14/site-packages/portage/__init__.py
++ printf 'raise RuntimeError("controlled KAT module failure")\n'
++ kat --version
+Traceback (most recent call last):
+  File "/usr/lib/python-exec/python3.14/kat", line 44, in <module>
+    import portage
+  File "/usr/lib/python3.14/site-packages/portage/__init__.py", line 1, in <module>
+    raise RuntimeError("controlled KAT module failure")
+RuntimeError: controlled KAT module failure
++ printf '#!/bin/sh\nPYTHONPATH=/scratch/stock-prefix/lib/python3.14/site-packages exec /scratch/stock-prefix/bin/emerge "$@"\n'
++ printf '#!/bin/sh\nPYTHONPATH=/scratch/stock-prefix/lib/python3.14/site-packages exec /scratch/stock-prefix/bin/quickpkg "$@"\n'
++ chmod +x /scratch/stock-emerge /scratch/stock-quickpkg
++ /scratch/migrate --rollback --yes --engine /scratch/stock-emerge --snapshot-tool /scratch/stock-quickpkg
+packages/sys-apps/portage/portage-3.0.83-r1-2.gpkg.tar: OK
+ * Building package for sys-apps/portage-3.0.84-r104 ...                 [ ok ]
+ * Excluded config: '/etc/dispatch-conf.conf'
+ * Excluded config: '/etc/etc-update.conf'
+ * Excluded config: '/etc/logrotate.d/elog-save-summary'
+
+ * Packages now in '/var/lib/kitty/migration/kat-before-rollback.FmKsiW':
+ * sys-apps/portage-3.0.84-r104: 4.5M
+ * Excluded config files: 3
+ * See --help if you would like to include config files.
+
+sys-apps/portage/portage-3.0.84-r104-1.gpkg.tar: OK
+Archived installed KAT in /var/lib/kitty/migration/kat-before-rollback.FmKsiW
+Restored previous package selection: sys-apps/portage::kitty
+Calculating dependencies ... done!
+Dependency resolution took 0.49 s (backtrack: 0/20).
+
+
+>>> Running pre-merge checks for sys-apps/portage-3.0.83-r1
+ * portage-3.0.83-r1-2.gpkg.tar MD5 SHA1 size ;-) ...                    [ ok ]
+ * Checking for suitable kernel configuration options ...
+ [ ok ]
+
+>>> Emerging binary (1 of 1) sys-apps/portage-3.0.83-r1::gentoo
+ * portage-3.0.83-r1-2.gpkg.tar MD5 SHA1 size ;-) ...                    [ ok ]
+>>> Extracting info
+>>> Extracting sys-apps/portage-3.0.83-r1
+
+>>> Installing (1 of 1) sys-apps/portage-3.0.83-r1::gentoo
+ * Using python3.14 in global scope
+stty: 'standard input': Inappropriate ioctl for device
+
+>>> Completed (1 of 1) sys-apps/portage-3.0.83-r1::gentoo
+
+ * GNU info directory index is up-to-date.
+Portage 3.0.83 (python 3.14.10-final-0, default/linux/amd64/23.0, gcc-16, glibc-2.43-r4, 7.3.8 x86_64)
++ archives=(/var/lib/kitty/migration/kat-before-rollback.*)
++ test 1 = 1
++ cd /var/lib/kitty/migration/kat-before-rollback.FmKsiW
++ sha256sum --strict -c SHA256SUMS
+sys-apps/portage/portage-3.0.84-r104-1.gpkg.tar: OK
+++ portageq best_version / sys-apps/portage
++ test sys-apps/portage-3.0.83-r1 = sys-apps/portage-3.0.83-r1
+++ sha256sum /etc/portage/make.conf
++ test '6bf747952887931aa9d6e58abdbed716fd95cad5f077a54a1d9178878165083d  /etc/portage/make.conf' = '6bf747952887931aa9d6e58abdbed716fd95cad5f077a54a1d9178878165083d  /etc/portage/make.conf'
++ hash -r
++ test '!' -e /usr/bin/kat
++ test '!' -L /usr/bin/kat
++ command -v kat
++ grep -Fx 'rolled back' /var/lib/kitty/migration/status
+rolled back
+       Avail
+119727902720

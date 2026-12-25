@@ -1,0 +1,29 @@
+KITTY_KAT_UPGRADE=1 scripts/testing/kitty-migration migration-001
+Selected validation output. Exit status 0.
+[ebuild    fU  ] sys-apps/portage-3.0.84-r104::kitty [3.0.83-r1::gentoo] USE="(ipc) native-extensions rsync-verify xattr -apidoc -build -doc -gentoo-dev (-selinux) -test" PYTHON_TARGETS="python3_14 -python3_12 -python3_13 (-python3_15)" 0 KiB
++ test -n 3da36e1d0631d04c84a5c289aa7759c33bb13107
+[ebuild    fU  ] sys-apps/portage-3.0.84-r103::kitty [3.0.83-r1::gentoo] USE="(ipc) native-extensions rsync-verify xattr -apidoc -build -doc -gentoo-dev (-selinux) -test" PYTHON_TARGETS="python3_14 -python3_12 -python3_13 (-python3_15)" 0 KiB
+ * kat-0afb8a15e52dbfbce7db0ede32532b37e8eecfd1.tar.gz BLAKE2B SHA512 size ;-) ...         [ ok ]
+>>> Completed (1 of 1) sys-apps/portage-3.0.84-r103::kitty
+KAT — Kitty Package Manager
++ test sys-apps/portage-3.0.84-r103 = sys-apps/portage-3.0.84-r103
++ script -qec /kit/scripts/kitty-update-kat /dev/null
+releases/portage/kat-1.0.0-dev/kat-3da36e1d0631d04c84a5c289aa7759c33bb13107.tar.gz: OK
+releases/portage/kat-1.0.0-dev/kat-3da36e1d0631d04c84a5c289aa7759c33bb13107.tar.gz: OK
+Would you like to merge these packages? [Yes/No] KAT Dependency planning returned status 0
+ * kat-3da36e1d0631d04c84a5c289aa7759c33bb13107.tar.gz BLAKE2B SHA512 size ;-) ...         [ ok ]
+>>> Completed (1 of 1) sys-apps/portage-3.0.84-r104::kitty
+KAT — Kitty Package Manager
+Downstream revision: 3da36e1d0631d04c84a5c289aa7759c33bb13107
++ /kit/scripts/kitty-update-kat
+KAT r104 is already installed.
++ compgen -G '/usr/share/man/man1/kat.1*'
+/usr/share/man/man1/kat.1.bz2
+KAT — Kitty Package Manager
++ test '6bf747952887931aa9d6e58abdbed716fd95cad5f077a54a1d9178878165083d  /etc/portage/make.conf' = '6bf747952887931aa9d6e58abdbed716fd95cad5f077a54a1d9178878165083d  /etc/portage/make.conf'
++ test sys-apps/portage-3.0.84-r104 = sys-apps/portage-3.0.84-r104
+>>> Completed (1 of 1) sys-apps/portage-3.0.83-r1::gentoo
++ test sys-apps/portage-3.0.83-r1 = sys-apps/portage-3.0.83-r1
++ test '6bf747952887931aa9d6e58abdbed716fd95cad5f077a54a1d9178878165083d  /etc/portage/make.conf' = '6bf747952887931aa9d6e58abdbed716fd95cad5f077a54a1d9178878165083d  /etc/portage/make.conf'
++ grep -Fx 'rolled back' /var/lib/kitty/migration/status
+rolled back

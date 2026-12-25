@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Apply the reviewed r104 update to an existing local Kitty installation.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+cd "$(dirname "$0")/.."
+fail() { printf 'KAT update: %s\n' "$*" >&2; exit 1; }
+[[ $# == 0 ]] || fail 'Usage: sudo scripts/kitty-update-kat'
+[[ $EUID == 0 ]] || fail 'Run with sudo to stage the package and review the installation plan.'
+command -v kat >/dev/null || fail 'This update requires an existing Kitty installation.'
+portageq has_version / sys-apps/portage::kitty || fail 'An installed Kitty package manager is required.'
+repo=$(portageq get_repo_path / kitty)
+dist=$(portageq envvar DISTDIR)
+[[ $repo == /* && -d $repo && $dist == /* && -d $dist ]] || fail 'Check the Kitty repository and DISTDIR.'
+[[ $(cat "$repo/profiles/repo_name") == kitty ]] || fail 'Unexpected repository identity.'
+package=sys-apps/portage-3.0.84-r104
+atom="=$package::kitty"
+if portageq has_version / "$atom"; then
+    printf 'KAT r104 is already installed.\n'
+    exit 0
+fi
+[[ $(portageq best_version / sys-apps/portage) == sys-apps/portage-3.0.84-r10[0-3] ]] ||
+    fail 'Expected KAT 3.0.84-r100 through r103. Check the installed revision.'
+src=repositories/official/sys-apps/portage
+target="$repo/sys-apps/portage"
+ebuild="${package##*/}.ebuild"
+revision=$(sed -n 's/^KAT_REVISION="\([0-9a-f]\{40\}\)"$/\1/p' "$src/$ebuild")
+[[ -n $revision ]] || fail 'Missing source pin.'
+archive="kat-$revision.tar.gz"
+source="releases/portage/kat-1.0.0-dev/$archive"
+[[ -f $source ]] || fail "Place the release archive at $source."
+[[ -d $target && -f $target/Manifest && ! -L $target/Manifest ]] || fail 'Expected a local Kitty package directory.'
+for conf in "$src"/files/*.conf; do
+    cmp -s "$conf" "$target/files/${conf##*/}" || fail "Review local helper file ${conf##*/}."
+done
+record=$(awk -v file="$archive" '$1=="DIST" && $2==file {print}' "$src/Manifest")
+read -r kind file size hash1 digest1 hash2 digest2 extra <<< "$record"
+[[ $kind == DIST && $file == "$archive" && $hash1 == BLAKE2B && $hash2 == SHA512 && -z $extra ]] ||
+    fail 'Invalid release Manifest entry.'
+[[ $(stat -c %s "$source") == "$size" ]] || fail 'Archive size differs from Manifest.'
+printf '%s  %s\n' "$digest1" "$source" | b2sum -c -
+printf '%s  %s\n' "$digest2" "$source" | sha512sum -c -
+
+# Publish complete files without overwriting existing archives or ebuilds.
+stage_file() {
+    local input=$1 output=$2 tmp
+    if [[ -e $output || -L $output ]]; then
+        [[ -f $output && ! -L $output ]] && cmp -s "$input" "$output" || fail "Conflicting file preserved at $output"
+        return
+    fi
+    tmp=$(mktemp "${output%/*}/.kat-update.XXXXXXXX")
+    install -m 0644 "$input" "$tmp"
+    ln -T "$tmp" "$output" || fail "Could not publish $output"
+    rm -f -- "$tmp"
+}
+stage_file "$source" "$dist/$archive"
+existing=$(awk -v file="$archive" '$1=="DIST" && $2==file {print}' "$target/Manifest")
+if [[ -z $existing ]]; then
+    printf '\n%s\n' "$record" >> "$target/Manifest"
+elif [[ $existing != "$record" ]]; then
+    fail 'Conflicting local Manifest entry preserved.'
+fi
+stage_file "$src/$ebuild" "$target/$ebuild"
+kat --ignore-default-opts --ask --oneshot --update --usepkg=n "$atom"
+portageq has_version / "$atom" || fail 'The requested revision was not installed.'
+kat --version

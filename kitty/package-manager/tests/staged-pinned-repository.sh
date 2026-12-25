@@ -53,11 +53,11 @@ packages = ["app-test/kitty-pinned-fixture", "app-test/kitty-pinned-resume"]
 masters = ["gentoo"]
 TOML
 exec 3>"$scratch/install.jsonl"
-KITTY_EVENT_FD=3 kat "${opts[@]}" app-test/kitty-pinned-fixture
+KITTY_EVENT_FD=3 kat "${opts[@]}" kitty-pinned-fixture
 grep -F '"event":"repository_synced"' "$scratch/install.jsonl"
 mv "$source" "$scratch/unavailable"
 exec 3>"$scratch/cache.jsonl"
-KITTY_EVENT_FD=3 kat "${opts[@]}" --pretend app-test/kitty-pinned-fixture
+KITTY_EVENT_FD=3 kat "${opts[@]}" --pretend kitty-pinned-fixture::kitty-pinned-fixture
 grep -F '"event":"repository_cache_hit"' "$scratch/cache.jsonl"
 
 # A newly active repository now has the same package. Installed provenance

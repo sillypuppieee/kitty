@@ -99,7 +99,9 @@ Physical ThinkPad validation remains outstanding.
 
 KAT is Kitty's native package manager, developed from a downstream implementation of Portage (currently based on Portage 3.0.84).
 
-The native `kat` entry point is installed and tested in an isolated Gentoo-based stage. The `emerge` compatibility entry point uses the same downstream engine. Kitty retains Gentoo ebuilds, eclasses, package metadata and native binary packages (GPKG). It does not introduce a replacement binary package format.
+KAT installs `kat` as the main package command and includes a compatibility entry point for existing Portage scripts. It uses Gentoo ebuilds, eclasses, package metadata and native GPKG binary packages.
+
+**3.0.84-r104** lets you use `kat widget` or `kat widget::workshop` to activate an approved repository for one transaction. Run `sudo ./scripts/kitty-update-kat` from the prepared checkout to review the upgrade. See the [configuration examples, update instructions and test results](docs/development/changes/KAT-R104.md).
 
 ## Usage
 
@@ -114,12 +116,12 @@ These illustrate Gentoo-style usage; not every command or real-world workload ha
 
 ## Implemented and tested
 
-- Native KAT identity and shared emerge-compatible engine.
+- Native `kat` command, shell completions and `man kat`.
 - Source, binary and automatic package selection, including native GPKG installation, binary compatibility checks and source fallback.
 - Structured transaction journals, live compilation stages and a terminal dashboard.
 - Interactive package selection when a short name is ambiguous.
 - Interactive binary recommendations and hardware-aware compilation estimates with confidence information.
-- Approved local overlay discovery and pinned optional Git repository snapshots.
+- Automatic activation of approved local and pinned Git repositories for short names and full package atoms.
 - Approved USE, licence and testing-keyword corrections; explicit user policy is respected.
 - Package-scoped compiler, optimisation, linker and make-job settings.
 - Adaptive source-job scheduling, bounded memory-pressure retries and an approved compiler fallback.
@@ -380,7 +382,7 @@ Users remain free to modify their desktop, colours, fonts, terminal and system a
 
     KAT: {
         [/] Native Downstream Engine and Executable
-        [/] Shared emerge Compatibility Entry Point
+        [/] Portage Script Compatibility
         [/] Source / Binary / Automatic Installation
         [/] GPKG Compatibility and Source Fallback
         [/] Structured Events and Terminal Dashboard

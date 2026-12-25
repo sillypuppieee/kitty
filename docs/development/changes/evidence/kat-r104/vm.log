@@ -1,0 +1,31 @@
+KAT — Kitty Package Manager
+Version: 1.0.0-dev
+Upstream base: Portage 3.0.84
+Upstream revision: d7b29f0a71bf3f61e34e64adfbf8695662c1dc8f
+Downstream revision: 3da36e1d0631d04c84a5c289aa7759c33bb13107
+Build configuration: native-extensions=true, system-wide=true, code-only=false
+Build date: 2026-12-25
+
+KAT — Kitty Package Manager
+Usage:
+   kat [ options ] [ action ] [ ebuild | tbz2 | file | @set | atom ] [ ... ]
+   kat [ options ] [ action ] < @system | @world >
+   kat < --sync | --metadata | --info >
+   kat --resume [ --pretend | --ask | --skipfirst ]
+   kat --help
+Options: -[abBcCdDefgGhjkKlnNoOpPqrsStuUvVwW]
+          [ --color < y | n >            ] [ --columns    ]
+          [ --complete-graph             ] [ --deep       ]
+          [ --jobs JOBS ] [ --keep-going ] [ --load-average LOAD            ]
+          [ --newrepo   ] [ --newuse     ] [ --noconfmem  ] [ --nospinner   ]
+          [ --oneshot   ] [ --onlydeps   ] [ --quiet-build [ y | n ]        ]
+          [ --reinstall changed-use      ] [ --with-bdeps < y | n >         ]
+          [ --kitty-package-mode <source|binary|auto|ask> ]
+          [ --kitty-progress <raw|minimal|verbose|dashboard> ]
+Actions:  [ --depclean | --list-sets | --search | --sync | --version        ]
+
+   KAT automatically enables approved repositories for this transaction.
+   See man kat and /etc/portage/kitty-repositories.toml.
+KAT_VM_DISCOVERY_OK =app-test/short-name-2::preview
+KAT_VM_OK
+[   41.230520] sysrq: Resetting

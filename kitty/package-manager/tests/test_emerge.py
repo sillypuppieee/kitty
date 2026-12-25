@@ -1,4 +1,4 @@
-"""Compare upstream and Kitty emerge against the same offline package fixture."""
+"""Compare upstream Portage and KAT against the same offline package fixture."""
 
 import json
 import os
@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
 UPSTREAM = ROOT / "upstream/portage/bin/emerge"
-DOWNSTREAM = ROOT / "kitty/package-manager/source/bin/emerge"
+DOWNSTREAM = ROOT / "kitty/package-manager/source/bin/kat"
 
 
 def without_resolver_time(text):
@@ -77,7 +77,7 @@ class EmergeParity(unittest.TestCase):
 
     def test_no_opt_in_preserves_version_output(self):
         upstream, _ = self.invoke(UPSTREAM, ["--version"])
-        downstream, events = self.invoke(DOWNSTREAM, ["--version"])
+        downstream, events = self.invoke(DOWNSTREAM.with_name("emerge"), ["--version"])
         self.assertEqual(upstream.returncode, 0, upstream.stdout)
         self.assertEqual(upstream.stdout, downstream.stdout)
         self.assertEqual(events, [])
@@ -108,11 +108,19 @@ class EmergeParity(unittest.TestCase):
                 "--kitty-progress=minimal", "app-test/example"]
         result, events = self.invoke(DOWNSTREAM, args)
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn("Kitty Resolving dependencies", result.stdout)
-        self.assertIn("Kitty Dependency planning returned status 0", result.stdout)
+        self.assertIn("KAT Resolving dependencies", result.stdout)
+        self.assertIn("KAT Dependency planning returned status 0", result.stdout)
         self.assertIn("app-test/support", result.stdout)
         self.assertNotIn("\x1b", result.stdout)
         self.assertEqual(events, [])
+
+    def test_kat_command_identity(self):
+        for program in (DOWNSTREAM, DOWNSTREAM.with_name("emerge")):
+            for argument, status in (("--help", 0), ("--status", 1)):
+                result, _ = self.invoke(program, [argument])
+                self.assertEqual(result.returncode, status, result.stdout)
+                self.assertIn("kat", result.stdout)
+                self.assertNotRegex(result.stdout, r"(?i)\bemerge\b")
 
     def test_approved_overlay_is_transaction_local(self):
         overlay = self.root / "approved"
@@ -141,6 +149,23 @@ class EmergeParity(unittest.TestCase):
         self.assertIn("app-test/approved-1", approved.stdout)
         self.assertTrue(any(event.get("repository") == "approved-fixture" for event in events))
         self.assertEqual(original, (config / "repos.conf").read_bytes())
+        for target in ("approved", "=approved-1", "approved::approved-fixture"):
+            with self.subTest(target=target):
+                plan, events = self.invoke(DOWNSTREAM, [*args, target], journal=True)
+                self.assertEqual(plan.returncode, 0, plan.stdout)
+                self.assertIn("app-test/approved-1", plan.stdout)
+                self.assertIn("repository_activated", [event["event"] for event in events])
+        self.assertEqual(original, (config / "repos.conf").read_bytes())
+        # A common short name must keep resolving to the active repository.
+        duplicate = overlay / "app-test/example"
+        duplicate.mkdir()
+        (duplicate / "example-2.ebuild").write_text(
+            (overlay / "app-test/approved/approved-1.ebuild").read_text()
+        )
+        result, events = self.invoke(DOWNSTREAM, [*args, "example"], journal=True)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("app-test/example-1", result.stdout)
+        self.assertNotIn("repository_activated", [event["event"] for event in events])
         catalog.unlink()
         unavailable, _ = self.invoke(DOWNSTREAM, [*args, "app-test/approved"])
         self.assertNotEqual(unavailable.returncode, 0)
@@ -153,7 +178,9 @@ class EmergeParity(unittest.TestCase):
         self.assertIn("app-test/missing", upstream.stdout)
         self.assertNotIn("Traceback", upstream.stdout)
         self.assertEqual(downstream.returncode, upstream.returncode)
-        self.assertEqual(without_resolver_time(upstream.stdout),
+        self.assertIn("kat:", downstream.stdout)
+        self.assertNotRegex(downstream.stdout, r"\bemerge\b")
+        self.assertEqual(without_resolver_time(upstream.stdout.replace("emerge:", "kat:")),
                          without_resolver_time(downstream.stdout))
         self.assertEqual(events[-1]["exit_status"], upstream.returncode)
 

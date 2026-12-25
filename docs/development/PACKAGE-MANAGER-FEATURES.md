@@ -2,8 +2,8 @@
 
 | Feature | State | Evidence or remaining scope |
 | --- | --- | --- |
-| Native KAT entry point and version provenance | Verified in an installed build | Shared emerge engine and abbreviated fixture merge validated. [PKG-009](changes/PKG-009.md) |
-| Approved local overlay fallback for an absent explicit category/package | Verified in an installed build | Staged pretend, source merge and removal. [PKG-005](changes/PKG-005.md) |
+| Native KAT entry point and version provenance | Verified in an installed build | Native command, diagnostics, status and installed manual. [r104](changes/KAT-R104.md) |
+| Automatic repository activation | Verified in an installed build | Local directories and pinned Git inventories support short, versioned and repository-qualified names. [r104](changes/KAT-R104.md) |
 | Pinned optional Git repositories | Verified in an installed build | Exact approved snapshot fetch, offline reuse, world update reactivation, a real package update and interrupted-build resume passed. A changed pin preserved the pending checkpoint until the original revision was restored, even with a competing source. [PKG-014](changes/PKG-014.md) · [PKG-022](changes/PKG-022.md) · [PKG-023](changes/PKG-023.md) |
 | AUR and approved upstream metadata | Tested | Pinned RPC response and tamper rejection passed. Live AUR metadata was verified. Automatic native ebuild conversion remains open. [PKG-012](changes/PKG-012.md) |
 | Native ebuild generation | Verified in an installed build | The generated Make ebuild built a C application from a pinned archive. [SOURCE-007](changes/SOURCE-007.md) |

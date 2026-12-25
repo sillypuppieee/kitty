@@ -1,5 +1,7 @@
 # Kitty package manager status
 
+**25 December 2026 · r104** adds short-name lookup for approved repositories and installs the native `kat` manual. See the [configuration, release notes and validation logs](changes/KAT-R104.md).
+
 On 13 December 2026, the pristine Portage checkout passed its version smoke test and dependency suite (242 reported, 166 skipped). Inspection focused on the emerge entry point, startup options, global updates and resolver dispatch.
 
 The first downstream patch adds a separate opt-in JSON Lines stream with a transaction ID, timestamps, elapsed time and exit status. The offline tests cover version output parity, dependency order and missing-package failure. Console comparisons normalize only the resolver's elapsed-time field. Evidence files preserve the original merged terminal streams and original event bytes.
