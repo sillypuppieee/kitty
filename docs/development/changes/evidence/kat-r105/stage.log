@@ -1,0 +1,18 @@
+Downstream revision: 7c37b348279288191dd479ea72ba6012057c85ad
+Downstream revision: 7c37b348279288191dd479ea72ba6012057c85ad
+KAT · Transaction plan
+app-arch/gzip  1.15     Rebuild  Source
+KAT_OUTPUT_OK compact
+KAT_OUTPUT_OK quiet
+KAT_OUTPUT_OK auto
+KAT_OUTPUT_OK live
+KAT_OUTPUT_OK full
+KAT_FAILURE_OK
++ kat --ignore-default-opts --package-moves=n --color=n kitty-pinned-fixture
++ kat --ignore-default-opts --package-moves=n --color=n --pretend kitty-pinned-fixture::kitty-pinned-fixture
++ kat --ignore-default-opts --package-moves=n --color=n --update --oneshot app-test/kitty-pinned-fixture
++ kat --ignore-default-opts --package-moves=n --color=n --unmerge app-test/kitty-pinned-fixture
++ kat --ignore-default-opts --package-moves=n --color=n --oneshot app-test/kitty-pinned-resume
++ kat --ignore-default-opts --package-moves=n --color=n --resume
++ kat --ignore-default-opts --package-moves=n --color=n --resume
++ kat --ignore-default-opts --package-moves=n --color=n --unmerge app-test/kitty-pinned-resume

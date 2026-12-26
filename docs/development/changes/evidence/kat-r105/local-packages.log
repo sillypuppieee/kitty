@@ -1,0 +1,13 @@
+Downstream revision: 7c37b348279288191dd479ea72ba6012057c85ad
+KAT_OUTPUT_OK compact
+KAT_OUTPUT_OK quiet
+KAT_OUTPUT_OK auto
+KAT_OUTPUT_OK live
+KAT_OUTPUT_OK full
+KAT_TTY_OK
+/usr/x86_64-pc-linux-gnu/binutils-bin/2.47/ld: cannot find -lkat_missing_fixture: No such file or directory
+KAT_LINK_FAILURE_OK
+KAT_FAILURE_OK
+KAT_LOCAL_BINARY_OK
+/etc/portage/make.conf: OK
+KAT_RECOVERY_OK

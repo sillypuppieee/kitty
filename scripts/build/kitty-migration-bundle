@@ -29,7 +29,7 @@ def build(output):
     variant = "574ab6169f36684d068e"
     release = root / "releases/kernel/7.3.8" / variant
     archives = {
-        root / "releases/portage/kat-1.0.0-dev/kat-3da36e1d0631d04c84a5c289aa7759c33bb13107.tar.gz": "portage",
+        root / "releases/portage/kat-1.0.0-dev/kat-7c37b348279288191dd479ea72ba6012057c85ad.tar.gz": "portage",
         root / "releases/portage/kitty-tools-1.0_pre5/kitty-tools-1.0_pre5.tar.gz": "kitty-tools",
         root / "sources/base/openrc/openrc-0.64.4.tar.gz": "openrc",
         root / "sources/base/baselayout/baselayout-2.18.tar.bz2": "baselayout",

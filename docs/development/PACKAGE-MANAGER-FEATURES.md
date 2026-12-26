@@ -2,6 +2,7 @@
 
 | Feature | State | Evidence or remaining scope |
 | --- | --- | --- |
+| Transaction plan and compiler views | Verified in a disposable installation | All five modes, native C build, diagnostics, raw logs, binary package, retry and rollback. [r105](changes/KAT-R105.md) |
 | Native KAT entry point and version provenance | Verified in an installed build | Native command, diagnostics, status and installed manual. [r104](changes/KAT-R104.md) |
 | Automatic repository activation | Verified in an installed build | Local directories and pinned Git inventories support short, versioned and repository-qualified names. [r104](changes/KAT-R104.md) |
 | Pinned optional Git repositories | Verified in an installed build | Exact approved snapshot fetch, offline reuse, world update reactivation, a real package update and interrupted-build resume passed. A changed pin preserved the pending checkpoint until the original revision was restored, even with a competing source. [PKG-014](changes/PKG-014.md) · [PKG-022](changes/PKG-022.md) · [PKG-023](changes/PKG-023.md) |

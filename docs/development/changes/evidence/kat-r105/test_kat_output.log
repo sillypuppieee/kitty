@@ -1,0 +1,13 @@
+test_auto_and_resizing (__main__.Presentation.test_auto_and_resizing) ... ok
+test_backends (__main__.Presentation.test_backends) ... ok
+test_binary_and_summary (__main__.Presentation.test_binary_and_summary) ... ok
+test_diagnostics_and_exit (__main__.Presentation.test_diagnostics_and_exit) ... ok
+test_modes_and_large_stream (__main__.Presentation.test_modes_and_large_stream) ... ok
+test_multilib_reset (__main__.Presentation.test_multilib_reset) ... ok
+test_non_tty_and_color (__main__.Presentation.test_non_tty_and_color) ... ok
+test_unknown_and_split_bytes (__main__.Presentation.test_unknown_and_split_bytes) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.294s
+
+OK

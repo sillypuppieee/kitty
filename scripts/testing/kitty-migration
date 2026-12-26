@@ -28,8 +28,8 @@ fi
 mkdir -p "$work/root/var/cache/distfiles" "$work/scratch"
 scripts/build/kitty-kat-distfile "$work/root/var/cache/distfiles" >/dev/null
 upgrade=${KITTY_KAT_UPGRADE:-0}
-if [[ $upgrade == 1 ]]; then
-    scripts/build/kitty-kat-distfile "$work/root/var/cache/distfiles" r103 >/dev/null
+if [[ $upgrade == 1 || $upgrade == rollback ]]; then
+    scripts/build/kitty-kat-distfile "$work/root/var/cache/distfiles" r104 >/dev/null
 fi
 bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv \
     --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv PORTAGE_USERNAME root --setenv PORTAGE_GRPNAME root \
@@ -61,28 +61,42 @@ bwrap --die-with-parent --unshare-user --unshare-pid --uid 0 --gid 0 --clearenv 
     digest=$(sha256sum /etc/portage/make.conf)
     /scratch/migrate --plan
     test ! -e /var/lib/kitty/migration
-    if [[ $KITTY_KAT_UPGRADE == 1 ]]; then
+    if [[ $KITTY_KAT_UPGRADE == 1 || $KITTY_KAT_UPGRADE == rollback ]]; then
         # Recreate the previous release inside the disposable overlay.
         package=/var/db/repos/kitty/sys-apps/portage
-        revision=$(sed -n "s/^KAT_REVISION=\"\([0-9a-f]\{40\}\)\"/\1/p" "$package/portage-3.0.84-r104.ebuild")
+        revision=$(sed -n "s/^KAT_REVISION=\"\([0-9a-f]\{40\}\)\"/\1/p" "$package/portage-3.0.84-r105.ebuild")
         test -n "$revision"
-        rm "$package/portage-3.0.84-r104.ebuild"
+        rm "$package/portage-3.0.84-r105.ebuild"
         sed -i "/$revision/d" "$package/Manifest"
         rm "/var/cache/distfiles/kat-$revision.tar.gz"
     fi
     /scratch/migrate --apply --yes
-    if [[ $KITTY_KAT_UPGRADE == 1 ]]; then
-        test "$(portageq best_version / sys-apps/portage)" = sys-apps/portage-3.0.84-r103
-        printf "yes\n" | script -qec "/kit/scripts/kitty-update-kat" /dev/null
+    if [[ $KITTY_KAT_UPGRADE == 1 || $KITTY_KAT_UPGRADE == rollback ]]; then
+        test "$(portageq best_version / sys-apps/portage)" = sys-apps/portage-3.0.84-r104
+        if [[ $KITTY_KAT_UPGRADE == rollback ]]; then
+            # Exercise the actual updater recovery branch by changing only its
+            # expected post-install help text inside the temporary overlay.
+            mkdir -p /test/scripts
+            cp /kit/scripts/kitty-update-kat /test/scripts/
+            ln -s /kit/repositories /test/repositories
+            ln -s /kit/releases /test/releases
+            sed -i "s/grep -F -- \"--output\"/grep -F -- \"--controlled-missing-option\"/" /test/scripts/kitty-update-kat
+            if /test/scripts/kitty-update-kat --auto; then exit 1; fi
+            test "$(portageq best_version / sys-apps/portage)" = sys-apps/portage-3.0.84-r104
+            kat --version
+            echo KAT_VERIFICATION_ROLLBACK_OK
+            exit 0
+        fi
+        /kit/scripts/kitty-update-kat --auto
         /kit/scripts/kitty-update-kat
         compgen -G "/usr/share/man/man1/kat.1*"
     fi
     /scratch/migrate --verify
     test "$(sha256sum /etc/portage/make.conf)" = "$digest"
     portageq has_version / sys-apps/portage::kitty
-    test "$(portageq best_version / sys-apps/portage)" = sys-apps/portage-3.0.84-r104
+    test "$(portageq best_version / sys-apps/portage)" = sys-apps/portage-3.0.84-r105
     if [[ $KITTY_MEDIA_EXPORT == 1 ]]; then
-        /scratch/media-payload "$before" "$old_contents" sys-apps/portage-3.0.84-r104 /scratch/media-r104
+        /scratch/media-payload "$before" "$old_contents" sys-apps/portage-3.0.84-r105 /scratch/media-r105
     fi
     printf "#!/bin/sh\nexit 91\n" > /usr/local/bin/kitty-failed-engine
     chmod +x /usr/local/bin/kitty-failed-engine

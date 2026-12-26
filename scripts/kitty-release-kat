@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Run from a reviewed, tested checkout as the developer after validation.
+set -euo pipefail
+export LC_ALL=C
+cd "$(dirname "$0")/.."
+[[ $EUID != 0 ]] || { echo "Build the release as a regular user." >&2; exit 1; }
+[[ $# == 0 || ( $# == 1 && $1 == --bundle-only ) ]] ||
+    { echo "Usage: scripts/kitty-release-kat [--bundle-only]" >&2; exit 2; }
+exec 8>build/storage-registry/active.lock
+flock -s 8
+src=repositories/official/sys-apps/portage
+dist=releases/portage/kat-1.0.0-dev
+ebuild=$(find "$src" -maxdepth 1 -type f -name 'portage-*-r*.ebuild' -printf "%f\n" | sort -V | tail -1)
+[[ $ebuild =~ -(r[0-9]+)\.ebuild$ ]]
+release=${BASH_REMATCH[1]}
+revision=$(sed -n 's/^KAT_REVISION="\([0-9a-f]\{40\}\)"$/\1/p' "$src/$ebuild")
+[[ $(git -C kitty/package-manager/source rev-parse HEAD) == "$revision" ]]
+git -C kitty/package-manager/source diff --quiet HEAD --
+mkdir -p "$dist"
+scripts/build/kitty-kat-distfile "$PWD/$dist" "$release"
+archive="kat-$revision.tar.gz"
+awk -v file="$archive" -v dir="$dist" '$1=="DIST" && $2==file {print $5 "  " dir "/" file}' "$src/Manifest" | b2sum -c -
+awk -v file="$archive" -v dir="$dist" '$1=="DIST" && $2==file {print $7 "  " dir "/" file}' "$src/Manifest" | sha512sum -c -
+
+name=kitty-kat-$release
+bundle="$dist/$name-update.tar.gz"
+tmp=$(mktemp "$dist/.update.XXXXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+tar --format=gnu --owner=0 --group=0 --mtime=@0 --transform="s|^|$name/|" -cf - \
+    scripts/kitty-update-kat "$src/Manifest" "$src/$ebuild" "$src"/files/*.conf \
+    "$dist/$archive" "docs/development/changes/KAT-${release^^}.md" | gzip -n > "$tmp"
+gzip -t "$tmp"
+chmod 0644 "$tmp"
+if [[ -e $bundle ]]; then
+    cmp "$tmp" "$bundle"
+else
+    mv -n "$tmp" "$bundle"
+fi
+(cd "$dist" && sha256sum "${bundle##*/}" > "${bundle##*/}.sha256")
+echo "Release bundle: $bundle"
+if [[ $# == 0 ]]; then
+    sudo -n -- "$PWD/scripts/kitty-update-kat" --auto
+fi

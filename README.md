@@ -101,7 +101,25 @@ KAT is Kitty's native package manager, developed from a downstream implementatio
 
 KAT installs `kat` as the main package command and includes a compatibility entry point for existing Portage scripts. It uses Gentoo ebuilds, eclasses, package metadata and native GPKG binary packages.
 
-**3.0.84-r104** lets you use `kat widget` or `kat widget::workshop` to activate an approved repository for one transaction. Run `sudo ./scripts/kitty-update-kat` from the prepared checkout to review the upgrade. See the [configuration examples, update instructions and test results](docs/development/changes/KAT-R104.md).
+**3.0.84-r105** adds readable transaction plans, compiler output modes and a live build display. For a preview, run `kat -pv --output=compact app-arch/gzip`. [Release notes and test results](docs/development/changes/KAT-R105.md).
+
+### Build output
+
+    sudo kat -av mesa --output=auto
+    sudo kat -av mesa --output=compact
+    sudo kat -av mesa --output=live
+    sudo kat -av mesa --output=full
+    sudo kat -av mesa --output=quiet
+
+On an interactive terminal, `auto` scrolls short builds and updates a single line in place from 100 known steps. Use `compact` for one action per line, `live` for the stationary view, `quiet` for diagnostics and essential progress, or `full` for original output. Redirected builds default to full output. Set `KAT_DEFAULT_OPTS="--output=auto --output-threshold=150 --output-scroll=auto"` in `make.conf` to change the defaults. Set `NO_COLOR=1` to disable KAT colours.
+
+### Install an update
+
+From the prepared checkout or an extracted update bundle, run `sudo ./scripts/kitty-update-kat --auto`. The updater saves a rollback package, checks the installed revision, help and a preview, and restores the prior package on verification failure. Omit `--auto` for a confirmation prompt. Run `kat --version` to view the downstream source revision.
+
+After a new KAT revision passes validation, run `./scripts/kitty-release-kat` as the developer. It builds the GitHub archive and checksum, then automatically runs the updater using available sudo authorisation. Use `--bundle-only` for packaging alone. [Release workflow](docs/development/changes/KAT-R105.md#release-workflow).
+
+Approved repositories still activate for a single transaction with `kat widget` or `kat widget::workshop`. [Repository configuration](docs/development/changes/KAT-R104.md#approve-a-repository-once).
 
 ## Usage
 

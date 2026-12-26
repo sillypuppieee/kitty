@@ -1,0 +1,1091 @@
+From 7c37b348279288191dd479ea72ba6012057c85ad Mon Sep 17 00:00:00 2001
+From: svizidal-dev <301703984+svizidal-dev@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 13:54:08 +0000
+Subject: [PATCH] Render native KAT plans, transaction outcomes and five
+ log-preserving build views
+
+
+diff --git a/bin/kat-complete b/bin/kat-complete
+index 56167ec43a59c6a7d8fdbbc7de6ccaed4339cb22..5e173b32dee3335453867ed8cc5bbaacee457417 100755
+--- a/bin/kat-complete
++++ b/bin/kat-complete
+@@ -11,9 +11,12 @@ OPTIONS = (
+     "--fetchonly", "--getbinpkg", "--info", "--jobs", "--load-average", "--newuse",
+     "--oneshot", "--pretend", "--quiet", "--resume", "--search", "--sync", "--unmerge",
+     "--update", "--usepkg", "--usepkgonly", "--verbose", "--version",
++    "--output=", "--output-scroll=", "--output-threshold=",
+     "--kitty-package-mode=", "--kitty-progress=",
+ )
+ MODES = {
++    "--output=": ("auto", "compact", "live", "full", "quiet"),
++    "--output-scroll=": ("auto", "always", "never"),
+     "--kitty-package-mode=": ("source", "binary", "auto", "ask"),
+     "--kitty-progress=": ("raw", "minimal", "verbose", "dashboard"),
+ }
+diff --git a/lib/_emerge/BinpkgFetcher.py b/lib/_emerge/BinpkgFetcher.py
+index 306eca897cda9b9536ea2634e5c4341e86ccc0f3..4e43b4a196a1e1c4da5ce39e1ae30b46b5acd386 100644
+--- a/lib/_emerge/BinpkgFetcher.py
++++ b/lib/_emerge/BinpkgFetcher.py
+@@ -5,6 +5,7 @@ import os
+ import shlex
+ import stat
+ import sys
++import time
+ from urllib.parse import urlparse as urllib_parse_urlparse
+
+ import portage
+@@ -118,10 +119,41 @@ class BinpkgFetcher(CompositeTask):
+                 if copier.returncode == os.EX_OK:
+                     fetcher.sync_timestamp()
+             else:
++                from _emerge import kat_output as ui
++                from _emerge.kitty_events import emit_progress
++
++                started = time.monotonic()
++                timer = None
++                def file_size():
++                    try:
++                        return os.stat(self.pkg_path).st_size
++                    except OSError:
++                        return 0
++
++                initial_size = last_size = file_size()
++                size = str(remote_metadata.get("SIZE", ""))
++                total = int(size) if size.isascii() and size.isdigit() and len(size) <= 18 else None
++
++                def report(final=False):
++                    nonlocal timer, last_size
++                    received = file_size()
++                    if received and received != last_size:
++                        emit_progress("binary_transfer", package=str(pkg.cpv),
++                                      received=received, total=total,
++                                      seconds=time.monotonic()-started if not initial_size else 0)
++                        last_size = received
++                    if not final:
++                        timer = self.scheduler.call_later(2, report)
++
+                 fetcher.start()
+                 try:
++                    if not self.pretend and ui.mode != "full":
++                        timer = self.scheduler.call_later(2, report)
+                     await fetcher.async_wait()
+                 finally:
++                    if timer is not None:
++                        timer.cancel()
++                        report(final=True)
+                     if fetcher.isAlive():
+                         fetcher.cancel()
+
+diff --git a/lib/_emerge/EbuildPhase.py b/lib/_emerge/EbuildPhase.py
+index b343c7fc20fc4e5bd3fe57be8701a5d0843adb6d..92945c8ea53210b01bdb1bee23bee9f419b587a0 100644
+--- a/lib/_emerge/EbuildPhase.py
++++ b/lib/_emerge/EbuildPhase.py
+@@ -388,6 +388,13 @@ class EbuildPhase(CompositeTask):
+             settings=self.settings,
+         )
+
++        from _emerge import kat_output as ui
++        if (self.phase in ("configure", "compile", "test", "install") and logfile and not self.background
++                and ui.mode != "full" and "interactive" not in self.settings.get("PROPERTIES", "").split()):
++            view = ui.BuildView(str(self.settings.mycpv), self.settings, logfile)
++            view.phase = self.phase
++            ebuild_process.terminal_view = view
++            ebuild_process.addExitListener(view.complete)
+         if ninja:
+             progress = NinjaProgress(self.scheduler, logfile, str(self.settings.mycpv))
+             ebuild_process.addExitListener(progress.finish)
+diff --git a/lib/_emerge/EbuildProcess.py b/lib/_emerge/EbuildProcess.py
+index 8d8a0bf966edca7e238d6afd5ea9994daf8d7dbb..b2c44b67b65088c67782525b7cff26950ca7a610 100644
+--- a/lib/_emerge/EbuildProcess.py
++++ b/lib/_emerge/EbuildProcess.py
+@@ -6,7 +6,7 @@ from _emerge.kitty_ninja_progress import STATUS
+
+
+ class EbuildProcess(AbstractEbuildProcess):
+-    __slots__ = ("actionmap", "ninja_progress")
++    __slots__ = ("actionmap", "ninja_progress", "terminal_view")
+
+     def _spawn(self, args, **kwargs):
+         from portage.package.ebuild.doebuild import _doebuild_spawn, _spawn_actionmap
+diff --git a/lib/_emerge/Scheduler.py b/lib/_emerge/Scheduler.py
+index cc2728bd9ca465b8bdc01aff1fc9a1db174d0ba0..f0bbb01d778b7317ba98f5aa8070b208b7f14dd1 100644
+--- a/lib/_emerge/Scheduler.py
++++ b/lib/_emerge/Scheduler.py
+@@ -1394,6 +1394,8 @@ class Scheduler(PollScheduler):
+         """Record a package failure. This eliminates the package
+         from the --keep-going merge list, and immediately calls
+         _failed_pkg_msg if we have not been terminated."""
++        emit_progress("package_failed", package=str(pkg.cpv), exit_status=ret,
++                      log=str(build_log) if build_log else None)
+         self._failed_pkgs.append(
+             self._failed_pkg(
+                 build_dir=build_dir,
+diff --git a/lib/_emerge/SpawnProcess.py b/lib/_emerge/SpawnProcess.py
+index d37351380df817e6eb71a40691fc99c8c6431e33..48b075b1b36bdd11ac643948f87d8f085b2855c9 100644
+--- a/lib/_emerge/SpawnProcess.py
++++ b/lib/_emerge/SpawnProcess.py
+@@ -178,6 +178,8 @@ class SpawnProcess(SubProcess):
+                 stdout_fd=stdout_fd,
+             )
+
++            if stdout_fd is not None and log_file_path:
++                pipe_logger.terminal_view = getattr(self, "terminal_view", None)
+             pipe_logger.start()
+
+         self._main_task_cancel = functools.partial(
+diff --git a/lib/_emerge/actions.py b/lib/_emerge/actions.py
+index 9d8010103df44ac151543fed516fd8a20e136615..7d9876832b7d481a1beac3d953174b81977c9123 100644
+--- a/lib/_emerge/actions.py
++++ b/lib/_emerge/actions.py
+@@ -78,6 +78,7 @@ from portage.util.SlotObject import SlotObject
+ from _emerge import _depgraph_fork
+ from _emerge.kitty_build_history import configuration_key, format_duration, read_source_estimates
+ from _emerge.kitty_events import emit_progress, journal_enabled
++from _emerge import kat_output as ui
+ from _emerge.kitty_recovery import confirm_recovery, recovery_event
+ from _emerge.kitty_repositories import ResumeSourceUnavailable
+ from _emerge._run_in_child import ForkFailed, run_in_child
+@@ -415,7 +416,7 @@ def _resolve_in_process(emerge_config, spinner, myparams, quickpkg_direct):
+
+     if (
+         not pretend
+-        and ("--ask" in myopts or "--tree" in myopts or "--verbose" in myopts)
++        and (ui.mode != "full" or "--ask" in myopts or "--tree" in myopts or "--verbose" in myopts)
+         and not ("--quiet" in myopts and "--ask" not in myopts)
+     ):
+         retval = mydepgraph.display(mydepgraph.altlist(), favorites=favorites)
+@@ -458,7 +459,7 @@ def _resolve_in_process(emerge_config, spinner, myparams, quickpkg_direct):
+         elif fetchonly:
+             prompt = "Would you like to fetch the source files for these packages?"
+         else:
+-            prompt = "Would you like to merge these packages?"
++            prompt = "Proceed with this transaction?" if ui.mode != "full" else "Would you like to merge these packages?"
+         print()
+         uq = UserQuery(myopts)
+         if (
+@@ -528,6 +529,8 @@ def _kitty_plan(mergelist):
+
+     for message in check_plan(mergelist):
+         print(message)
++    if ui.mode != "full":
++        ui.register_transaction(mergelist)
+     if journal_enabled():
+         emit_progress("install_plan", jobs=_kitty_plan_jobs(mergelist))
+
+@@ -3269,6 +3272,9 @@ def adjust_config(myopts, settings):
+     elif settings.get("TERM") == "dumb" or not sys.stdout.isatty():
+         portage.output.havecolor = 0
+
++    if "NO_COLOR" in os.environ or (ui.mode != "full" and not ui.interactive):
++        portage.output.havecolor = 0
++
+     if "--pkg-format" in myopts:
+         settings["PORTAGE_BINPKG_FORMAT"] = myopts["--pkg-format"]
+         settings.backup_changes("PORTAGE_BINPKG_FORMAT")
+diff --git a/lib/_emerge/chk_updated_cfg_files.py b/lib/_emerge/chk_updated_cfg_files.py
+index a32acf10bf260a605c2b8962622a6314c11ba11e..b2336f61788c8c5dc00b1253eb98ae9fe0865c27 100644
+--- a/lib/_emerge/chk_updated_cfg_files.py
++++ b/lib/_emerge/chk_updated_cfg_files.py
+@@ -14,6 +14,10 @@ def chk_updated_cfg_files(eroot, config_protect):
+     target_root = eroot
+     result = list(portage.util.find_updated_config_files(target_root, config_protect))
+
++    from _emerge import kat_output as ui
++    if result and ui.mode != "full":
++        writemsg_level(ui.title("Configuration changes to review", "warning"),
++                       level=logging.INFO, noiselevel=-1)
+     for x in result:
+         writemsg_level(
+             f"\n {colorize('WARN', '* ' + _('IMPORTANT:'))} ",
+diff --git a/lib/_emerge/depgraph.py b/lib/_emerge/depgraph.py
+index 2edd97bfe0007add7745d46b929641c4e9223f58..d7b06f71d587c4738c9fecf69a9c723406ba6f6e 100644
+--- a/lib/_emerge/depgraph.py
++++ b/lib/_emerge/depgraph.py
+@@ -1502,6 +1502,11 @@ class depgraph:
+         if not messages:
+             return
+
++        from _emerge import kat_output as ui
++        if ui.mode != "full":
++            writemsg(ui.title("Binary candidates excluded by USE settings", "warning")
++                     + "Source builds can apply your selected flags. Compare the differences below.\n",
++                     noiselevel=-1)
+         writemsg(
+             "\n!!! The following binary packages have been ignored "
+             + "due to non matching USE:\n\n",
+diff --git a/lib/_emerge/help.py b/lib/_emerge/help.py
+index 134099507522c401308f24d532c0c66b1ce010ea..509bc729bba53c7a4dc5f1164becf95af6beeec6 100644
+--- a/lib/_emerge/help.py
++++ b/lib/_emerge/help.py
+@@ -142,6 +142,8 @@ def emerge_help():
+         + " >         ]"
+     )
+     print("          [ " + green("--kitty-package-mode") + " <source|binary|auto|ask> ]")
++    print("          [ " + green("--output") + " <auto|compact|live|full|quiet> ]")
++    print("          [ --output-threshold N ] [ --output-scroll auto|always|never ]")
+     print("          [ " + green("--kitty-progress") + " <raw|minimal|verbose|dashboard> ]")
+     print(
+         bold("Actions:")
+diff --git a/lib/_emerge/kat_output.py b/lib/_emerge/kat_output.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..7ce3ee2e9f56949e8f787e3259163d8a5759c69c
+--- /dev/null
++++ b/lib/_emerge/kat_output.py
+@@ -0,0 +1,556 @@
++# SPDX-License-Identifier: GPL-2.0-only
++"""Presentation for KAT. Only the terminal branch of the build pipe is transformed."""
++
++from collections import Counter, deque
++import os
++import re
++import shlex
++import shutil
++import sys
++import time
++import unicodedata
++
++MODES = ("auto", "compact", "live", "full", "quiet")
++PALETTE = dict(primary="232;166;202", secondary="222;146;188",
++               error="255;112;123", warning="255;201;102", success="120;217;167")
++ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
++STEP = re.compile(r"^\[(?:kitty-ninja )?(\d{1,9})/(\d{1,9})\]\s*")
++CMAKE = re.compile(r"^\[\s*(\d{1,3})%\]\s+")
++DIAG = re.compile(r"\b(fatal error|error(?:\[E\d+\])?|warning|warn|panic|failed|undefined reference|collect2|cannot find|exception)\b|\*\*\*", re.I)
++LABELS = {
++    "CC": "CC", "CXX": "CXX", "C++": "CXX", "AS": "AS", "AR": "AR",
++    "LD": "LD", "LINK": "LINK", "GEN": "GEN", "HOSTCC": "CC", "HOSTLD": "LD",
++    "RUSTC": "RUSTC", "STRIP": "STRIP", "INSTALL": "INSTALL", "CHECK": "CHECK",
++    "TEST": "TEST", "PATCH": "PATCH", "COPY": "COPY", "CONFIG": "CONFIG",
++    "CCLD": "LINK", "CXXLD": "LINK", "HOSTCXX": "CXX", "INSTALL_MOD_STRIP": "STRIP",
++}
++TOOLS = {
++    "as": "AS", "ar": "AR", "ranlib": "AR", "ld": "LD", "ld.lld": "LD",
++    "rustc": "RUSTC", "strip": "STRIP", "cp": "COPY", "install": "INSTALL",
++    "configure": "CONFIG", "patch": "PATCH", "ctest": "TEST",
++}
++COMPILER = re.compile(r"(?:[\w.]+-)*(gcc|clang|cc|g\+\+|clang\+\+|c\+\+)(?:-[\d.]+)?$")
++SOURCE = re.compile(r"\.(?:c|C|cc|cpp|cxx|c\+\+|s|S|asm|rs|m|mm|o|a|so)$")
++FLAGS = ("CC", "CXX", "CFLAGS", "CXXFLAGS", "CPPFLAGS", "LDFLAGS", "RUSTFLAGS",
++         "CHOST", "ABI", "MULTILIB_ABIS", "MAKEOPTS")
++mode = "full"
++threshold = 100
++scroll = "auto"
++interactive = color = False
++
++plan = {}
++outcomes = []
++warnings = 0
++
++
++def configure(options, native=True):
++    global mode, threshold, scroll, interactive, color, warnings
++    plan.clear()
++    outcomes.clear()
++    warnings = 0
++    interactive = (sys.stdout.isatty() and sys.stderr.isatty()
++                   and os.getenv("TERM", "") not in ("", "dumb", "unknown"))
++    default = "auto" if native and interactive and not any(
++        key in options for key in ("--quiet", "--quiet-build", "--kitty-progress")
++    ) else "full"
++    mode = options.get("--output", default)
++    scroll = options.get("--output-scroll", "auto")
++    threshold = int(options.get("--output-threshold", 100))
++    color = (interactive and "NO_COLOR" not in os.environ and options.get("--color") != "n"
++             and os.environ.get("NOCOLOR", "").lower() not in ("yes", "true", "1"))
++    if options.get("--quiet-build") is True:
++        mode = "full"
++    if str(options.get("--jobs", 1)) != "1":
++        # Portage multiplexes background jobs itself. Never move their cursor.
++        interactive = False
++    if not interactive and mode in ("auto", "live"):
++        mode = "compact"
++
++
++def style(value, role="primary"):
++    if not color:
++        return value
++    if os.getenv("COLORTERM", "").lower() in ("truecolor", "24bit"):
++        code = "2;" + PALETTE[role]
++    else:
++        code = {"primary": "5;218", "secondary": "5;175", "warning": "5;221",
++                "error": "5;203", "success": "5;115"}[role]
++        if "256color" not in os.getenv("TERM", ""):
++            code = {"warning": "33", "error": "31", "success": "32"}.get(role, "35")
++            return f"\033[{code}m{value}\033[0m"
++    return f"\033[38;{code}m{value}\033[0m"
++
++
++def utf8():
++    encoding = (sys.stdout.encoding or "").lower().replace("-", "")
++    return encoding == "utf8"
++
++
++def width():
++    return max(1, shutil.get_terminal_size((80, 24)).columns - 1)
++
++
++def fit(value, limit):
++    value = "".join(c if c.isprintable() else " " for c in value)
++    if len(value) <= limit and value.isascii():
++        return value
++    cells = 0
++    for pos, char in enumerate(value):
++        cells += 2 if unicodedata.east_asian_width(char) in "WF" else 1
++        if cells > limit:
++            return value[:max(0, pos-3)] + "." * min(3, limit)
++    return value
++
++
++def duration(seconds):
++    minutes, secs = divmod(int(seconds), 60)
++    return f"{minutes}m {secs:02}s" if minutes else f"{secs}s"
++
++
++def parse_action(line):
++    """Return (label, target, done, total, backend), or None for passthrough."""
++    text = line.strip()
++    match = STEP.match(text)
++    cmake = CMAKE.match(text)
++    done = total = None
++    backend = ""
++    if match:
++        done, total = map(int, match.groups())
++        if not 0 <= done <= total or total == 0:
++            return
++        text = text[match.end():]
++        backend = "Ninja"
++    elif cmake:
++        text = text[cmake.end():]
++        backend = "CMake"
++    if not text or len(text) > 32768:
++        return
++    if text.startswith(("Meson build system", "The Meson build system", "CMake Error")):
++        return
++    first, _, rest = text.replace("\t", " ", 1).partition(" ")
++    if first in LABELS and rest.strip():
++        return LABELS[first], rest.strip(), done, total, backend or "Make / Kbuild"
++    if text.startswith(("Compiling ", "Linking ", "Generating ", "Building ", "Checking ",
++                        "Installing ", "Running ", "Patching ", "Configuring ")):
++        verb, _, target = text.partition(" ")
++        label = {"Compiling":"BUILD", "Linking":"LINK", "Generating":"GEN", "Building":"BUILD",
++                 "Checking":"CHECK", "Installing":"INSTALL", "Running":"BUILD",
++                 "Patching":"PATCH", "Configuring":"CONFIG"}[verb]
++        for prefix, action in (("C++ object ", "CXX"), ("CXX object ", "CXX"),
++                               ("C object ", "CC"), ("ASM object ", "AS"),
++                               ("Rust object ", "RUSTC"), ("static target ", "AR")):
++            if target.startswith(prefix):
++                label, target = action, target[len(prefix):]
++                break
++        if not backend and verb in ("Compiling", "Checking") and re.search(r" v\d+\.\d+", target):
++            backend = "Cargo"
++            label = "RUSTC" if verb == "Compiling" else "CHECK"
++        if verb == "Running" and "rustc " not in target:
++            return
++        if verb == "Building" and target.startswith(("CMake", "CXX", "C ", "ASM ")):
++            backend = backend or "CMake"
++        if verb != "Running":
++            return label, target, done, total, backend
++        text = target.strip("`")
++    if text.startswith(("checking ", "configure: creating ")):
++        return "CONFIG", text, done, total, "Configure"
++    if text.startswith("test ") and text.endswith(" ... ok"):
++        return "TEST", text[5:-7], done, total, backend
++    if text.startswith("test ") or text.startswith(("ok ", "FAILED:")):
++        return
++    # Avoid shlex and basename allocation for ordinary messages.
++    if not any(item in text for item in (" -", "/", "rustc ", "ar ", "cp ", "install ")):
++        return
++    if any(token in text for token in (" && ", " || ", "; ", " | ")):
++        return
++    try:
++        args = shlex.split(text)
++    except ValueError:
++        return
++    while args and os.path.basename(args[0]) in ("ccache", "sccache", "distcc", "env"):
++        args.pop(0)
++    if len(args) < 2:
++        return
++    tool = os.path.basename(args[0])
++    compiler = COMPILER.fullmatch(tool)
++    label = TOOLS.get(tool)
++    if compiler and not ("-c" in args or "-o" in args):
++        return None
++    if compiler:
++        label = "LINK" if "-c" not in args else "CXX" if "++" in tool else "CC"
++    if not label:
++        return None
++    if compiler and any(arg in args for arg in ("--version", "-dumpversion", "-E", "-print-search-dirs")):
++        return None
++    output = args[args.index("-o")+1] if "-o" in args[:-1] else None
++    inputs = [a for a in args[1:] if not a.startswith("-") and SOURCE.search(a)]
++    if label in ("CC", "CXX", "AS", "RUSTC"):
++        source = next((a for a in inputs if a != output), None)
++        if source:
++            if source.endswith((".s", ".S", ".asm")):
++                label = "AS"
++            elif source.endswith((".cpp", ".cc", ".cxx", ".C")):
++                label = "CXX"
++            return label, source, done, total, backend
++    target = output or next((a for a in inputs if a.endswith(".a")), None)
++    if label in ("COPY", "INSTALL", "STRIP"):
++        target = args[-1]
++    return label, target or text, done, total, backend
++
++
++class BuildView:
++    """One compile stream. Never mutate the bytes forwarded to BuildLogger."""
++
++    def __init__(self, package, settings, logfile, output_mode=None):
++        self.mode = output_mode or mode
++        self.package = package
++        self.logfile = logfile
++        self.start = self.stage_start = time.monotonic()
++        self.first_done = None
++        self.last_failed = None
++        self.last = None
++        self.recent = deque(maxlen=6)
++        self.buffer = b""
++        self.warning_count = self.errors = self.actions = self.repeats = 0
++        self.previous_warning = None
++        self.painted = self.failed = self.header = False
++        self.last_draw = 0
++        self.observed = set()
++        self.raw_tail = deque(maxlen=4)
++        self.phase = "compile"
++        self.config = [(key, settings[key]) for key in FLAGS if settings.get(key)]
++        self.system = "Meson" if "meson" in settings.get("INHERITED", "").split() else ""
++        self.passthrough = False
++
++    def clear(self):
++        if self.painted:
++            self.painted = False
++            return b"\r\033[2K"
++        return b""
++
++    def feed(self, data):
++        # Keep unterminated prompts visible. Only hold partial lines when
++        # they can be compiler output, and cap retained data per package.
++        data = self.buffer + data
++        self.buffer = b""
++        if self.mode == "full":
++            return data
++        result = bytearray()
++        for raw in data.splitlines(keepends=True):
++            if self.passthrough:
++                result.extend(raw)
++                self.passthrough = not raw.endswith((b"\n", b"\r"))
++                continue
++            if not raw.endswith((b"\n", b"\r")):
++                if len(raw) < 65536 and not raw.rstrip().endswith((b":", b"?", b"]", b">")):
++                    self.buffer = raw
++                    break
++                self.passthrough = True
++                result.extend(self.clear() + raw)
++                continue
++            try:
++                result.extend(self.line(raw))
++            except Exception:
++                # Fail open per record, including bytes buffered in a previous read.
++                self.mode = "full"
++                result.extend(self.clear() + raw)
++        return bytes(result)
++
++    def line(self, raw):
++        global warnings
++        text = ANSI.sub("", raw.decode("utf-8", "replace")).strip()
++        if self.mode == "full":
++            return raw
++        # Invalid UTF-8 is not a recognized command. Keep the original record.
++        if "\ufffd" in text:
++            return self.clear() + raw
++        diagnostic = DIAG.search(text)
++        if text.startswith("FAILED:"):
++            self.last_failed = text
++        if diagnostic or self.failed:
++            if diagnostic:
++                if (diagnostic[1] or "").lower() in ("warning", "warn"):
++                    self.warning_count += 1
++                    warnings += 1
++                    if self.previous_warning == text and not self.failed:
++                        self.repeats += 1
++                        return b""
++                    self.previous_warning = text
++                else:
++                    self.errors += 1
++                    self.failed = True
++            return self.clear() + raw
++        self.previous_warning = None
++        action = parse_action(text)
++        if not action:
++            return self.clear() + raw
++        label, path, done, total, backend = action
++        now = time.monotonic()
++        self.actions += 1
++        self.raw_tail.append(raw)
++        if label in ("CC", "CXX", "AS", "LINK", "RUSTC"):
++            # The executable name is observed, unlike make.conf defaults.
++            tool = next((os.path.basename(word) for word in STEP.sub("", text).split()[:5]
++                         if COMPILER.fullmatch(os.path.basename(word)) or word == "rustc"), "")
++            if tool and tool not in self.observed:
++                self.observed.add(tool)
++                compiler = f"  Observed driver: {tool}\n".encode(errors="replace")
++            else:
++                compiler = b""
++        else:
++            compiler = b""
++        if self.system == "Meson" and backend == "Ninja":
++            self.system = "Meson / Ninja"
++        elif backend and not self.header:
++            self.system = backend
++        if total and (not self.last or total != self.last[1] or done < self.last[0]):
++            self.stage_start = now
++            self.first_done = done
++            self.recent.clear()
++        self.last = (done, total) if total else None
++        self.recent.append(f"{label}  {path[:512]}")
++        out = b""
++        if not self.header:
++            self.header = True
++            step_name = {"compile": "Building", "install": "Installing", "test": "Testing",
++                         "configure": "Configuring"}.get(self.phase, self.phase)
++            out = title(f"{step_name} {self.package}").encode(errors="replace")
++            if self.system:
++                out += f"  {self.system}\n".encode()
++            if self.phase == "compile" and self.mode != "quiet":
++                jobs = re.search(r"(?:^|\s)(?:-j\s*|--jobs[= ])([1-9]\d*)\b",
++                                 dict(self.config).get("MAKEOPTS", ""))
++                if jobs:
++                    out += f"  Configured make jobs: {jobs[1]}\n".encode()
++            if self.phase == "compile" and self.config and self.mode != "quiet":
++                out += b"  Configured defaults (actual commands in the build log)\n"
++                for key, val in self.config:
++                    configured = fit(str(val), max(1, width() - 17))
++                    out += f"  {key:<14} {configured}\n".encode(errors="replace")
++        if self.mode == "quiet":
++            return out
++        if compiler:
++            out = self.clear() + out + compiler
++        live = interactive and scroll != "always" and (
++            self.mode == "live"
++            or self.mode == "auto" and (scroll == "never" or total and total >= threshold)
++        )
++        prefix = f"[{done}/{total}]" if total else "[...]"
++        if live:
++            if self.painted and now - self.last_draw < 0.125 and (not total or done != total):
++                return out
++            self.last_draw = now
++            elapsed = now - self.stage_start
++            metric = f"{done}/{total} {done/total:.1%}" if total else "working"
++            if total and done > self.first_done and elapsed >= 2 and done < total:
++                rate = (done - self.first_done) / elapsed
++                metric += f" ~{duration((total-done)/rate)} left"
++            cells = width()
++            # A bounded status row needs no cursor hiding, alternate screen or
++            # movement across lines where other tasks may have printed errors.
++            if total and cells >= 100:
++                filled = 12 * done // total
++                first, empty = ("█", "░") if utf8() else ("#", "-")
++                metric = "[" + first * filled + empty * (12 - filled) + "] " + metric
++            prefix = f"{self.package} | {metric} | {duration(now-self.start)} | {self.warning_count} warnings"
++            out += b"\r\033[2K"
++            self.painted = True
++            recent = "  /  ".join(reversed(self.recent))
++            line = f"{prefix} | Recent: {recent}"
++            if len(prefix) + len(label) + len(path) + 14 > cells:
++                line = f"{metric} | {label} {path}"
++        else:
++            line = f"{prefix}  {label:<8} {path}"
++        if live:
++            return out + style(fit(line, width()), "secondary").encode()
++        # A new stage can switch back to scrolling. End the live row first.
++        return self.clear() + out + style(line, "secondary").encode() + b"\n"
++
++    def complete(self, task):
++        if self.mode == "full" or not (self.header or self.buffer or self.errors or self.warning_count):
++            return
++        try:
++            sys.stdout.buffer.write(self.finish(task.returncode))
++            sys.stdout.buffer.flush()
++        except (AttributeError, OSError):
++            pass
++
++    def finish(self, status):
++        out = self.clear() + self.buffer
++        self.buffer = b""
++        if out:
++            out += b"\n"
++        if status and self.last_failed:
++            out += f"  Reported failure: {self.last_failed}\n".encode()
++        if status and self.raw_tail:
++            out += b"Recent commands and actions (failure may be parallel):\n"
++            out += b"".join(self.raw_tail)
++        if self.last:
++            out += f"  Last reported step: {self.last[0]}/{self.last[1]}\n".encode()
++        summary = f"{self.package} | {self.phase} exit {status} | {duration(time.monotonic()-self.start)}"
++        summary += f" | {self.warning_count} warnings | {self.errors} error lines"
++        if self.repeats:
++            summary += f" ({self.repeats} duplicate warnings folded)"
++        return out + title(summary, "error" if status else "success").encode() + f"  Build log: {self.logfile}\n".encode()
++
++
++def title(text, role="primary"):
++    separator = " · " if utf8() else " - "
++    return style("KAT" + separator + text, role) + "\n"
++
++
++def package_row(pkg, info):
++    flags = info.attr_display
++    previous = info.previous_pkg
++    if pkg.operation == "uninstall":
++        action = "Remove"
++    elif not info.merge:
++        action = "Keep"
++    elif flags.new_slot:
++        action = "New slot"
++    elif flags.new:
++        action = "Install"
++    elif flags.downgrade:
++        action = "Downgrade"
++    elif flags.new_version:
++        action = "Upgrade"
++    elif flags.force_reinstall:
++        action = "Reinstall"
++    else:
++        action = "Rebuild"
++    if pkg.operation == "uninstall" or not info.merge:
++        method = "Installed"
++    else:
++        method = package_method(pkg)
++    version = str(pkg.cpv.version)
++    if previous and previous.cpv != pkg.cpv:
++        arrow = " → " if utf8() else " -> "
++        version = str(previous.cpv.version) + arrow + version
++    identity = f"{pkg.cpv}:{pkg.slot}::{pkg.repo}"
++    if pkg.root != "/":
++        identity += f" in {pkg.root}"
++    if flags.interactive:
++        identity += " (interactive)"
++    if flags.fetch_restrict and not flags.fetch_restrict_satisfied:
++        identity += " (restricted fetch)"
++    if flags.fetch_restrict_satisfied:
++        identity += " (restricted files available)"
++    if flags.mask and str(flags.mask).strip():
++        identity += " (masked)"
++    if pkg.cycle_use_changes:
++        identity += " (temporary cycle break)"
++    return pkg.cp, version, action, method, identity
++
++
++def render_plan(rows, verbose, estimates):
++    lines = [title("Transaction plan").rstrip()]
++    counts, methods = Counter(), Counter()
++    size = width()
++    columns = [max(len(row[i]) for row in rows) for i in range(4)]
++    columns = [max(a,b) for a,b in zip(columns, (7,7,6,6))]
++    wide = sum(columns)+7 <= size
++    if wide:
++        lines.append(style("  ".join(s.ljust(n) for s,n in zip(
++            ("PACKAGE","VERSION","ACTION","METHOD"),columns)).rstrip(), "secondary"))
++    for cp, version, action, method, identity in rows:
++        if action != "Keep":
++            counts[action] += 1
++            methods[method] += 1
++        if wide:
++            lines.append("  ".join(s.ljust(n) for s,n in zip(
++                (cp, version, action, method), columns)).rstrip())
++        else:
++            lines.extend((cp, f"  {action}  {version}  {method}"))
++        if verbose:
++            lines.append("  " + identity)
++    if counts:
++        lines.append("  ".join(f"{action}: {count}" for action,count in counts.items()))
++        lines.append("  ".join(f"{method}: {count}" for method,count in methods.items()))
++    timed = [j for j in estimates if j["operation"] == "merge" and j["method"] == "ebuild"]
++    known = [j["source_seconds"] for j in timed if j["source_seconds"] is not None]
++    if known:
++        lines.append(f"Estimated source work: ~{duration(sum(known))} ({len(known)}/{len(timed)} measured or inferred)")
++    elif timed:
++        lines.append("Estimated source work: unknown")
++    return "\n".join(lines) + "\n"
++
++
++def observe(event, fields):
++    if event == "job_queued":
++        package = fields["package"]
++        if fields["job"] != "merge":
++            plan.setdefault(package, ("Merge", fields["method"]))
++            return f"{fields['method']}  {package}::{fields['repository']}"
++    elif event == "package_job_completed":
++        package = fields["package"]
++        outcomes.append((package, *plan.get(package, ("Merge", "Unknown"))))
++    elif event == "package_failed":
++        return f"{fields['package']} failed (exit {fields['exit_status']}) | log: {fields.get('log') or 'unavailable'}"
++    elif event == "removal_completed":
++        outcomes.append((fields["package"], "Remove", "Installed"))
++    elif event == "build_diagnosis":
++        return f"{fields['package']} | {fields['phase']} | {fields['category']} | log: {fields['log']}"
++    elif event.startswith(("recovery_", "configuration_repair", "use_repair_")):
++        return event.replace("_"," ").capitalize() + "  " + str(fields.get("package", fields.get("path","")))
++    elif event == "binary_transfer":
++        return transfer(**fields)
++    elif event == "transaction_finished" and (outcomes or plan):
++        if not outcomes and fields["exit_status"] == 0:
++            return
++        status = fields["exit_status"]
++        heading = "Transaction finished" if status == 0 else "Transaction stopped"
++        messages = [heading + " | " + duration(fields["elapsed_seconds"])]
++        past = {"Install":"Installed", "Remove":"Removed", "Upgrade":"Upgraded",
++                "Downgrade":"Downgraded", "Rebuild":"Rebuilt", "Reinstall":"Reinstalled",
++                "New slot":"Installed in new slot", "Merge":"Completed"}
++        for package, action, method in outcomes:
++            messages.append(f"  {package}  {past.get(action, action)}  {method}")
++        completed = len(outcomes)
++        reported = f"{completed}/{len(plan)}" if plan and completed <= len(plan) else str(completed)
++        messages.append(f"  Completed: {reported} | Compiler warnings observed: {warnings}")
++        methods = Counter(method for _, _, method in outcomes)
++        if methods:
++            messages.append("  " + "  ".join(f"{m}: {n}" for m,n in methods.items()))
++        if status != 0:
++            pending = set(plan).difference(pkg for pkg, _, _ in outcomes)
++            if pending:
++                messages.append("  No completion recorded: " + ", ".join(sorted(pending)))
++            messages.append(f"  Exit: {status} | Check the failure and saved recovery information above.")
++        return "\n".join(messages)
++
++
++def transfer(package, received, total, seconds):
++    line = f"Remote binary  {package}  {received/1048576:.2f} MiB"
++    if total and total >= received:
++        line += f" / {total/1048576:.2f} MiB"
++    if received and seconds > 0:
++        line += f"  {received/1048576/seconds:.2f} MiB/s"
++        if total and total > received:
++            line += f"  ~{duration((total-received)*seconds/received)} left"
++    return line
++
++
++def register_transaction(packages):
++    """Record the selected graph in the scheduler process, even with a forked resolver."""
++    from _emerge.Package import Package
++    from portage.dep import Atom
++    from portage.versions import cpv_getversion, vercmp
++
++    for pkg in packages:
++        if not isinstance(pkg, Package) or pkg.operation != "merge":
++            continue
++        vardb = pkg.root_config.trees["vartree"].dbapi
++        previous = vardb.match(pkg.slot_atom)
++        if not previous:
++            action = "New slot" if vardb.match(Atom(pkg.cp)) else "Install"
++        else:
++            order = vercmp(pkg.cpv.version, cpv_getversion(previous[0]))
++            action = "Upgrade" if order > 0 else "Downgrade" if order < 0 else "Rebuild"
++        plan[str(pkg.cpv)] = action, package_method(pkg)
++
++
++def package_method(pkg):
++    if pkg.type_name == "binary":
++        return "Remote binary" if pkg.remote else "Cached binary"
++    # A naming convention is not evidence about the contents of a source tree.
++    return "Ebuild (-bin)" if pkg.cp.endswith("-bin") else "Source"
+diff --git a/lib/_emerge/kitty_events.py b/lib/_emerge/kitty_events.py
+index 6f3c9312471c36c5fdf6b7c0f04888a466c8680d..a34713f5a2eb94a7562fb57f581c4b1ca4057bee 100644
+--- a/lib/_emerge/kitty_events.py
++++ b/lib/_emerge/kitty_events.py
+@@ -12,6 +12,7 @@ import uuid
+ from contextlib import contextmanager
+
+ from _emerge.kat_identity import command_name
++from _emerge import kat_output as ui
+
+
+ def _event_fd():
+@@ -36,17 +37,15 @@ _jobs = {}
+
+ def configure_progress(options):
+     global _progress, _color
+-    default = "dashboard" if (
+-        command_name() == "kat" and sys.stderr.isatty() and sys.stdout.isatty()
+-        and "--quiet" not in options
+-    ) else "raw"
++    ui.configure(options, command_name() == "kat")
++    default = "minimal" if ui.mode != "full" else "raw"
+     _progress = options.get("--kitty-progress", default)
+-    _color = (
+-        sys.stderr.isatty()
+-        and options.get("--color") != "n"
+-        and "NO_COLOR" not in os.environ
+-        and os.environ.get("TERM") != "dumb"
+-    )
++    if _progress == "dashboard" and ui.mode != "full":
++        # A single renderer owns Ninja status. Journal delivery stays enabled.
++        _progress = "verbose"
++    if options.get("--output") == "full" or "--quiet" in options:
++        _progress = "raw"
++    _color = ui.color
+
+
+ def journal_enabled():
+@@ -89,10 +88,20 @@ def emit_progress(event, **fields):
+     if _progress == "raw":
+         return
+
+-    if event == "resolution_started":
++    try:
++        detail = ui.observe(event, fields) if ui.mode != "full" else None
++    except (KeyError, ValueError, TypeError, ArithmeticError):
++        # Optional presentation must not change a job's result.
++        detail = None
++    if detail:
++        message = detail
++    elif event == "resolution_started":
+         message = "Resolving dependencies"
+     elif event == "resolution_finished":
+-        message = f"Dependency planning returned status {fields['exit_status']}"
++        if ui.mode != "full":
++            message = "Dependency resolution failed" if fields.get("exit_status") else "Dependencies resolved"
++        else:
++            message = f"Dependency planning returned status {fields['exit_status']}"
+     elif event == "source_job_throttled":
+         message = f"Waiting to start another source job · {fields['reason']}"
+     elif event == "repository_activated":
+@@ -101,7 +110,7 @@ def emit_progress(event, **fields):
+         message = "Approved repository catalog unavailable"
+     elif event == "merge_started":
+         _total, _completed = fields["total"], 0
+-        message = f"Processing {_total} package jobs"
++        message = f"Processing {_total} package " + ("job" if _total == 1 else "jobs")
+         if _progress == "dashboard" and _total:
+             message = "Overall " + _bar(0, _total)
+     elif event == "package_job_completed":
+@@ -112,6 +121,8 @@ def emit_progress(event, **fields):
+     elif event == "job_queued" and _progress == "dashboard" and fields["job"] != "merge":
+         _jobs[fields["package"]] = time.monotonic()
+         message = f"{fields['method']} · {fields['package']}::{fields['repository']}"
++    elif event == "package_phase" and ui.mode != "full" and fields["phase"] in ("configure", "compile", "install", "test"):
++        message = f"{fields['package']}  {fields['phase'].capitalize()}"
+     elif event == "package_phase" and _progress in ("verbose", "dashboard"):
+         message = f"{fields['package']} · {fields['phase']}"
+         if _progress == "dashboard":
+@@ -131,11 +142,20 @@ def emit_progress(event, **fields):
+     else:
+         return
+
+-    label = "KAT"
+-    if _color:
+-        label = f"\033[38;5;211m{label}\033[0m"
++    role = "primary"
++    if event.endswith("failed") or fields.get("exit_status") or event == "build_diagnosis":
++        role = "error"
++    elif event == "repository_activated":
++        role = "success"
++    elif event == "transaction_finished" and fields.get("exit_status") == 0:
++        role = "success"
++    if ui.mode != "full" and event == "transaction_finished" and detail:
++        message = ui.title(detail.splitlines()[0], role).rstrip() + "\n" + "\n".join(detail.splitlines()[1:])
++        label = ""
++    else:
++        label = ui.style("KAT", role)
+     try:
+-        print(f"{label} {message}", file=sys.stderr, flush=True)
++        print((f"{label} " if label else "") + message, file=sys.stderr, flush=True)
+     except OSError:
+         pass
+
+@@ -185,3 +205,4 @@ def transaction_events():
+         _progress = "raw"
+         _total = _completed = 0
+         _jobs.clear()
++        ui.mode = "full"
+diff --git a/lib/_emerge/main.py b/lib/_emerge/main.py
+index c46f230b31ab3c8193d1533c773bd3d2e4e516a8..52cd561a16d63c52aeeea2760fd92cb4aaef79b1 100644
+--- a/lib/_emerge/main.py
++++ b/lib/_emerge/main.py
+@@ -13,6 +13,7 @@ from typing import Optional
+
+ import portage
+ from _emerge.kat_identity import command_name, kat_version
++from _emerge import kat_output as ui
+ from portage.repository.config import _find_bad_atoms
+ from portage.sync import _SUBMODULE_PATH_MAP
+
+@@ -537,6 +538,18 @@ def parse_opts(tmpcmdline, silent=False):
+             "help": "Select source-only, binary-only or compatible binary preference",
+             "choices": ("source", "binary", "auto", "ask"),
+         },
++        "--output": {
++            "help": "Compiler display and transaction layout",
++            "choices": ui.MODES,
++        },
++        "--output-scroll": {
++            "help": "Allow automatic switching to an in-place compiler display",
++            "choices": ("auto", "always", "never"),
++        },
++        "--output-threshold": {
++            "help": "First measured step total for automatic live output",
++            "type": int,
++        },
+         "--kitty-progress": {
+             "help": "Show Kitty progress alongside normal output",
+             "choices": ("raw", "minimal", "verbose", "dashboard"),
+@@ -840,6 +853,8 @@ def parse_opts(tmpcmdline, silent=False):
+         args=tmpcmdline
+     )
+
++    if myoptions.output_threshold is not None and myoptions.output_threshold < 1:
++        parser.error("--output-threshold must be a positive step count")
+     if myoptions.alert in true_y:
+         myoptions.alert = True
+     else:
+diff --git a/lib/_emerge/meson.build b/lib/_emerge/meson.build
+index 42e11e6ac551c6b0ad0faa20df307005476dc6c7..c6de5b4ef2a10e12310b88fb0bf1e34432c0392a 100644
+--- a/lib/_emerge/meson.build
++++ b/lib/_emerge/meson.build
+@@ -87,6 +87,7 @@ py.install_sources(
+         'is_valid_package_atom.py',
+         'kitty_build_history.py',
+         'kitty_events.py',
++        'kat_output.py',
+         'kitty_ninja_progress.py',
+         'kat_identity.py',
+         'kat_modifications.py',
+diff --git a/lib/_emerge/resolver/output.py b/lib/_emerge/resolver/output.py
+index 11a237c019f48225c19a921b816387aa34a41af1..e33f23c3bc520ee9c31556f741df93b53eb180f7 100644
+--- a/lib/_emerge/resolver/output.py
++++ b/lib/_emerge/resolver/output.py
+@@ -117,6 +117,10 @@ class Display:
+             addl += colorize(
+                 self.blocker_style, f" (is {blocking_desc} {block_parents})"
+             )
++        from _emerge import kat_output as ui
++        if ui.mode != "full" and not self.conf.columns and not self.conf.tree_display:
++            reason = "Resolved blocker" if blocker.satisfied else "Dependency conflict"
++            addl = ui.style(reason, "warning") + f"  {blocker.atom} ({blocking_desc} {block_parents})"
+         if blocker.satisfied:
+             if not self.conf.columns:
+                 self.print_msg.append(addl)
+@@ -799,6 +803,8 @@ class Display:
+         """
+         if favorites is None:
+             favorites = []
++        from _emerge import kat_output as ui
++
+         self.conf = _DisplayConfig(depgraph, mylist, favorites, verbosity)
+         mylist = self.get_display_list(self.conf.mylist)
+         # files to fetch list - avoids counting a same file twice
+@@ -814,6 +820,12 @@ class Display:
+             repoadd_set = set()
+
+         self.restrict_fetch_list = {}
++        rows = []
++        modern = (ui.mode != "full" and not self.conf.quiet and not self.conf.columns
++                  and not self.conf.tree_display and not self.conf.unordered_display)
++        packages = []
++        if modern:
++            self.conf.verbosity = 3
+
+         for mylist_index in range(len(mylist)):
+             pkg, depth, ordered = mylist[mylist_index]
+@@ -891,6 +903,13 @@ class Display:
+                     myprint += colorize(
+                         "WARN", " (temporary build, to break a circular dependency)"
+                     )
++                if modern:
++                    row = ui.package_row(pkg, pkg_info)
++                    rows.append(row)
++                    packages.append(pkg)
++                    myprint = "  " + row[-1]
++                    if not self.verboseadd and not self.repoadd:
++                        continue
+                 if self.quiet_repo_display:
+                     self.print_msg.append((myprint, self.verboseadd, self.repoadd))
+                 else:
+@@ -899,6 +918,12 @@ class Display:
+         show_repos = self.quiet_repo_display and repoadd_set and repoadd_set != {"0"}
+
+         # now finally print out the messages
++        if rows:
++            from _emerge.actions import _kitty_plan_jobs
++            jobs = _kitty_plan_jobs(packages)
++            writemsg_stdout(ui.render_plan(rows, self.conf.all_flags, jobs), noiselevel=-1)
++            if self.print_msg:
++                writemsg_stdout(ui.title("Configuration and package details"), noiselevel=-1)
+         self.print_messages(show_repos)
+         self.print_blockers()
+         if self.conf.verbosity == 3:
+diff --git a/lib/_emerge/unmerge.py b/lib/_emerge/unmerge.py
+index 93cdd2e11f1e3e91bb749baf59e540810ce67f36..98bdcad11def1e9b5a139fcea8b1587fd11b1f4e 100644
+--- a/lib/_emerge/unmerge.py
++++ b/lib/_emerge/unmerge.py
+@@ -711,6 +711,8 @@ def unmerge(
+                         raise UninstallFailure(retval)
+                     sys.exit(retval)
+                 else:
++                    from _emerge.kitty_events import emit_progress
++                    emit_progress("removal_completed", package=y)
+                     clean_selected(y)
+                     emergelog(xterm_titles, " >>> unmerge success: " + y)
+
+diff --git a/lib/portage/util/_async/PipeLogger.py b/lib/portage/util/_async/PipeLogger.py
+index e4ecb65d678f50c0df0aab993ec0f6423a372cfd..69b06fa22dbfe6f293535243966e1664c307ae94 100644
+--- a/lib/portage/util/_async/PipeLogger.py
++++ b/lib/portage/util/_async/PipeLogger.py
+@@ -23,7 +23,7 @@ class PipeLogger(AbstractPollTask):
+     '.gz' then the log file is written with compression.
+     """
+
+-    __slots__ = ("input_fd", "log_file_path", "stdout_fd") + (
++    __slots__ = ("input_fd", "log_file_path", "stdout_fd", "terminal_view") + (
+         "_io_loop_task",
+         "_log_file",
+         "_log_file_nb",
+@@ -112,6 +112,13 @@ class PipeLogger(AbstractPollTask):
+             if not background and stdout_fd is not None:
+                 failures = 0
+                 stdout_buf = buf
++                if self.terminal_view is not None:
++                    try:
++                        stdout_buf = self.terminal_view.feed(buf)
++                    except Exception:
++                        # A formatter failure must never stop the build pipe.
++                        self.terminal_view.mode = "full"
++                        stdout_buf = self.terminal_view.clear() + buf
+                 while stdout_buf:
+                     try:
+                         stdout_buf = stdout_buf[os.write(stdout_fd, stdout_buf) :]
+diff --git a/man/kat.1 b/man/kat.1
+index 1f31a999f09f6f2cc37c27e9a2fe84149c42f930..0c568b482c86e065990a30e807b07526a46d27b9 100644
+--- a/man/kat.1
++++ b/man/kat.1
+@@ -318,6 +318,31 @@ or \fIebuilds\fR. For a dependency aware version of \fB\-\-unmerge\fR, use
+ .TP
+ .BR \-\-version ", " \-V
+ Displays the version number of \fBkat\fR.
++.SH "KAT TERMINAL OUTPUT"
++.BR \-\-output=auto
++uses a scrolling action list for small builds. With at least 100 reported
++steps it updates one bounded status row. The threshold is configurable with
++.BR \-\-output\-threshold=N .
++.BR \-\-output\-scroll=always
++keeps automatic mode scrolling, while
++.BR \-\-output\-scroll=never
++prefers an in-place row even when the total is unknown.
++.PP
++Use
++.BR \-\-output=compact
++for one line per recognized action,
++.BR \-\-output=live
++for in-place updates,
++.BR \-\-output=quiet
++to suppress recognized actions, or
++.BR \-\-output=full
++for the original stream. Unrecognized records and diagnostics pass through.
++Configured defaults can differ from the executed commands. Read the original
++build log for per-file options. Recent entries are observations, not active jobs.
++.PP
++Set KAT_DEFAULT_OPTS in make.conf to save these preferences.
++Redirected output defaults to full. Explicit live output degrades to compact
++without a usable terminal. NO_COLOR disables the palette.
+ .SH "OPTIONS"
+ .TP
+ .BR \-\-accept\-properties=ACCEPT_PROPERTIES

@@ -60,6 +60,29 @@ case "${1:-}" in
             /usr/bin/kat --help
         '
         ;;
+    kat-output)
+        # Use the payload from "build" in a fresh overlay, including the VDB.
+        test -x "$scratch/payload/usr/bin/kat"
+        tests="$PWD/kitty/package-manager/tests"
+        fixture=$(mktemp -d "$scratch/kat-output.XXXXXXXX")
+        echo "KAT fixture logs: $fixture"
+        "${sandbox[@]}" --unshare-net --overlay-src "$stage/root" --tmp-overlay / \
+            --dev /dev --proc /proc --tmpfs /tmp \
+            --ro-bind "$PWD/upstream/gentoo" /var/db/repos/gentoo \
+            --ro-bind "$scratch/payload" /payload --bind "$fixture" /scratch --chdir /scratch \
+            --ro-bind "$tests/staged-kat-output.sh" /scratch/test-fixture.sh \
+            --ro-bind "$tests/staged-transaction.sh" /scratch/transaction.sh \
+            --ro-bind "$tests/staged-recovery.sh" /scratch/recovery.sh \
+            -- /bin/bash -eo pipefail -c '
+                tar -C /payload -cf - . | tar --keep-directory-symlink -xf - -C /
+                kat --version
+                /bin/bash /scratch/test-fixture.sh
+                /bin/bash /scratch/transaction.sh binary
+                echo KAT_LOCAL_BINARY_OK
+                /bin/bash /scratch/recovery.sh automatic
+                echo KAT_RECOVERY_OK
+            '
+        ;;
     transaction)
         "${sandbox[@]}" --bind "$stage/root" / "${mounts[@]}" --ro-bind "$PWD/kitty/package-manager/tests/staged-transaction.sh" /scratch/transaction.sh --ro-bind-try "$(command -v git)" /scratch/git --ro-bind "$PWD/kitty/source/kitty-source" /scratch/kitty-source --ro-bind "$PWD/kitty/recovery/kitty-recover" /scratch/kitty-recover -- /bin/bash /scratch/transaction.sh "${@:2}"
         ;;
@@ -244,7 +267,7 @@ PYTHON
             '
         ;;
     *)
-        echo "Usage: $0 build|verify|transaction|recovery|config|stock-engine|use-policy|providers|providers-online|license-policy|pinned-repo|adaptive|generate-ebuild|self-customisation|ninja-progress|completions|completions-zsh|modification-use|real-timing|benchmark-dataset" >&2
+        echo "Usage: $0 build|verify|kat-output|transaction|recovery|config|stock-engine|use-policy|providers|providers-online|license-policy|pinned-repo|adaptive|generate-ebuild|self-customisation|ninja-progress|completions|completions-zsh|modification-use|real-timing|benchmark-dataset" >&2
         exit 2
         ;;
 esac

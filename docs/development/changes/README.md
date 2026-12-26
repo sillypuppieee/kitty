@@ -1,5 +1,6 @@
 # Kitty change history
 
+- [KAT r105](KAT-R105.md) adds compiler views, transaction summaries and a tested update and recovery script.
 - [ThinkPad configuration rationale](THINKPAD-CONFIG.md) and [per-symbol changes in JSON](thinkpad-config.json).
 - [Identity, compatibility and test capture](IDENTITY.md) and [identity changes in JSON](identity.json).
 - [ThinkPad test screenshots and exact serial logs](THINKPAD-TESTS.md) and [runtime change records in JSON](runtime-milestones.json).
