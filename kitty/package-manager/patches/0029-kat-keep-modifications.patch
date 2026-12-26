@@ -1,0 +1,274 @@
+From 7d5ebaabb77c09c581f656aae28e62ec265e02dd Mon Sep 17 00:00:00 2001
+From: svizidal-dev <301703984+svizidal-dev@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 22:48:48 +0000
+Subject: [PATCH] Show enabled .kat files before confirmation and carry
+ compatible patches across source upgrades
+
+
+diff --git a/lib/_emerge/actions.py b/lib/_emerge/actions.py
+index 7d9876832b7d481a1beac3d953174b81977c9123..f155d3223dc3dde45f3c3336c0949042cc969ed7 100644
+--- a/lib/_emerge/actions.py
++++ b/lib/_emerge/actions.py
+@@ -460,6 +460,9 @@ def _resolve_in_process(emerge_config, spinner, myparams, quickpkg_direct):
+             prompt = "Would you like to fetch the source files for these packages?"
+         else:
+             prompt = "Proceed with this transaction?" if ui.mode != "full" else "Would you like to merge these packages?"
++        if "--ask" in myopts and not _show_modifications(mydepgraph.altlist()):
++            resolution.exit_code = 1
++            return resolution
+         print()
+         uq = UserQuery(myopts)
+         if (
+@@ -524,10 +527,24 @@ def _kitty_plan_jobs(mergelist):
+     return jobs
+
+
+-def _kitty_plan(mergelist):
++def _show_modifications(mergelist):
++    from _emerge.kat_modifications import check_plan
++
++    try:
++        for message in check_plan(mergelist):
++            print(message)
++    except ValueError as error:
++        writemsg(f"{error}\n", noiselevel=-1)
++        return False
++    return True
++
++
++def _kitty_plan(mergelist, *, preview=False, confirmed=False):
+     from _emerge.kat_modifications import check_plan
+
+-    for message in check_plan(mergelist):
++    # Resolver confirmation may have happened in a child. Recheck in the
++    # scheduler process, but only announce the modifications once.
++    for message in check_plan(mergelist, preview=preview, announce=not confirmed):
+         print(message)
+     if ui.mode != "full":
+         ui.register_transaction(mergelist)
+@@ -877,6 +894,8 @@ def action_build(
+             if retval != os.EX_OK:
+                 return retval
+             prompt = "Would you like to resume merging these packages?"
++            if "--ask" in myopts and not _show_modifications(mymergelist):
++                return 1
+             print()
+             uq = UserQuery(myopts)
+             if "--ask" in myopts and uq.query(prompt, enter_invalid) == "No":
+@@ -911,7 +930,7 @@ def action_build(
+             if retval != os.EX_OK:
+                 return retval
+         try:
+-            _kitty_plan(mymergelist)
++            _kitty_plan(mymergelist, preview=True)
+         except ValueError as error:
+             writemsg(f"{error}\n", noiselevel=-1)
+             return 1
+@@ -1048,7 +1067,7 @@ def action_build(
+                 graph_config = mydepgraph.schedulerGraph()
+
+             try:
+-                _kitty_plan(graph_config.mergelist)
++                _kitty_plan(graph_config.mergelist, confirmed=ask and mergelist_shown)
+             except ValueError as error:
+                 writemsg(f"{error}\n", noiselevel=-1)
+                 return 1
+diff --git a/lib/_emerge/kat_modifications.py b/lib/_emerge/kat_modifications.py
+index b83b7d88fa06a4c099ddb894d775662527622529..05ae0db43ccc0ba4c5a23af5dfc7ab4e306cfe06 100644
+--- a/lib/_emerge/kat_modifications.py
++++ b/lib/_emerge/kat_modifications.py
+@@ -1,5 +1,5 @@
+ # SPDX-License-Identifier: GPL-2.0-only
+-"""Apply explicitly enabled exact-baseline source modifications."""
++"""Carry active source modifications across compatible source upgrades."""
+
+ import hashlib
+ import json
+@@ -14,7 +14,7 @@ import tomllib
+
+ from _emerge.kitty_events import emit_progress
+ from portage.const import USER_CONFIG_PATH
+-from portage.versions import cpv_getversion
++from portage.versions import cpv_getversion, vercmp, ververify
+
+ _LIMIT = 8 * 1024 * 1024
+
+@@ -55,6 +55,7 @@ def _read(path):
+     if (
+         document["kat"]["format"] != 1
+         or not {"kat", "package"} <= document.keys() <= {"kat", "package", "patch", "build"}
++        or not re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", document["package"]["baseline"])
+         or not valid_build(build)
+         or (not build and "patch" not in document)
+     ):
+@@ -154,6 +155,42 @@ def _eligible_use(flags, iuse, package_use):
+     return accepted
+
+
++def _matches(target, cp, version, repository):
++    # An older registration may follow a source upgrade within its original repo.
++    return (target["atom"] == cp and target["repository"] == repository
++            and ververify(target["version"]) and vercmp(version, target["version"]) >= 0)
++
++
++def _check_missing(pkg, settings):
++    """Never silently replace a modified install if its registry was lost."""
++    if os.environ.get("KITTY_STANDARD") == "1":
++        return
++    db = pkg.root_config.trees["vartree"].dbapi
++    for cpv in db.match(pkg.slot_atom):
++        receipt = Path(db.getpath(cpv, "KITTY_MODIFICATIONS"))
++        if receipt.is_file():
++            break
++    else:
++        return
++    registry = Path(settings["PORTAGE_CONFIGROOT"]) / USER_CONFIG_PATH / "kitty-modifications"
++    path = registry / (pkg.cp + ".kat")
++    # A stale disabled copy must not authorise losing a newer modification.
++    archived = [*path.parent.glob(path.name + ".*disabled"),
++                *path.with_suffix(".kat.d").glob("*.disabled")]
++    try:
++        entries = json.loads(receipt.read_text(encoding="utf-8"))["modifications"]
++        installed = receipt.stat().st_ctime_ns
++        disabled = {_read(file)[1] for file in archived if file.lstat().st_ctime_ns >= installed}
++        if entries and all(entry["sha256"] in disabled for entry in entries):
++            return
++    except (OSError, KeyError, TypeError, ValueError):
++        pass
++    raise ValueError(
++        f"{pkg.cp} has installed .kat changes but no active registration. "
++        "Restore the .kat with kitty-source enable before replacing this package."
++    )
++
++
+ def source_use(settings, cp, cpv, repository, iuse, package_use):
+     temporary = os.environ.get("KITTY_SOURCE_BUILD_USE")
+     if temporary and len(temporary) <= 8192:
+@@ -170,30 +207,33 @@ def source_use(settings, cp, cpv, repository, iuse, package_use):
+         documents, build = _series(paths)
+         for _, document, _ in documents:
+             target = document["package"]
+-            if (target["atom"], target["version"], target["repository"]) != (cp, cpv_getversion(cpv), repository):
++            if not _matches(target, cp, cpv_getversion(cpv), repository):
+                 return []
+-    except ValueError:
++    except (KeyError, TypeError, ValueError, OSError):
+         return []
+     # check_plan reports invalid and conflicting registrations for the selected job.
+     return _eligible_use(build.get("use", []), iuse, package_use)
+
+
+-def check_plan(mergelist):
++def check_plan(mergelist, *, preview=False, announce=True):
+     for pkg in mergelist:
+         if getattr(pkg, "operation", None) != "merge":
+             continue
+         settings = pkg.root_config.settings
+         paths = modification_paths(settings, pkg.cp)
+         if not paths:
++            _check_missing(pkg, settings)
++            continue
++        if preview and any(not os.access(path, os.R_OK) for path in paths):
++            yield f"KAT .kat detected for {pkg.cpv}: {paths[0]} · run sudo kat --pretend to verify private modifications"
+             continue
+         try:
+             documents, build = _series(paths)
++            version = cpv_getversion(pkg.cpv)
+             for path, document, _ in documents:
+                 target = document["package"]
+-                if pkg.type_name != "ebuild" or target["atom"] != pkg.cp or (
+-                    target["version"] != cpv_getversion(pkg.cpv) or target["repository"] != pkg.repo
+-                ):
+-                    raise ValueError(f"{path.name}: selected version or repository differs from the active modification")
++                if pkg.type_name != "ebuild" or not _matches(target, pkg.cp, version, pkg.repo):
++                    raise ValueError(f"{path.name}: expected source from the registered package and repository at version {target['version']} or later")
+             for flag in build.get("use", []):
+                 enabled = flag.lstrip("-") in pkg.use.enabled
+                 if not pkg.iuse.is_valid_flag(flag.lstrip("-")) or enabled == flag.startswith("-"):
+@@ -201,12 +241,16 @@ def check_plan(mergelist):
+             build_environment(build, settings)
+         except (KeyError, TypeError, ValueError, OSError) as error:
+             raise ValueError(f"KAT modification conflict for {pkg.cpv}: {error}") from error
++        if not announce:
++            continue
+         for path, document, digest in documents:
+             build = document.get("build", {})
+             name = document["kat"].get("name", path.name)
+             emit_progress("local_modification", package=str(pkg.cpv), sha256=digest, build=build, name=name)
+             override = "".join(f", {key}={value}" for key, value in sorted(build.items()))
+-            yield f"KAT local modification: {pkg.cpv} · {name} ({digest[:12]}{override})"
++            original = document["package"]["version"]
++            action = "Reapply" if original == version else f"Carry forward from {original} if compatible"
++            yield f"KAT local modification: {pkg.cpv} · {name} ({digest[:12]}{override})\n  {action} · {path}"
+
+
+ def registered_build_environment(settings, cp):
+@@ -234,7 +278,9 @@ def apply_prepared(settings):
+     if not paths:
+         return
+     documents, _ = _series(paths)
+-    patches = [(path, _validated_patch(document, settings, cp)) for path, document, _ in documents]
++    patches = [(path, document["package"]["version"], _validated_patch(document, settings, cp))
++               for path, document, _ in documents]
++    version = settings["PF"][len(settings["PN"]) + 1:]
+     baseline = documents[0][1]["package"]["baseline"]
+     work = Path(settings["WORKDIR"])
+     # Apply the series to a private index before writing any source changes.
+@@ -251,15 +297,31 @@ def apply_prepared(settings):
+
+         run("init", "--quiet", "--template=")
+         run("add", "--force", "--", ".")
+-        if run("write-tree").strip() != baseline:
+-            raise ValueError(f"KAT prepared source differs from the registered baseline for {cp}")
+-        for path, patch in patches:
+-            if patch:
+-                try:
+-                    run("apply", "--cached", "-", data=patch)
+-                except subprocess.CalledProcessError as error:
+-                    raise ValueError(f"Modification {path.name} conflicts: {error.stderr.strip()}") from error
+-        combined = run("diff", "--cached", "--no-ext-diff", "--no-renames", baseline, "--")
++        prepared = run("write-tree").strip()
++        for path, original, patch in patches:
++            if version == original and prepared != baseline:
++                raise ValueError(f"KAT prepared source differs from the registered baseline for {cp}")
++            if not patch:
++                continue
++            # Only move a common upstream package-version prefix. Never rewrite
++            # hunk text, ignore context, or modify the user's registered copy.
++            options = []
++            try:
++                if prepared != baseline:
++                    old = settings["PN"] + "-" + re.sub(r"-r[0-9]+$", "", original)
++                    new = settings["PN"] + "-" + re.sub(r"-r[0-9]+$", "", version)
++                    if old != new and not (work / old).exists() and (work / new).is_dir() and not (work / new).is_symlink():
++                        stats = run("apply", "--numstat", "-z", "-", data=patch)
++                        names = [row.split("\t", 2)[-1] for row in stats.split("\0") if row]
++                        if names and all(name.startswith(old + "/") for name in names):
++                            options = ["-p2", "--directory=" + new]
++                run("apply", "--cached", *options, "-", data=patch)
++            except subprocess.CalledProcessError as error:
++                raise ValueError(
++                    f"{path.name} conflicts with {settings['PF']}: {error.stderr.strip()}. "
++                    "Installation stopped. Review the patch with kitty-source rebase."
++                ) from error
++        combined = run("diff", "--cached", "--no-ext-diff", "--no-renames", prepared, "--")
+         if combined:
+             try:
+                 run("apply", "--check", "-", data=combined)
+@@ -276,10 +338,13 @@ def apply_prepared(settings):
+
+ def _validated_patch(document, settings, cp):
+     target = document["package"]
+-    if (target["atom"] != cp or target["version"] != settings["PF"][len(settings["PN"]) + 1:]
+-            or target["repository"] != settings["PORTAGE_REPO_NAME"]):
++    version = settings["PF"][len(settings["PN"]) + 1:]
++    if not _matches(target, cp, version, settings["PORTAGE_REPO_NAME"]):
+         raise ValueError(f"KAT modification does not match {settings['PF']}")
+-    for name, expected in target.get("source_sha256", {}).items():
++    pins = target.get("source_sha256", {})
++    if pins and version != target["version"] and not set(pins).issubset(settings.get("A", "").split()):
++        raise ValueError("Pinned distfiles changed. Review this .kat with kitty-source rebase.")
++    for name, expected in pins.items():
+         if not re.fullmatch(r"[a-zA-Z0-9+_.-]+", name) or name in (".", ".."):
+             raise ValueError("Invalid pinned distfile name")
+         with (Path(settings["DISTDIR"]) / name).open("rb") as stream:

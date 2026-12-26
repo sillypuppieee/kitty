@@ -1,5 +1,7 @@
 # Kitty package manager status
 
+**r106** shows active Kitty Source modifications before confirmation and checks older patches against prepared source on upgrades. [Changes and verification](changes/KAT-R106.md).
+
 **26 December 2026 · r105** adds transaction plans, five compiler views and a verified update with automatic rollback. [Release notes and validation](changes/KAT-R105.md).
 
 **25 December 2026 · r104** adds short-name lookup for approved repositories and installs the native `kat` manual. See the [configuration, release notes and validation logs](changes/KAT-R104.md).

@@ -101,6 +101,8 @@ KAT is Kitty's native package manager, developed from a downstream implementatio
 
 KAT installs `kat` as the main package command and includes a compatibility entry point for existing Portage scripts. It uses Gentoo ebuilds, eclasses, package metadata and native GPKG binary packages.
 
+**3.0.84-r106** shows enabled `.kat` files before asking you to install and reapplies them on compatible source upgrades. [Release notes and checks](docs/development/changes/KAT-R106.md).
+
 **3.0.84-r105** adds readable transaction plans, compiler output modes and a live build display. For a preview, run `kat -pv --output=compact app-arch/gzip`. [Release notes and test results](docs/development/changes/KAT-R105.md).
 
 ### Build output
@@ -206,9 +208,11 @@ Substitute the actual package, version and repository. Stage new source files in
     kitty-source list
     kitty-source disable category/package
 
-A registered modification is applied during compatible KAT source builds. An incompatible version or source baseline is rejected rather than silently replacing the working installation.
+Preview a reinstall with `sudo kat --pretend --oneshot app-misc/fastfetch`. Look for **KAT local modification**, the registration path and **Reapply** or **Carry forward**. With `--ask` this appears before the confirmation prompt. Private files need administrator access for a full preview.
 
-A newer version can be prepared and checked using `kitty-source rebase`, producing a separate bundle for review. It does not automatically approve or install the new version.
+Once enabled, KAT uses the saved .kat automatically for source reinstalls and compatible upgrades from the same repository. KAT checks the prepared source before compiling. If the patch conflicts or an installed modification has lost its registration, KAT stops the replacement. Keep the original file and use `kitty-source rebase` to prepare a separate copy for review when needed. [Compatibility rules](docs/development/KAT-FORMAT.md#active-modifications).
+
+The KAT updater saves a copy of `/etc/portage/kitty-modifications/` alongside its rollback package and compares the directory after the upgrade.
 
 Self-customisation has also been exercised: an isolated KAT package was modified, built, installed and restored. This did not replace the live system's package manager.
 

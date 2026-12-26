@@ -1,0 +1,9 @@
+Downstream revision: 7d5ebaabb77c09c581f656aae28e62ec265e02dd
+Downstream revision: 7d5ebaabb77c09c581f656aae28e62ec265e02dd
++ cmp /tmp/original.kat /etc/portage/kitty-modifications/app-arch/gzip.kat
++ cmp /tmp/original.kat /var/lib/kitty/kat-updates/update.XXXXXXXX/kitty-modifications/app-arch/gzip.kat
+KAT local modification: app-arch/gzip-1.15 · Pre-upgrade job limit (a6cf8126dcbb, make_jobs=2)
+KAT_UPGRADE_REGISTRY_OK
+Downstream revision: 7d5ebaabb77c09c581f656aae28e62ec265e02dd
+sys-apps/portage-3.0.84-r106 is already installed.
+rolled back

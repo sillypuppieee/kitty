@@ -22,7 +22,31 @@ Export with `kitty-source export category/package --version VERSION --repository
 
 Recovery covers the saved package payload. Protected configuration, service state and user data are outside this package backup. Activation uses normal Portage binary compatibility and integrity checks. The modification registry below applies registered files to future compatible source builds.
 
-Use `kitty-source enable change.kat` to register one exact-baseline modification for the package, `kitty-source list` to list active registrations, or `kitty-source disable category/package` to retain a disabled copy. KAT applies registered files after Portage's normal source preparation and filters ordinary binary candidates for those packages. If the version or prepared baseline has changed, KAT reports the conflict. `KITTY_STANDARD=1` explicitly opts out for one transaction.
+### Active modifications
+
+Run `sudo kitty-source enable change.kat` once to register a file. Use
+`kitty-source list` to see active registrations. A loose export stays in its
+workspace until enabled. KAT uses source builds for registered packages.
+`sudo kat --pretend --oneshot category/package` lists the modification name,
+fingerprint, overrides and location. A preview can identify a registration
+before the source has been downloaded or prepared.
+
+From r106 an active format-1 file is automatically tried on a newer version
+of the same package in the same repository. The registered version and tree
+remain the original provenance. Reinstalls of the original version require
+that tree. On upgrades, KAT checks the complete ordered patch series in a
+private Git index against the new prepared source. It recognises a common
+package-version directory move. Build and USE policy checks and distfile
+pins remain in force. A downgrade, repository change or patch conflict stops
+the replacement. Review conflicts with `kitty-source rebase` on a fresh
+workspace. The old document stays byte-for-byte intact.
+
+If the installed package has a modification receipt and all registrations
+are missing, KAT stops before replacement. Restore the registered copy from
+a backup or use `sudo kitty-source enable FILE.kat`. To request a stock build
+deliberately, use `sudo kitty-source disable category/package` to save a disabled
+copy, or set `KITTY_STANDARD=1` for one transaction. Direct imports and
+standalone bundle builds retain their exact version and baseline checks.
 
 An optional `[build]` table accepts `make_jobs` from 1 through 256. Export it with `kitty-source export ... --jobs NUMBER`. A valid override-only document can omit the patch table. The exact prepared baseline still applies, and the override changes only the package's MAKEOPTS. The same table supports compiler (gcc or clang), optimization (0, 1, 2, 3, s or g), and linker (bfd or lld). Other override fields are rejected.
 

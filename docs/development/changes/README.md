@@ -1,5 +1,6 @@
 # Kitty change history
 
+- [KAT r106](KAT-R106.md) restores the .kat notice before confirmation and keeps compatible modifications on upgrades.
 - [KAT r105](KAT-R105.md) adds compiler views, transaction summaries and a tested update and recovery script.
 - [ThinkPad configuration rationale](THINKPAD-CONFIG.md) and [per-symbol changes in JSON](thinkpad-config.json).
 - [Identity, compatibility and test capture](IDENTITY.md) and [identity changes in JSON](identity.json).

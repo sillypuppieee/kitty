@@ -28,7 +28,12 @@ package="sys-apps/${ebuild%.ebuild}"
 atom="=$package::kitty"
 revision=$(sed -n 's/^KAT_REVISION="\([0-9a-f]\{40\}\)"$/\1/p' "$src/$ebuild")
 [[ $revision =~ ^[a-f0-9]{40}$ ]] || fail 'Invalid release pin.'
+registry=/etc/portage/kitty-modifications
+saved_registry=
 verify() {
+    if [[ -n $saved_registry ]]; then
+        diff -qr --no-dereference "$saved_registry" "$registry" || return 1
+    fi
     portageq has_version / "$atom" &&
         kat --version | grep -Fx "Downstream revision: $revision" &&
         kat --help | grep -F -- "--output" &&
@@ -82,6 +87,11 @@ umask 077
 mkdir -p /var/lib/kitty/kat-updates
 backup=$(mktemp -d /var/lib/kitty/kat-updates/update.XXXXXXXX)
 mkdir "$backup/packages" "$backup/engine"
+if [[ -d $registry ]]; then
+    saved_registry="$backup/kitty-modifications"
+    cp -a "$registry" "$saved_registry"
+    diff -qr --no-dereference "$saved_registry" "$registry" || fail "Review the .kat backup in $backup"
+fi
 printf '%s\n' "$previous" > "$backup/before"
 kat --version > "$backup/version"
 python=$(python3 -c 'import sys; print(sys.executable)')

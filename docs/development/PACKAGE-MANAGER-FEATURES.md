@@ -21,7 +21,7 @@
 | Transaction event logging and saved-journal renderer | Tested | Native event emission also verified in an installed build. |
 | Kitty Application Tweaks text round trip | Tested | Prepared Git workspaces support export, inspect, dry-run and import. [SOURCE-001](changes/SOURCE-001.md) |
 | Kitty Source native package build, activation and backup | Verified in an installed build | Compiled fixture changed executable output and restored the original package. [SOURCE-002](changes/SOURCE-002.md) |
-| Registered exact-baseline KAT modifications | Verified in an installed build | Ordinary rebuild retains the modification and blocks an incompatible new version. [SOURCE-003](changes/SOURCE-003.md) |
+| Persistent Kitty Source modifications | Verified in a disposable installation | Reapply at reinstall, carry compatible changes across upgrades, stop on a missing registration or conflicting hunk. [r106](changes/KAT-R106.md) |
 | Versioned system, source and .kat comparisons | Tested | Inventory, Git diff, and tweak format fixtures. [DIFF-001](changes/DIFF-001.md) |
 | Archive a modified package and restore a local GPKG | Verified in an installed build | Recovery through emerge preserved the broken build and restored the working package. [RECOVERY-001](changes/RECOVERY-001.md) |
 | Independent recovery of a broken package manager | Partially exercised | Temporary pristine Portage restored a fixture with a deliberately broken KAT command. Independent tools archived broken KAT and restored the stock package. [RECOVERY-002](changes/RECOVERY-002.md), [MIGRATION-002](changes/MIGRATION-002.md) |

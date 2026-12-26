@@ -1,0 +1,10 @@
+test_context_conflict_leaves_entire_series_unapplied (__main__.CarryForward.test_context_conflict_leaves_entire_series_unapplied) ... ok
+test_exact_version_still_checks_baseline (__main__.CarryForward.test_exact_version_still_checks_baseline) ... ok
+test_private_preview_and_plain_build (__main__.CarryForward.test_private_preview_and_plain_build) ... ok
+test_repository_downgrade_and_pin_guards (__main__.CarryForward.test_repository_downgrade_and_pin_guards) ... ok
+test_versioned_directory_and_provenance (__main__.CarryForward.test_versioned_directory_and_provenance) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.072s
+
+OK

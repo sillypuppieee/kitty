@@ -350,13 +350,25 @@ PYTHON
     if [[ "${1:-}" == registry ]]; then
         /scratch/kitty-source enable "$workspace/fixture.kat"
         /scratch/kitty-source list
+        registered="/etc/portage/kitty-modifications/$atom.kat"
+        cmp "$registered" "$workspace/fixture.kat"
+        python - "$atom" "${options[@]}" <<'PYTHON'
+import os, pty, subprocess, sys
+master, terminal = pty.openpty()
+os.write(master, b"n\n")
+run = subprocess.run(["kat", *sys.argv[2:], "--output=compact", "--ask", "--oneshot", sys.argv[1]],
+                     stdin=terminal, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=45)
+text = run.stdout
+assert ".kat" in text and text.index(".kat") < text.index("Proceed with this transaction?"), text
+assert "Reapply" in text and "Quitting." in text, text
+print(text)
+print("KAT_MODIFICATION_BEFORE_CONFIRMATION_OK")
+PYTHON
+        test "$(kitty-source-check)" = "prepared fixture"
         PKGDIR="$workspace/backup" kat "${options[@]}" --usepkg --oneshot "$atom"
         test "$(kitty-source-check)" = "patched fixture"
         cp "$repo/app-test/$name/$name-1.ebuild" "$repo/app-test/$name/$name-2.ebuild"
-        if kat "${options[@]}" --pretend "=$atom-2"; then
-            echo 'Incompatible version unexpectedly passed' >&2
-            exit 1
-        fi
+        kat "${options[@]}" --pretend "=$atom-2" | grep -F 'Carry forward from 1'
         test "$(kitty-source-check)" = "patched fixture"
         cat >> "$repo/app-test/$name/$name-2.ebuild" <<'EBUILD'
 
@@ -366,6 +378,27 @@ src_prepare() {
     printf '%s\n' 'new version file' > "$S/version.txt"
 }
 EBUILD
+        # The old registration survives a clean upgrade and a second install.
+        kat "${options[@]}" --oneshot "=$atom-2"
+        test "$(kitty-source-check)" = "patched fixture"
+        grep -Fx "new version file" "/usr/share/$name/version.txt"
+        kat "${options[@]}" --oneshot "$name"
+        test "$(kitty-source-check)" = "patched fixture"
+        cmp "$registered" "$workspace/fixture.kat"
+        grep -F "$(sha256sum "$registered" | cut -d " " -f1)" "/var/db/pkg/$atom-2/KITTY_MODIFICATIONS"
+        echo KAT_CARRY_FORWARD_OK
+        mv "$registered" "$workspace/missing.kat"
+        if kat "${options[@]}" --pretend --oneshot "$atom"; then exit 1; fi
+        mv "$workspace/missing.kat" "$registered"
+        cp "$repo/app-test/$name/$name-2.ebuild" "$repo/app-test/$name/$name-3.ebuild"
+        sed -i 's/prepared fixture/incompatible upstream/g' "$repo/app-test/$name/$name-3.ebuild"
+        if kat "${options[@]}" --oneshot "=$atom-3"; then exit 1; fi
+        portageq has_version / "=$atom-2"
+        test "$(kitty-source-check)" = "patched fixture"
+        cmp "$registered" "$workspace/fixture.kat"
+        echo KAT_CONFLICT_PRESERVED_OK
+        # Return to v1 to exercise the separate manual rebase/recovery workflow.
+        kat "${options[@]}" --oneshot "=$atom-1"
         /scratch/kitty-source prepare "=$atom-2::$repository" --available --workspace "$workspace/new-version"
         /scratch/kitty-source rebase "$workspace/fixture.kat" --workspace "$workspace/new-version" --output "$workspace/rebased.kat"
         /scratch/kitty-source import "$workspace/rebased.kat" --workspace "$workspace/new-version" --dry-run
