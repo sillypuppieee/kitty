@@ -10,7 +10,9 @@ Kitty is a highly configurable, source-based operating system derived from Gento
 
 Kitty retains the underlying architecture and philosophy of Gentoo while introducing subtle improvements to package management, software modification, compilation and system maintenance.
 
-**Development status — 19 December 2026** The [stage 005 ISO](docs/development/changes/ISO-006.md) booted under UEFI with kernel 7.3.8 and native KAT, OpenRC, baselayout, Kitty tools and Git. [Staged migration and rollback](docs/development/changes/MIGRATION-005.md) passed. Persistent target boot and physical ThinkPad validation remain open. [V1 checkpoint](docs/development/V1-CHECKPOINT.md)
+**Kitty V1 · 21 December 2026** The [stage 005 ISO](docs/development/changes/ISO-006.md) and [persistent installation and rescue boot](docs/development/changes/TARGET-001.md) passed in QEMU. [Physical checks](docs/development/changes/evidence/kitty-physical-migration/installed.log) confirmed the userspace migration on the ThinkPad. Post-migration reboot, physical rollback and several device tests remain open. [V1 checkpoint](docs/development/V1-CHECKPOINT.md)
+
+**In development · KAT v1.01.0** Multi-source integration aims to bring reviewed external source recipes into the native package workflow. The latest packaged revision is r106. The new feature release is pending validation.
 
 ---
 
@@ -89,7 +91,7 @@ Current development includes:
 
 The kernel has successfully booted within QEMU.
 
-Physical ThinkPad validation remains outstanding.
+The ThinkPad E14 Gen 3 AMD ran the Kitty kernel during the physical userspace checks. Wi-Fi worked after the [MediaTek initramfs fix](kernel/documentation/THINKPAD-E14-GEN3.md). Bluetooth, suspend, brightness, HDMI audio and graphics workloads still need hardware acceptance.
 
 ---
 
@@ -114,6 +116,12 @@ KAT installs `kat` as the main package command and includes a compatibility entr
     sudo kat -av mesa --output=quiet
 
 On an interactive terminal, `auto` scrolls short builds and updates a single line in place from 100 known steps. Use `compact` for one action per line, `live` for the stationary view, `quiet` for diagnostics and essential progress, or `full` for original output. Redirected builds default to full output. Set `KAT_DEFAULT_OPTS="--output=auto --output-threshold=150 --output-scroll=auto"` in `make.conf` to change the defaults. Set `NO_COLOR=1` to disable KAT colours.
+
+### Discover a package
+
+Try `kat -pv firefox` to preview a native package. KAT checks active repositories and [approved optional repositories](docs/development/changes/KAT-R104.md). An approved pinned Git snapshot can be reused offline, including during updates and [resumed builds](docs/development/changes/PKG-023.md).
+
+For missing names, the current [AUR and upstream configuration](docs/development/changes/PKG-012.md) can display metadata. A [live AUR lookup](docs/development/changes/evidence/kitty-live-providers/native.log) returned paru. The [reviewed ebuild generator](docs/development/changes/SOURCE-007.md) built a Make fixture from a pinned source archive. Automatic external source translation and installation are under development.
 
 ### Install an update
 
@@ -145,7 +153,7 @@ These illustrate Gentoo-style usage; not every command or real-world workload ha
 - Approved USE, licence and testing-keyword corrections; explicit user policy is respected.
 - Package-scoped compiler, optimisation, linker and make-job settings.
 - Adaptive source-job scheduling, bounded memory-pressure retries and an approved compiler fallback.
-- Active .kat modifications applied during normal source builds, with explicit version and baseline validation.
+- Active .kat modifications applied during normal source builds, with baseline checks and compatible carry-forward on upgrades.
 - External provider metadata discovery and reviewed ebuild generation.
 
 See the [feature matrix](docs/development/PACKAGE-MANAGER-FEATURES.md) and [change records](docs/development/changes/README.md) for evidence and limitations. Tests primarily cover isolated fixtures rather than a complete desktop workload.
@@ -154,9 +162,9 @@ See the [feature matrix](docs/development/PACKAGE-MANAGER-FEATURES.md) and [chan
 
 - Broader real-world dependency, update and third-party compatibility testing.
 - ThinkPad compilation measurements and a real hardware timing corpus.
-- Live external provider discovery, broader build-system validation and repository reactivation during world updates.
+- KAT v1.01.0 multi-source integration, dependency translation and external package lifecycle testing.
 - More comprehensive recovery, progress reporting and shell completions.
-- A safe, independently recoverable in-place replacement of upstream Portage on an existing Gentoo installation (targeted for Kitty 1.1).
+- Wider migration testing, including physical reboot and independent rollback.
 
 Automation remains optional and independently configurable. KAT must not bypass package integrity, dependency or user policy checks.
 
@@ -177,9 +185,7 @@ Automation remains optional and independently configurable. KAT must not bypass 
 
 Illustrative terminal output.
 
-Actual compilation estimates will use available local measurements and compatible external benchmark data.
-
-KAT will distinguish between measured, inferred and unknown compilation durations.
+KAT uses local measurements and approved timing datasets to estimate source work. It shows an unknown estimate when measurements are missing. [Timing evidence](docs/development/changes/PKG-020.md).
 
 Binary packages must satisfy the relevant compatibility requirements before being recommended.
 
@@ -204,9 +210,9 @@ Substitute the actual package, version and repository. Stage new source files in
 
 ## Persistent modifications
 
-    kitty-source enable change.kat
+    sudo kitty-source enable change.kat
     kitty-source list
-    kitty-source disable category/package
+    sudo kitty-source disable category/package
 
 Preview a reinstall with `sudo kat --pretend --oneshot app-misc/fastfetch`. Look for **KAT local modification**, the registration path and **Reapply** or **Carry forward**. With `--ask` this appears before the confirmation prompt. Private files need administrator access for a full preview.
 
@@ -254,11 +260,11 @@ Use `kitty-source export` to generate real bundles. Text modifications use a uni
 - Exact source baseline and package compatibility checks.
 - Optional source archive digests.
 - Package-scoped compiler, optimisation, linker and make-job overrides.
-- One active modification per package, integrated into KAT source builds.
+- Ordered source modifications, package-specific USE overrides and installed GPKG provenance.
 - Explicit conflict reporting and non-destructive cross-version rebase checks.
 - Preservation of modification files during recovery.
 
-Multiple simultaneously active modifications, automatic rebasing, broader build settings and binary modification metadata remain open.
+Use `kitty-source enable change.kat --order 10` to register a numbered tweak. A conflicting patch needs review against the new source.
 
 A valid patch is not proof that modified source code is safe. Review third-party modifications before applying or compiling them.
 
@@ -274,7 +280,7 @@ The comparison fixtures cover added, removed and changed packages, tracked confi
 
     kitty-diff --help
 
-Comparisons require an identifiable matching baseline. Automatic upstream source acquisition and broader per-package ownership audits remain open.
+Comparisons require an identifiable matching baseline. Inventories also record kernel releases, registered tweaks and installed build settings. Automatic baseline acquisition and broader ownership audits remain open.
 
 [Implementation and test evidence](docs/development/changes/DIFF-001.md).
 
@@ -292,7 +298,7 @@ A separate test deliberately broke the KAT command and used an isolated pristine
 
 Recovery currently covers package payloads and available development artifacts, not an entire filesystem snapshot, service state or user data.
 
-Replacing and registering a broken system-wide package manager, verified network retrieval of recovery tools and full offline disaster recovery are not yet demonstrated.
+Replacing and registering a broken system-wide package manager, public network recovery and full offline disaster recovery still need validation. [Pinned loopback HTTPS recovery](docs/development/changes/evidence/kitty-remote/verified.log) passed with Git.
 
 - [Package restoration evidence](docs/development/changes/RECOVERY-001.md)
 - [Temporary stock Portage recovery evidence](docs/development/changes/RECOVERY-002.md)
@@ -307,7 +313,7 @@ The initial `kitty-config` terminal preference wizard is implemented and tested 
 
     kitty-config --help
 
-Further first-boot integration, compiler and resource preferences, shell and editor selection, and optional software collections remain development goals. All configuration should remain manually editable.
+The [first-boot wizard](docs/development/changes/ISO-004.md) also ran in QEMU. More compiler and resource preferences, shell and editor selection, and optional software collections remain development goals. All configuration should remain manually editable.
 
 A graphical installer, graphical package manager and graphical system control centre are not current project objectives.
 
@@ -399,7 +405,7 @@ Users remain free to modify their desktop, colours, fonts, terminal and system a
         [/] Rootless Compilation and Packaging
         [/] QEMU Boot and External Module Validation
         [/] ThinkPad Kernel Build
-        [?] Physical Hardware Validation
+        [~] Physical ThinkPad Checks and Wi-Fi
     }
 
     KAT: {
@@ -418,8 +424,9 @@ Users remain free to modify their desktop, colours, fonts, terminal and system a
         [~] Hardware-Aware Compilation Estimates
         [~] External Provider Discovery and Ebuild Generation
         [~] Broader Portage Compatibility
-        [?] Native Shell Completions
-        [?] Full In-Place Portage Replacement
+        [/] Bash, Fish and Zsh Completions
+        [/] ThinkPad Userspace Migration
+        [>] Multi-source Package Integration · v1.01.0
     }
 
     Base System: {
@@ -427,10 +434,12 @@ Users remain free to modify their desktop, colours, fonts, terminal and system a
         [/] Bootable amd64 Development ISO
         [/] QEMU UEFI Boot and Checksum Validation
         [/] Native Tool Entry Points on Live Media
-        [~] First-Boot Preferences CLI
-        [~] Distribution Branding
-        [?] Physical Hardware and Secure Boot Validation
-        [?] Manual Installation and Installed-System Validation
+        [/] First-Boot Preferences in QEMU
+        [/] Installed Distribution Branding
+        [~] Physical Migration and Device Checks
+        [?] Secure Boot Validation
+        [/] Persistent VM Installation and Rescue Boot
+        [?] Physical Post-Migration Reboot and Rollback
         [?] Optional Metapackages
         [?] Independent Bootstrap Generation
     }
@@ -440,13 +449,13 @@ Users remain free to modify their desktop, colours, fonts, terminal and system a
         [/] Prepared Git Workspaces and Editor Integration
         [/] Version 1 Format / Import / Export / Inspection
         [/] Native GPKG Build / Activation / Backup
-        [/] One Active Modification per Package
+        [/] Ordered Active Modifications and GPKG Provenance
         [/] Exact Baseline and Conflict Checks
         [/] Package-Specific Build Overrides
         [/] Explicit Cross-Version Rebase Checks
         [/] Isolated KAT Self-Customisation and Restoration
-        [?] Multiple Simultaneous Modifications
-        [?] Automatic Rebase and Broader Build Overrides
+        [/] Compatible Source Upgrades and Reinstalls
+        [~] Manual Conflict Review and Broader Build Overrides
     }
 
     Kitty Diff and Recover: {
@@ -455,8 +464,9 @@ Users remain free to modify their desktop, colours, fonts, terminal and system a
         [/] Preservation of Modified Source and .kat Files
         [~] Recovery with Temporary Stock Portage
         [?] Automatic Source Baseline Acquisition
-        [?] System-Wide Package Manager Restoration
-        [?] Verified Network Recovery Bootstrap
+        [/] Temporary Stock Engine and Disposable Userspace Rollback
+        [?] Physical Package Manager Recovery
+        [~] Loopback HTTPS Recovery and Public Endpoint Testing
     }
 
     Personal Environment: {
@@ -464,7 +474,7 @@ Users remain free to modify their desktop, colours, fonts, terminal and system a
         [/] Personal Fastfetch Configuration
         [~] Existing ui-soundd Project
         [?] Native ui-soundd Implementation
-        [?] Installed Fastfetch Branding Validation
+        [/] Installed Fastfetch Assets and Mascot Rendering
         [?] Standalone Kitty System Information Tool
         [?] Personal Desktop / Shell / Dotfile Integration
     }
@@ -486,30 +496,19 @@ Users remain free to modify their desktop, colours, fonts, terminal and system a
 
 `kitty:# cat ./development/current`
 
-## Development checkpoint — 13 December 2026
+## Development checkpoint · 26 December 2026
 
-The first standalone development ISO boots in QEMU under UEFI with Kitty kernel 7.3.8 and OpenRC. The tooling variant passed its checksum check and ran the help entry points for Kitty Source, Kitty Diff, Kitty Recover and Kitty Config in the guest. The staged KAT command also reported its provenance.
+Kitty V1 completed its documented milestones on 21 December. See the [acceptance record](docs/development/V1-CHECKPOINT.md) for the scope of each test. The ThinkPad userspace checks verified Kitty identity, kernel, OpenRC, baselayout, KAT and installed branding. The [Fastfetch tweak](docs/development/changes/evidence/kitty-fastfetch-272/summary.log) rendered the native logo. The optional Fish prompt has a separate test history.
 
-These tests demonstrate live-media boot and command availability, not a complete installed-system or bare-metal certification.
+### Remaining validation
 
-### Kitty 1.0 — release validation
-
-- Rebuild the latest ISO and verify checksums.
-- Boot on permitted physical hardware and validate networking, storage and essential devices.
-- Test installation on a disposable or dedicated drive, first boot and subsequent system updates.
-- Exercise KAT source and binary installs, .kat modification persistence, comparisons and restoration on the actual system.
-- Verify system identity and Fastfetch branding.
-- Record failures and reproducible evidence before declaring a release ready.
-
-No production release is claimed. Do not migrate a daily-driver installation using the experimental scripts.
+- Confirm reboot and rollback on the physical target, then exercise the remaining device checks.
+- Broaden real application, timing, provider and recovery tests.
+- Complete the production release audit before assigning a production tag.
 
 ### In-place Gentoo migration
 
-The goal is to allow an existing Gentoo installation to adopt KAT while preserving installed packages, Gentoo binary packages, the installed package database and configuration.
-
-A genuine downstream replacement for the Portage package identity and its supported CLI/Python interfaces is preferred over pretending a dependency is installed. The migration must support verified backup, staged compatibility checks, controlled replacement and independent rollback.
-
-The installed migration command supports a package-manager transition, system identity and utilities, and an optional ThinkPad kernel. Independent userspace rollback preserves both kernel images in the tested stage. Permanent target boot remains open. [Migration scope and prerequisites](docs/development/GENTOO-MIGRATION.md)
+The migration tool preserves the installed package database, configuration and package selection while replacing Portage with KAT under the same package identity. The disposable test restored stock userspace after a controlled KAT failure and retained both kernels. The physical ThinkPad successfully completed userspace migration. Physical rollback remains unverified. [Migration scope and prerequisites](docs/development/GENTOO-MIGRATION.md)
 
 See the [ISO tooling evidence](docs/development/changes/ISO-002.md), [bootstrap status](docs/development/BOOTSTRAP-STATUS.md) and [package manager feature matrix](docs/development/PACKAGE-MANAGER-FEATURES.md).
 
