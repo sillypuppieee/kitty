@@ -1,0 +1,8 @@
+KAT — Kitty Package Manager
+Version: v1.01.0-dev
+Upstream base: Portage 3.0.84
+Package revision: development-tree
+Upstream revision: d7b29f0a71bf3f61e34e64adfbf8695662c1dc8f
+Downstream revision: 6bf558f485b14dfe128df4044bb92fb4461e7d2b
+Build configuration: native-extensions=true, system-wide=true, code-only=false
+Build date: 2026-12-27

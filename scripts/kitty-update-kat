@@ -28,6 +28,24 @@ package="sys-apps/${ebuild%.ebuild}"
 atom="=$package::kitty"
 revision=$(sed -n 's/^KAT_REVISION="\([0-9a-f]\{40\}\)"$/\1/p' "$src/$ebuild")
 [[ $revision =~ ^[a-f0-9]{40}$ ]] || fail 'Invalid release pin.'
+pkg_revision=${ebuild#portage-}
+public=$(sed -n 's/^KAT_PUBLIC_VERSION="\([^"]*\)"$/\1/p' "$src/$ebuild")
+if grep -q '^KAT_PUBLIC_VERSION' "$src/$ebuild"; then
+    [[ $public =~ ^v(0|[1-9][0-9]*)\.[0-9]{2}\.(0|[1-9][0-9]*)$ ]] || fail 'Expected a final public KAT version.'
+    dist_path="releases/portage/kat-$public"
+else
+    [[ $ebuild =~ ^portage-3\.0\.84-r(10[0-6])\.ebuild$ ]] || fail 'Missing public KAT version.'
+    dist_path=releases/portage/kat-1.0.0-dev
+fi
+verify_identity() {
+    local identity
+    identity=$(kat --version) || return 1
+    grep -Fx "Downstream revision: $revision" <<< "$identity" || return 1
+    if [[ -n $public ]]; then
+        grep -Fx "Version: $public" <<< "$identity" &&
+            grep -Fx "Package revision: ${pkg_revision%.ebuild}" <<< "$identity"
+    fi
+}
 registry=/etc/portage/kitty-modifications
 saved_registry=
 verify() {
@@ -35,7 +53,7 @@ verify() {
         diff -qr --no-dereference "$saved_registry" "$registry" || return 1
     fi
     portageq has_version / "$atom" &&
-        kat --version | grep -Fx "Downstream revision: $revision" &&
+        verify_identity &&
         kat --help | grep -F -- "--output" &&
         kat --ignore-default-opts --output=compact --pretend --color=n --package-moves=n "$atom"
 }
@@ -48,7 +66,7 @@ previous=$(portageq best_version / sys-apps/portage)
 [[ $previous == sys-apps/portage-* ]] || fail 'Missing installed revision.'
 portageq has_version / ">$package" && fail 'Refusing a downgrade.'
 archive="kat-$revision.tar.gz"
-source="releases/portage/kat-1.0.0-dev/$archive"
+source="$dist_path/$archive"
 [[ -f $source ]] || fail "Place the release archive at $source."
 [[ -d $target && -f $target/Manifest && ! -L $target/Manifest ]] || fail 'Expected a local Kitty package directory.'
 for conf in "$src"/files/*.conf; do
@@ -107,7 +125,7 @@ rollback() {
     (cd "$backup" && sha256sum --quiet -c SHA256SUMS) || return 1
     PKGDIR="$backup/packages" PYTHONPATH="$backup/engine" "$python" "$backup/engine/kat" \
         --ignore-default-opts --ask=n --oneshot --nodeps --usepkgonly --getbinpkg=n "=$previous::kitty" &&
-        portageq has_version / "=$previous::kitty" && kat --version
+        portageq has_version / "=$previous::kitty" && kat --version | cmp -s - "$backup/version"
 }
 umask 022
 if kat --ignore-default-opts "${confirm[@]}" --oneshot --update --usepkg=n "$atom" && verify; then

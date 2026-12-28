@@ -1,0 +1,119 @@
++ chmod 700 /root
++ ln -sfn /proc/self/fd /dev/fd
++ for fd in 0:stdin 1:stdout 2:stderr
++ ln -sfn /proc/self/fd/0 /dev/stdin
++ for fd in 0:stdin 1:stdout 2:stderr
++ ln -sfn /proc/self/fd/1 /dev/stdout
++ for fd in 0:stdin 1:stdout 2:stderr
++ ln -sfn /proc/self/fd/2 /dev/stderr
++ chown portage:portage /var/cache/distfiles
++ chmod 775 /var/cache/distfiles
++ mkdir -p /etc/portage/package.accept_keywords
++ echo '=app-misc/fastfetch-2.72.0 ~amd64'
++ useradd -m -s /bin/bash tester
++ grep -Fx 'ID='\''kitty'\''' /usr/lib/os-release
+ID='kitty'
++ kat --version
+KAT — Kitty Package Manager
+Version: 1.0.0-dev
+Upstream base: Portage 3.0.84
+Upstream revision: d7b29f0a71bf3f61e34e64adfbf8695662c1dc8f
+Downstream revision: 0afb8a15e52dbfbce7db0ede32532b37e8eecfd1
+Build configuration: native-extensions=true, system-wide=true, code-only=false
+Build date: 2026-12-17
++ portageq envvar FEATURES
++ grep -w userpriv
+PORTAGE_BZIP2_COMMAND setting is invalid: 'bzip2'
+PORTAGE_BZIP2_COMMAND setting from make.globals is invalid: 'bzip2'
+assume-digests binpkg-docompress binpkg-dostrip binpkg-logs binpkg-multi-instance buildpkg-live compress-index config-protect-if-modified distlocks ebuild-locks fixlafiles ipc-sandbox merge-sync merge-wait multilib-strict network-sandbox news parallel-fetch pid-sandbox pkgdir-index-trusted preserve-libs protect-owned qa-unresolved-soname-deps sandbox strict unknown-features-warn unmerge-logs unmerge-orphans userfetch userpriv usersandbox usersync xattr
++ portageq envvar FEATURES
++ grep -w sandbox
+PORTAGE_BZIP2_COMMAND setting is invalid: 'bzip2'
+PORTAGE_BZIP2_COMMAND setting from make.globals is invalid: 'bzip2'
+assume-digests binpkg-docompress binpkg-dostrip binpkg-logs binpkg-multi-instance buildpkg-live compress-index config-protect-if-modified distlocks ebuild-locks fixlafiles ipc-sandbox merge-sync merge-wait multilib-strict network-sandbox news parallel-fetch pid-sandbox pkgdir-index-trusted preserve-libs protect-owned qa-unresolved-soname-deps sandbox strict unknown-features-warn unmerge-logs unmerge-orphans userfetch userpriv usersandbox usersync xattr
++ portageq envvar FEATURES
++ grep -w usersandbox
+PORTAGE_BZIP2_COMMAND setting is invalid: 'bzip2'
+PORTAGE_BZIP2_COMMAND setting from make.globals is invalid: 'bzip2'
+assume-digests binpkg-docompress binpkg-dostrip binpkg-logs binpkg-multi-instance buildpkg-live compress-index config-protect-if-modified distlocks ebuild-locks fixlafiles ipc-sandbox merge-sync merge-wait multilib-strict network-sandbox news parallel-fetch pid-sandbox pkgdir-index-trusted preserve-libs protect-owned qa-unresolved-soname-deps sandbox strict unknown-features-warn unmerge-logs unmerge-orphans userfetch userpriv usersandbox usersync xattr
+++ id -u tester
+++ id -g tester
++ export SUDO_UID=1000 SUDO_GID=1000 SUDO_USER=tester
++ SUDO_UID=1000
++ SUDO_GID=1000
++ SUDO_USER=tester
++ kitty-source prepare =app-misc/fastfetch-2.72.0::gentoo --available --workspace /home/tester/fastfetch
++ cat /tmp/prepare.log
+PORTAGE_BZIP2_COMMAND setting is invalid: 'bzip2'
+PORTAGE_BZIP2_COMMAND setting from make.globals is invalid: 'bzip2'
+PORTAGE_BZIP2_COMMAND setting is invalid: 'bzip2'
+PORTAGE_BZIP2_COMMAND setting from make.globals is invalid: 'bzip2'
+!!! BINPKG_COMPRESS unsupported zstd. Missing package: app-arch/zstd
+Warning: File compression unsupported zstd. Missing package: app-arch/zstd
+Warning: File compression unsupported zstd. Missing package: app-arch/zstd
+ * fastfetch-2.72.0.tar.gz BLAKE2B SHA512 size ;-) ...                   [ ok ]
+>>> Unpacking source...
+>>> Unpacking 'fastfetch-2.72.0.tar.gz' to /var/tmp/kitty/source/kitty-prepare-6ds3lg0g/portage/app-misc/fastfetch-2.72.0/work
+>>> Source unpacked in /var/tmp/kitty/source/kitty-prepare-6ds3lg0g/portage/app-misc/fastfetch-2.72.0/work
+Warning: File compression unsupported zstd. Missing package: app-arch/zstd
+>>> Checking fastfetch-2.72.0.tar.gz's mtime...
+>>> WORKDIR is up-to-date, keeping...
+>>> It appears that 'pretend' has already executed for 'fastfetch-2.72.0'; skipping.
+>>> Remove '/var/tmp/kitty/source/kitty-prepare-6ds3lg0g/portage/app-misc/fastfetch-2.72.0/.pretended' to force pretend.
+>>> It appears that 'setup' has already executed for 'fastfetch-2.72.0'; skipping.
+>>> Remove '/var/tmp/kitty/source/kitty-prepare-6ds3lg0g/portage/app-misc/fastfetch-2.72.0/.setuped' to force setup.
+>>> It appears that 'unpack' has already executed for 'fastfetch-2.72.0'; skipping.
+>>> Remove '/var/tmp/kitty/source/kitty-prepare-6ds3lg0g/portage/app-misc/fastfetch-2.72.0/.unpacked' to force unpack.
+>>> Preparing source in /var/tmp/kitty/source/kitty-prepare-6ds3lg0g/portage/app-misc/fastfetch-2.72.0/work/fastfetch-2.72.0 ...
+ * Applying fastfetch-2.64.1-cmake_lua_version.patch ...
+ [ ok ]
+ * Source directory (CMAKE_USE_DIR): "/var/tmp/kitty/source/kitty-prepare-6ds3lg0g/portage/app-misc/fastfetch-2.72.0/work/fastfetch-2.72.0"
+ * Build directory  (BUILD_DIR):     "/var/tmp/kitty/source/kitty-prepare-6ds3lg0g/portage/app-misc/fastfetch-2.72.0/work/fastfetch-2.72.0_build"
+ * Hardcoded definition(s) removed in CMakeLists.txt:
+ *     set(CMAKE_BUILD_TYPE RelWithDebInfo)
+ *     set(CMAKE_INSTALL_PREFIX "${TARGET_DIR_USR}" CACHE PATH "..." FORCE)
+>>> Source prepared.
+/home/tester/fastfetch
++ grep -Ei 'eclass-debug.log.*(Permission denied|Access denied)|Permission denied.*eclass-debug.log|sandbox access violation' /tmp/prepare.log
+++ stat -c %a /root
++ test 700 = 700
+++ stat -c %u /home/tester/fastfetch
++ test 1000 = 1000
++ runuser -u tester -- git -C /home/tester/fastfetch status --porcelain
++ runuser -u tester -- kitty-source inspect /tmp/branding.kat
+{
+  "kat": {
+    "format": 1,
+    "name": "Kitty branding, default configuration and KAT label"
+  },
+  "package": {
+    "atom": "app-misc/fastfetch",
+    "version": "2.72.0",
+    "repository": "gentoo",
+    "baseline": "ffe7b4dabe5416f22ccdb6e77166952a8135ec93"
+  }
+}
+ fastfetch-2.72.0/src/fastfetch.c                 |   13 +++++++++++++
+ fastfetch-2.72.0/src/logo/ascii/k.inc            |    9 +++++++++
+ fastfetch-2.72.0/src/logo/ascii/k/kitty.txt      |   12 ++++++++++++
+ fastfetch-2.72.0/src/modules/packages/packages.c |    7 ++++++-
+ 4 files changed, 40 insertions(+), 1 deletion(-)
+ create mode 100644 fastfetch-2.72.0/src/logo/ascii/k/kitty.txt
++ runuser -u tester -- kitty-source import /tmp/branding.kat --workspace /home/tester/fastfetch --dry-run
+Patch applies to the exact baseline
++ runuser -u tester -- kitty-source prepare =app-misc/fastfetch-2.72.0::gentoo --available --workspace /home/tester/other
++ cat /tmp/unpriv.log
+PORTAGE_BZIP2_COMMAND setting is invalid: 'bzip2'
+PORTAGE_BZIP2_COMMAND setting from make.globals is invalid: 'bzip2'
+kitty-source: Portage preparation requires sudo or membership in the portage group
++ grep -F 'Portage preparation requires sudo' /tmp/unpriv.log
+kitty-source: Portage preparation requires sudo or membership in the portage group
++ test '!' -e /home/tester/other
+++ find /var/tmp/kitty/source -mindepth 1 -maxdepth 1 -print
++ test -z ''
++ echo KITTY_SOURCE_PERMISSIONS_VERIFIED
+KITTY_SOURCE_PERMISSIONS_VERIFIED
++ sync
++ poweroff -f
+[   73.119850] ACPI: PM: Preparing to enter system sleep state S5
+[   73.122969] reboot: Power down

@@ -1,0 +1,11 @@
+a808af7e297cad333f939a87729a25041b9b06d4
+7d5ebaabb77c09c581f656aae28e62ec265e02dd
+76491bc35285315700fe097c410ca02696677b19
+7d5ebaa Show enabled .kat files before confirmation and carry compatible patches across source upgrades
+7c37b34 Render native KAT plans, transaction outcomes and five log-preserving build views
+3da36e1 Discover approved repositories for short atoms and make kat the native command
+0afb8a1 Require original source repository and approved revision when resuming
+Avail
+  70G
+Peak incremental 3 GiB including guest, overlay, native build and source samples.
+Raised development envelope to 6 GiB before guest preparation. This includes a disposable native build disk.

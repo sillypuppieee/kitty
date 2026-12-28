@@ -272,16 +272,38 @@ def prepare(atom, workspace, modification=None, available=False, test_only=False
     installed = trees["vartree"].dbapi
     source = trees["porttree"].dbapi
     if available:
-        matches = source.xmatch("match-visible", requested)
-        if len(matches) != 1:
-            raise ValueError("Expected exactly one visible source version from a configured repository")
-        cpv = matches[0]
-        repository = cpv.repo
-        installed_use = ""
+        repository = requested.repo
+        lookup = str(requested).partition("::")[0]
+        cpv = None
     else:
         cpv = installed_cpv(atom, installed)
         repository, installed_use = installed.aux_get(cpv, ["repository", "USE"])
-    ebuild = source.findname(cpv, myrepo=repository) if repository else None
+        lookup = "=" + str(cpv)
+    from contextlib import nullcontext
+    scope = nullcontext()
+    if repository and repository.startswith("kat-") and repository not in portage.settings.repositories:
+        from _emerge.kat_sources import prepared_source
+        scope = prepared_source(lookup, repository, installed, cpv, portage.settings)
+    with scope as reviewed:
+        if reviewed is not None:
+            source = reviewed
+        if available:
+            matches = source.xmatch("match-visible", requested)
+            if len(matches) != 1:
+                raise ValueError("Expected exactly one visible source version from a configured repository")
+            cpv = matches[0]
+            repository = cpv.repo
+            installed_use = ""
+        ebuild = source.findname(cpv, myrepo=repository) if repository else None
+        return _prepare_ebuild(workspace, source, ebuild, cpv, repository, installed_use,
+                               modification, available, test_only, modification_hash)
+
+
+def _prepare_ebuild(workspace, source, ebuild, cpv, repository, installed_use,
+                    modification, available, test_only, modification_hash):
+    import portage
+    from portage import data
+
     if not ebuild:
         raise ValueError(f"The installed ebuild {cpv}::{repository} is unavailable")
 

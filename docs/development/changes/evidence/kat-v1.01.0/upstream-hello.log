@@ -1,0 +1,1328 @@
+evie bootstrap
+export PATH=/usr/bin:/usr/sbin:/bin:/sbin HOME=/root
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mkdir -p /scratch
+mount /dev/vdb /scratch
+test -f /scratch/run.sh || echo b > /proc/sysrq-trigger
+bash /scratch/run.sh
+echo KAT_STATUS=$?
+sync
+echo b >/proc/sysrq-trigger
++ cd /scratch
++ chown -hR 0:0 /etc /root /scratch
++ chown 0:0 / /usr /usr/bin /usr/sbin /usr/lib /usr/lib64 /var /var/lib /var/db /var/tmp /tmp
++ chmod 1777 /tmp /var/tmp
++ chown -hR portage:portage /var/cache/distfiles /var/cache/binpkgs /var/tmp/portage /var/lib/portage/home
++ mount -t tmpfs -o mode=1777 tmpfs /tmp
++ mount -t tmpfs tmpfs /run
++ mkdir -p /dev/pts
++ mount -t devpts devpts /dev/pts
++ ln -sfn /proc/self/fd /dev/fd
++ ln -sfn /proc/self/fd/0 /dev/stdin
++ ln -sfn /proc/self/fd/1 /dev/stdout
++ ln -sfn /proc/self/fd/2 /dev/stderr
++ mkdir -p /dev/shm
++ mount -t tmpfs -o mode=1777 tmpfs /dev/shm
++ chown -hR 0:0 /scratch /etc/portage
++ chmod 0755 /scratch
++ tar -C /scratch -cf - usr
++ tar --keep-directory-symlink -xf - -C /
++ kat --version
+KAT — Kitty Package Manager
+Version: v1.01.0-dev
+Upstream base: Portage 3.0.84
+Package revision: 3.0.84-r107
+Upstream revision: d7b29f0a71bf3f61e34e64adfbf8695662c1dc8f
+Downstream revision: 7d5ebaabb77c09c581f656aae28e62ec265e02dd
+Build configuration: native-extensions=true, system-wide=true, code-only=false
+Build date: 2026-12-27
++ cp /scratch/registry.toml /etc/portage/kitty-providers.toml
++ cp -r /scratch/inputs /etc/portage/kitty-sources
++ mkdir -p /etc/portage/package.accept_keywords
++ echo '=sys-apps/which-2.26 ~amd64'
++ export 'FEATURES=userpriv userfetch sandbox usersandbox network-sandbox buildpkg -news -parallel-install'
++ FEATURES='userpriv userfetch sandbox usersandbox network-sandbox buildpkg -news -parallel-install'
++ export MAKEOPTS=-j2 CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ MAKEOPTS=-j2
++ CLEAN_DELAY=0
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ export PKGDIR=/var/cache/binpkgs BINPKG_FORMAT=gpkg
++ PKGDIR=/var/cache/binpkgs
++ BINPKG_FORMAT=gpkg
++ echo '=app-misc/hello-2.10 ~amd64'
++ export NOCOLOR=true NO_COLOR=1 'EMERGE_DEFAULT_OPTS=--package-moves=n --color=n'
++ NOCOLOR=true
++ NO_COLOR=1
++ EMERGE_DEFAULT_OPTS='--package-moves=n --color=n'
++ kat --kat-inspect=summary hello
+!!! Section 'kitty-fixture' in repos.conf has location attribute set to nonexistent directory: '/scratch/fixture.04EPQM'
+KAT source · app-misc/hello-2.10 (upstream) · review approved
+Review SHA-256: e4b0d10a705efae33129b15acb4892eae73ff19dc8dfffcc7abb356f80f1467b
++ kat --kat-provider=upstream =app-misc/hello-2.10
+!!! Section 'kitty-fixture' in repos.conf has location attribute set to nonexistent directory: '/scratch/fixture.04EPQM'
+KAT source · app-misc/hello-2.10 (upstream) · review approved · e4b0d10a705e
+KAT Resolving dependencies
+Calculating dependencies ...
+Dependency resolution took 52.67 s (backtrack: 0/20).
+
+KAT · Transaction plan
+PACKAGE         VERSION  ACTION   METHOD
+app-misc/hello  2.10     Install  Source / upstream
+Install: 1
+Source / upstream: 1
+Estimated source work: unknown
+KAT · Configuration and package details
+  app-misc/hello-2.10:0::kat-upstream (restricted files available) (masked) 0 KiB
+
+Total: 1 package (1 new), Size of downloads: 0 KiB
+Fetch Restriction: 1 package
+
+KAT Dependencies resolved
+KAT Processing 1 package job
+
+>>> Verifying ebuild manifests
+KAT Source  app-misc/hello-2.10::kat-upstream
+
+>>> Emerging (1 of 1) app-misc/hello-2.10::kat-upstream
+ * kat-31e066137a962676e89f69d1b65382de95a7ef7d914b8cb956f41ea72e0f516b.tar.gz BLAKE2B SHA512 size ;-) ...                                 [ ok ]
+>>> Unpacking source...
+>>> Unpacking 'kat-31e066137a962676e89f69d1b65382de95a7ef7d914b8cb956f41ea72e0f516b.tar.gz' to /var/tmp/portage/app-misc/hello-2.10/work
+>>> Source unpacked in /var/tmp/portage/app-misc/hello-2.10/work
+>>> Preparing source in /var/tmp/portage/app-misc/hello-2.10/work/hello-2.10 ...
+>>> Source prepared.
+KAT app-misc/hello-2.10  Configure
+>>> Configuring source in /var/tmp/portage/app-misc/hello-2.10/work/hello-2.10 ...
+ * econf: updating hello-2.10/build-aux/config.guess with /usr/share/gnuconfig/config.guess
+ * econf: updating hello-2.10/build-aux/config.sub with /usr/share/gnuconfig/config.sub
+KAT · Configuring app-misc/hello-2.10
+[...]  CONFIG   ./configure --prefix=/usr --build=x86_64-pc-linux-gnu --host=x86_64-pc-linux-gnu --mandir=/usr/share/man --infodir=/usr/share/info --datadir=/usr/share --sysconfdir=/etc --localstatedir=/var/lib --datarootdir=/usr/share --disable-dependency-tracking --disable-silent-rules --docdir=/usr/share/doc/hello-2.10 --htmldir=/usr/share/doc/hello-2.10/html --libdir=/usr/lib64
+[...]  CONFIG   checking for a BSD-compatible install... /usr/bin/install -c
+[...]  CONFIG   checking whether build environment is sane... yes
+[...]  CONFIG   checking for a thread-safe mkdir -p... /usr/bin/mkdir -p
+[...]  CONFIG   checking for gawk... gawk
+[...]  CONFIG   checking whether make sets $(MAKE)... yes
+[...]  CONFIG   checking whether make supports nested variables... yes
+[...]  CONFIG   checking for x86_64-pc-linux-gnu-gcc... x86_64-pc-linux-gnu-gcc
+[...]  CONFIG   checking whether the C compiler works... yes
+[...]  CONFIG   checking for C compiler default output file name... a.out
+[...]  CONFIG   checking for suffix of executables...
+[...]  CONFIG   checking whether we are cross compiling... no
+[...]  CONFIG   checking for suffix of object files... o
+[...]  CONFIG   checking whether we are using the GNU C compiler... yes
+[...]  CONFIG   checking whether x86_64-pc-linux-gnu-gcc accepts -g... yes
+[...]  CONFIG   checking for x86_64-pc-linux-gnu-gcc option to accept ISO C89... none needed
+[...]  CONFIG   checking whether x86_64-pc-linux-gnu-gcc understands -c and -o together... yes
+[...]  CONFIG   checking for style of include used by make... GNU
+[...]  CONFIG   checking dependency style of x86_64-pc-linux-gnu-gcc... none
+[...]  CONFIG   checking how to run the C preprocessor... x86_64-pc-linux-gnu-gcc -E
+[...]  CONFIG   checking for grep that handles long lines and -e... /usr/bin/grep
+[...]  CONFIG   checking for egrep... /usr/bin/grep -E
+[...]  CONFIG   checking for Minix Amsterdam compiler... no
+[...]  CONFIG   checking for x86_64-pc-linux-gnu-ar... x86_64-pc-linux-gnu-ar
+[...]  CONFIG   checking for x86_64-pc-linux-gnu-ranlib... x86_64-pc-linux-gnu-ranlib
+[...]  CONFIG   checking for ANSI C header files... yes
+[...]  CONFIG   checking for sys/types.h... yes
+[...]  CONFIG   checking for sys/stat.h... yes
+[...]  CONFIG   checking for stdlib.h... yes
+[...]  CONFIG   checking for string.h... yes
+[...]  CONFIG   checking for memory.h... yes
+[...]  CONFIG   checking for strings.h... yes
+[...]  CONFIG   checking for inttypes.h... yes
+[...]  CONFIG   checking for stdint.h... yes
+[...]  CONFIG   checking for unistd.h... yes
+[...]  CONFIG   checking minix/config.h usability... no
+[...]  CONFIG   checking minix/config.h presence... no
+[...]  CONFIG   checking for minix/config.h... no
+[...]  CONFIG   checking whether it is safe to define __EXTENSIONS__... yes
+[...]  CONFIG   checking whether _XOPEN_SOURCE should be defined... no
+[...]  CONFIG   checking build system type... x86_64-pc-linux-gnu
+[...]  CONFIG   checking host system type... x86_64-pc-linux-gnu
+[...]  CONFIG   checking whether // is distinct from /... no
+[...]  CONFIG   checking whether the preprocessor supports include_next... yes
+[...]  CONFIG   checking whether system header files limit the line length... no
+[...]  CONFIG   checking for complete errno.h... yes
+[...]  CONFIG   checking whether strerror_r is declared... yes
+[...]  CONFIG   checking for strerror_r... yes
+[...]  CONFIG   checking whether strerror_r returns char *... yes
+[...]  CONFIG   checking for stdio_ext.h... yes
+[...]  CONFIG   checking for getopt.h... yes
+[...]  CONFIG   checking for unistd.h... (cached) yes
+[...]  CONFIG   checking for sys/mman.h... yes
+[...]  CONFIG   checking for sys/socket.h... yes
+[...]  CONFIG   checking for wchar.h... yes
+[...]  CONFIG   checking for features.h... yes
+[...]  CONFIG   checking for wctype.h... yes
+[...]  CONFIG   checking for getopt.h... (cached) yes
+[...]  CONFIG   checking for getopt_long_only... yes
+[...]  CONFIG   checking whether getopt is POSIX compatible... yes
+[...]  CONFIG   checking for working GNU getopt function... yes
+[...]  CONFIG   checking for working GNU getopt_long function... yes
+[...]  CONFIG   checking whether getenv is declared... yes
+[...]  CONFIG   checking for nl_langinfo and CODESET... yes
+[...]  CONFIG   checking for symlink... yes
+[...]  CONFIG   checking for mbsinit... yes
+[...]  CONFIG   checking for mbrtowc... yes
+[...]  CONFIG   checking for mbsrtowcs... yes
+[...]  CONFIG   checking for mprotect... yes
+[...]  CONFIG   checking for _set_invalid_parameter_handler... no
+[...]  CONFIG   checking for strndup... yes
+[...]  CONFIG   checking for iswcntrl... yes
+[...]  CONFIG   checking for working fcntl.h... yes
+[...]  CONFIG   checking whether getc_unlocked is declared... yes
+[...]  CONFIG   checking whether we are using the GNU C Library >= 2.1 or uClibc... yes
+[...]  CONFIG   checking for a sed that does not truncate output... /usr/bin/sed
+[...]  CONFIG   checking whether malloc, realloc, calloc are POSIX compliant... yes
+[...]  CONFIG   checking for mbstate_t... yes
+[...]  CONFIG   checking for a traditional japanese locale... none
+[...]  CONFIG   checking for a transitional chinese locale... none
+[...]  CONFIG   checking for a french Unicode locale... none
+[...]  CONFIG   checking for a traditional french locale... none
+[...]  CONFIG   checking for mmap... yes
+[...]  CONFIG   checking for MAP_ANONYMOUS... yes
+[...]  CONFIG   checking whether memchr works... yes
+[...]  CONFIG   checking for stdbool.h that conforms to C99... no
+[...]  CONFIG   checking for _Bool... yes
+[...]  CONFIG   checking for wchar_t... yes
+[...]  CONFIG   checking whether strerror(0) succeeds... yes
+[...]  CONFIG   checking for C/C++ restrict keyword... __restrict
+[...]  CONFIG   checking whether ffsl is declared without a macro... yes
+[...]  CONFIG   checking whether ffsll is declared without a macro... yes
+[...]  CONFIG   checking whether memmem is declared without a macro... yes
+[...]  CONFIG   checking whether mempcpy is declared without a macro... yes
+[...]  CONFIG   checking whether memrchr is declared without a macro... yes
+[...]  CONFIG   checking whether rawmemchr is declared without a macro... yes
+[...]  CONFIG   checking whether stpcpy is declared without a macro... yes
+[...]  CONFIG   checking whether stpncpy is declared without a macro... yes
+[...]  CONFIG   checking whether strchrnul is declared without a macro... yes
+[...]  CONFIG   checking whether strdup is declared without a macro... yes
+[...]  CONFIG   checking whether strncat is declared without a macro... yes
+[...]  CONFIG   checking whether strndup is declared without a macro... yes
+[...]  CONFIG   checking whether strnlen is declared without a macro... yes
+[...]  CONFIG   checking whether strpbrk is declared without a macro... yes
+[...]  CONFIG   checking whether strsep is declared without a macro... yes
+[...]  CONFIG   checking whether strcasestr is declared without a macro... yes
+[...]  CONFIG   checking whether strtok_r is declared without a macro... yes
+[...]  CONFIG   checking whether strerror_r is declared without a macro... yes
+[...]  CONFIG   checking whether strsignal is declared without a macro... yes
+[...]  CONFIG   checking whether strverscmp is declared without a macro... yes
+[...]  CONFIG   checking whether strndup is declared... (cached) yes
+[...]  CONFIG   checking whether strnlen is declared... (cached) yes
+[...]  CONFIG   checking for pid_t... yes
+[...]  CONFIG   checking for mode_t... yes
+[...]  CONFIG   checking whether <wchar.h> uses 'inline' correctly... yes
+[...]  CONFIG   checking for wint_t... yes
+[...]  CONFIG   checking whether // is distinct from /... (cached) no
+[...]  CONFIG   checking for error_at_line... yes
+[...]  CONFIG   checking for __fpending... yes
+[...]  CONFIG   checking whether __fpending is declared... yes
+[...]  CONFIG   checking whether mbrtowc handles incomplete characters... guessing yes
+[...]  CONFIG   checking whether mbrtowc works as well as mbtowc... guessing yes
+[...]  CONFIG   checking whether mbrtowc handles a NULL pwc argument... guessing yes
+[...]  CONFIG   checking whether mbrtowc handles a NULL string argument... guessing yes
+[...]  CONFIG   checking whether mbrtowc has a correct return value... guessing yes
+[...]  CONFIG   checking whether mbrtowc returns 0 when parsing a NUL character... guessing yes
+[...]  CONFIG   checking whether mbrtowc works on empty input... yes
+[...]  CONFIG   checking whether mbrtowc handles incomplete characters... (cached) guessing yes
+[...]  CONFIG   checking whether mbrtowc works as well as mbtowc... (cached) guessing yes
+[...]  CONFIG   checking whether mbrtowc handles incomplete characters... (cached) guessing yes
+[...]  CONFIG   checking whether mbrtowc works as well as mbtowc... (cached) guessing yes
+[...]  CONFIG   checking whether mbsrtowcs works... guessing yes
+[...]  CONFIG   checking whether program_invocation_name is declared... yes
+[...]  CONFIG   checking whether program_invocation_short_name is declared... yes
+[...]  CONFIG   checking for ssize_t... yes
+[...]  CONFIG   checking whether NULL can be used in arbitrary expressions... yes
+[...]  CONFIG   checking whether dprintf is declared without a macro... yes
+[...]  CONFIG   checking whether fpurge is declared without a macro... no
+[...]  CONFIG   checking whether fseeko is declared without a macro... yes
+[...]  CONFIG   checking whether ftello is declared without a macro... yes
+[...]  CONFIG   checking whether getdelim is declared without a macro... yes
+[...]  CONFIG   checking whether getline is declared without a macro... yes
+[...]  CONFIG   checking whether gets is declared without a macro... no
+[...]  CONFIG   checking whether pclose is declared without a macro... yes
+[...]  CONFIG   checking whether popen is declared without a macro... yes
+[...]  CONFIG   checking whether renameat is declared without a macro... yes
+[...]  CONFIG   checking whether snprintf is declared without a macro... yes
+[...]  CONFIG   checking whether tmpfile is declared without a macro... yes
+[...]  CONFIG   checking whether vdprintf is declared without a macro... yes
+[...]  CONFIG   checking whether vsnprintf is declared without a macro... yes
+[...]  CONFIG   checking whether _Exit is declared without a macro... yes
+[...]  CONFIG   checking whether atoll is declared without a macro... yes
+[...]  CONFIG   checking whether canonicalize_file_name is declared without a macro... yes
+[...]  CONFIG   checking whether getloadavg is declared without a macro... yes
+[...]  CONFIG   checking whether getsubopt is declared without a macro... yes
+[...]  CONFIG   checking whether grantpt is declared without a macro... yes
+[...]  CONFIG   checking whether initstate is declared without a macro... yes
+[...]  CONFIG   checking whether initstate_r is declared without a macro... yes
+[...]  CONFIG   checking whether mkdtemp is declared without a macro... yes
+[...]  CONFIG   checking whether mkostemp is declared without a macro... yes
+[...]  CONFIG   checking whether mkostemps is declared without a macro... yes
+[...]  CONFIG   checking whether mkstemp is declared without a macro... yes
+[...]  CONFIG   checking whether mkstemps is declared without a macro... yes
+[...]  CONFIG   checking whether posix_openpt is declared without a macro... yes
+[...]  CONFIG   checking whether ptsname is declared without a macro... yes
+[...]  CONFIG   checking whether ptsname_r is declared without a macro... yes
+[...]  CONFIG   checking whether random is declared without a macro... yes
+[...]  CONFIG   checking whether random_r is declared without a macro... yes
+[...]  CONFIG   checking whether realpath is declared without a macro... yes
+[...]  CONFIG   checking whether rpmatch is declared without a macro... yes
+[...]  CONFIG   checking whether secure_getenv is declared without a macro... yes
+[...]  CONFIG   checking whether setenv is declared without a macro... yes
+[...]  CONFIG   checking whether setstate is declared without a macro... yes
+[...]  CONFIG   checking whether setstate_r is declared without a macro... yes
+[...]  CONFIG   checking whether srandom is declared without a macro... yes
+[...]  CONFIG   checking whether srandom_r is declared without a macro... yes
+[...]  CONFIG   checking whether strtod is declared without a macro... yes
+[...]  CONFIG   checking whether strtoll is declared without a macro... yes
+[...]  CONFIG   checking whether strtoull is declared without a macro... yes
+[...]  CONFIG   checking whether unlockpt is declared without a macro... yes
+[...]  CONFIG   checking whether unsetenv is declared without a macro... yes
+[...]  CONFIG   checking for working strerror function... yes
+[...]  CONFIG   checking for working strndup... yes
+[...]  CONFIG   checking for working strnlen... yes
+[...]  CONFIG   checking whether chdir is declared without a macro... yes
+[...]  CONFIG   checking whether chown is declared without a macro... yes
+[...]  CONFIG   checking whether dup is declared without a macro... yes
+[...]  CONFIG   checking whether dup2 is declared without a macro... yes
+[...]  CONFIG   checking whether dup3 is declared without a macro... yes
+[...]  CONFIG   checking whether environ is declared without a macro... yes
+[...]  CONFIG   checking whether euidaccess is declared without a macro... yes
+[...]  CONFIG   checking whether faccessat is declared without a macro... yes
+[...]  CONFIG   checking whether fchdir is declared without a macro... yes
+[...]  CONFIG   checking whether fchownat is declared without a macro... yes
+[...]  CONFIG   checking whether fdatasync is declared without a macro... yes
+[...]  CONFIG   checking whether fsync is declared without a macro... yes
+[...]  CONFIG   checking whether ftruncate is declared without a macro... yes
+[...]  CONFIG   checking whether getcwd is declared without a macro... yes
+[...]  CONFIG   checking whether getdomainname is declared without a macro... yes
+[...]  CONFIG   checking whether getdtablesize is declared without a macro... yes
+[...]  CONFIG   checking whether getgroups is declared without a macro... yes
+[...]  CONFIG   checking whether gethostname is declared without a macro... yes
+[...]  CONFIG   checking whether getlogin is declared without a macro... yes
+[...]  CONFIG   checking whether getlogin_r is declared without a macro... yes
+[...]  CONFIG   checking whether getpagesize is declared without a macro... yes
+[...]  CONFIG   checking whether getusershell is declared without a macro... yes
+[...]  CONFIG   checking whether setusershell is declared without a macro... yes
+[...]  CONFIG   checking whether endusershell is declared without a macro... yes
+[...]  CONFIG   checking whether group_member is declared without a macro... yes
+[...]  CONFIG   checking whether isatty is declared without a macro... yes
+[...]  CONFIG   checking whether lchown is declared without a macro... yes
+[...]  CONFIG   checking whether link is declared without a macro... yes
+[...]  CONFIG   checking whether linkat is declared without a macro... yes
+[...]  CONFIG   checking whether lseek is declared without a macro... yes
+[...]  CONFIG   checking whether pipe is declared without a macro... yes
+[...]  CONFIG   checking whether pipe2 is declared without a macro... yes
+[...]  CONFIG   checking whether pread is declared without a macro... yes
+[...]  CONFIG   checking whether pwrite is declared without a macro... yes
+[...]  CONFIG   checking whether readlink is declared without a macro... yes
+[...]  CONFIG   checking whether readlinkat is declared without a macro... yes
+[...]  CONFIG   checking whether rmdir is declared without a macro... yes
+[...]  CONFIG   checking whether sethostname is declared without a macro... yes
+[...]  CONFIG   checking whether sleep is declared without a macro... yes
+[...]  CONFIG   checking whether symlink is declared without a macro... yes
+[...]  CONFIG   checking whether symlinkat is declared without a macro... yes
+[...]  CONFIG   checking whether ttyname_r is declared without a macro... yes
+[...]  CONFIG   checking whether unlink is declared without a macro... yes
+[...]  CONFIG   checking whether unlinkat is declared without a macro... yes
+[...]  CONFIG   checking whether usleep is declared without a macro... yes
+[...]  CONFIG   checking whether btowc is declared without a macro... yes
+[...]  CONFIG   checking whether wctob is declared without a macro... yes
+[...]  CONFIG   checking whether mbsinit is declared without a macro... yes
+[...]  CONFIG   checking whether mbrtowc is declared without a macro... yes
+[...]  CONFIG   checking whether mbrlen is declared without a macro... yes
+[...]  CONFIG   checking whether mbsrtowcs is declared without a macro... yes
+[...]  CONFIG   checking whether mbsnrtowcs is declared without a macro... yes
+[...]  CONFIG   checking whether wcrtomb is declared without a macro... yes
+[...]  CONFIG   checking whether wcsrtombs is declared without a macro... yes
+[...]  CONFIG   checking whether wcsnrtombs is declared without a macro... yes
+[...]  CONFIG   checking whether wcwidth is declared without a macro... yes
+[...]  CONFIG   checking whether wmemchr is declared without a macro... yes
+[...]  CONFIG   checking whether wmemcmp is declared without a macro... yes
+[...]  CONFIG   checking whether wmemcpy is declared without a macro... yes
+[...]  CONFIG   checking whether wmemmove is declared without a macro... yes
+[...]  CONFIG   checking whether wmemset is declared without a macro... yes
+[...]  CONFIG   checking whether wcslen is declared without a macro... yes
+[...]  CONFIG   checking whether wcsnlen is declared without a macro... yes
+[...]  CONFIG   checking whether wcscpy is declared without a macro... yes
+[...]  CONFIG   checking whether wcpcpy is declared without a macro... yes
+[...]  CONFIG   checking whether wcsncpy is declared without a macro... yes
+[...]  CONFIG   checking whether wcpncpy is declared without a macro... yes
+[...]  CONFIG   checking whether wcscat is declared without a macro... yes
+[...]  CONFIG   checking whether wcsncat is declared without a macro... yes
+[...]  CONFIG   checking whether wcscmp is declared without a macro... yes
+[...]  CONFIG   checking whether wcsncmp is declared without a macro... yes
+[...]  CONFIG   checking whether wcscasecmp is declared without a macro... yes
+[...]  CONFIG   checking whether wcsncasecmp is declared without a macro... yes
+[...]  CONFIG   checking whether wcscoll is declared without a macro... yes
+[...]  CONFIG   checking whether wcsxfrm is declared without a macro... yes
+[...]  CONFIG   checking whether wcsdup is declared without a macro... yes
+[...]  CONFIG   checking whether wcschr is declared without a macro... yes
+[...]  CONFIG   checking whether wcsrchr is declared without a macro... yes
+[...]  CONFIG   checking whether wcscspn is declared without a macro... yes
+[...]  CONFIG   checking whether wcsspn is declared without a macro... yes
+[...]  CONFIG   checking whether wcspbrk is declared without a macro... yes
+[...]  CONFIG   checking whether wcsstr is declared without a macro... yes
+[...]  CONFIG   checking whether wcstok is declared without a macro... yes
+[...]  CONFIG   checking whether wcswidth is declared without a macro... yes
+[...]  CONFIG   checking whether iswcntrl works... yes
+[...]  CONFIG   checking for towlower... yes
+[...]  CONFIG   checking for wctype_t... yes
+[...]  CONFIG   checking for wctrans_t... yes
+[...]  CONFIG   checking whether wctype is declared without a macro... yes
+[...]  CONFIG   checking whether iswctype is declared without a macro... yes
+[...]  CONFIG   checking whether wctrans is declared without a macro... yes
+[...]  CONFIG   checking whether towctrans is declared without a macro... yes
+[...]  CONFIG   checking whether NLS is requested... yes
+[...]  CONFIG   checking for msgfmt... /usr/bin/msgfmt
+[...]  CONFIG   checking for gmsgfmt... /usr/bin/gmsgfmt
+[...]  CONFIG   checking for xgettext... /usr/bin/xgettext
+[...]  CONFIG   checking for msgmerge... /usr/bin/msgmerge
+[...]  CONFIG   checking for ld used by x86_64-pc-linux-gnu-gcc... /usr/x86_64-pc-linux-gnu/bin/ld
+[...]  CONFIG   checking if the linker (/usr/x86_64-pc-linux-gnu/bin/ld) is GNU ld... yes
+[...]  CONFIG   checking for shared library run path origin... done
+[...]  CONFIG   checking for CFPreferencesCopyAppValue... no
+[...]  CONFIG   checking for CFLocaleCopyCurrent... no
+[...]  CONFIG   checking for GNU gettext in libc... yes
+[...]  CONFIG   checking whether to use NLS... yes
+[...]  CONFIG   checking where the gettext function comes from... libc
+[...]  CONFIG   checking that generated files are newer than configure... done
+[...]  CONFIG   configure: creating ./config.status
+config.status: creating Makefile
+config.status: creating po/Makefile.in
+config.status: creating config.h
+config.status: executing depfiles commands
+config.status: executing po-directories commands
+config.status: creating po/POTFILES
+config.status: creating po/Makefile
+>>> Source configured.
+KAT · app-misc/hello-2.10 | configure exit 0 | 6m 23s | 0 warnings | 0 error lines
+  Build log: /var/tmp/portage/app-misc/hello-2.10/temp/build.log
+KAT app-misc/hello-2.10  Compile
+>>> Compiling source in /var/tmp/portage/app-misc/hello-2.10/work/hello-2.10 ...
+make -j2
+rm -f lib/configmake.h-t && \
+{ echo '/* DO NOT EDIT! GENERATED AUTOMATICALLY! */'; \
+  echo '#define PREFIX "/usr"'; \
+  echo '#define EXEC_PREFIX "/usr"'; \
+  echo '#define BINDIR "/usr/bin"'; \
+  echo '#define SBINDIR "/usr/sbin"'; \
+  echo '#define LIBEXECDIR "/usr/libexec"'; \
+  echo '#define DATAROOTDIR "/usr/share"'; \
+  echo '#define DATADIR "/usr/share"'; \
+  echo '#define SYSCONFDIR "/etc"'; \
+  echo '#define SHAREDSTATEDIR "/usr/com"'; \
+  echo '#define LOCALSTATEDIR "/var/lib"'; \
+  echo '#define RUNSTATEDIR "/var/lib/run"'; \
+  echo '#define INCLUDEDIR "/usr/include"'; \
+  echo '#define OLDINCLUDEDIR "/usr/include"'; \
+  echo '#define DOCDIR "/usr/share/doc/hello-2.10"'; \
+  echo '#define INFODIR "/usr/share/info"'; \
+  echo '#define HTMLDIR "/usr/share/doc/hello-2.10/html"'; \
+  echo '#define DVIDIR "/usr/share/doc/hello-2.10"'; \
+  echo '#define PDFDIR "/usr/share/doc/hello-2.10"'; \
+  echo '#define PSDIR "/usr/share/doc/hello-2.10"'; \
+  echo '#define LIBDIR "/usr/lib64"'; \
+  echo '#define LISPDIR "/usr/share/emacs/site-lisp"'; \
+  echo '#define LOCALEDIR "/usr/share/locale"'; \
+  echo '#define MANDIR "/usr/share/man"'; \
+  echo '#define MANEXT ""'; \
+  echo '#define PKGDATADIR "/usr/share/hello"'; \
+  echo '#define PKGINCLUDEDIR "/usr/include/hello"'; \
+  echo '#define PKGLIBDIR "/usr/lib64/hello"'; \
+  echo '#define PKGLIBEXECDIR "/usr/libexec/hello"'; \
+} | sed '/""/d' > lib/configmake.h-t && \
+mv -f lib/configmake.h-t lib/configmake.h
+rm -f lib/arg-nonnull.h-t lib/arg-nonnull.h && \
+sed -n -e '/GL_ARG_NONNULL/,$p' \
+  < ./build-aux/snippet/arg-nonnull.h \
+  > lib/arg-nonnull.h-t && \
+mv lib/arg-nonnull.h-t lib/arg-nonnull.h
+rm -f lib/c++defs.h-t lib/c++defs.h && \
+sed -n -e '/_GL_CXXDEFS/,$p' \
+  < ./build-aux/snippet/c++defs.h \
+  > lib/c++defs.h-t && \
+mv lib/c++defs.h-t lib/c++defs.h
+rm -f lib/warn-on-use.h-t lib/warn-on-use.h && \
+sed -n -e '/^.ifndef/,$p' \
+  < ./build-aux/snippet/warn-on-use.h \
+  > lib/warn-on-use.h-t && \
+mv lib/warn-on-use.h-t lib/warn-on-use.h
+rm -f lib/stdbool.h-t lib/stdbool.h && \
+{ echo '/* DO NOT EDIT! GENERATED AUTOMATICALLY! */'; \
+  sed -e 's/@''HAVE__BOOL''@/1/g' < ./lib/stdbool.in.h; \
+} > lib/stdbool.h-t && \
+mv lib/stdbool.h-t lib/stdbool.h
+/usr/bin/mkdir -p lib/sys
+rm -f lib/sys/types.h-t lib/sys/types.h && \
+{ echo '/* DO NOT EDIT! GENERATED AUTOMATICALLY! */'; \
+  sed -e 's|@''GUARD_PREFIX''@|GL|g' \
+      -e 's|@''INCLUDE_NEXT''@|include_next|g' \
+      -e 's|@''PRAGMA_SYSTEM_HEADER''@|#pragma GCC system_header|g' \
+      -e 's|@''PRAGMA_COLUMNS''@||g' \
+      -e 's|@''NEXT_SYS_TYPES_H''@|<sys/types.h>|g' \
+      -e 's|@''WINDOWS_64_BIT_OFF_T''@|0|g' \
+      < ./lib/sys_types.in.h; \
+} > lib/sys/types.h-t && \
+mv lib/sys/types.h-t lib/sys/types.h
+rm -f lib/unistd.h-t lib/unistd.h && \
+{ echo '/* DO NOT EDIT! GENERATED AUTOMATICALLY! */'; \
+  sed -e 's|@''GUARD_PREFIX''@|GL|g' \
+      -e 's|@''HAVE_UNISTD_H''@|1|g' \
+      -e 's|@''INCLUDE_NEXT''@|include_next|g' \
+      -e 's|@''PRAGMA_SYSTEM_HEADER''@|#pragma GCC system_header|g' \
+      -e 's|@''PRAGMA_COLUMNS''@||g' \
+      -e 's|@''NEXT_UNISTD_H''@|<unistd.h>|g' \
+      -e 's|@''WINDOWS_64_BIT_OFF_T''@|0|g' \
+      -e 's/@''GNULIB_CHDIR''@/0/g' \
+      -e 's/@''GNULIB_CHOWN''@/0/g' \
+      -e 's/@''GNULIB_CLOSE''@/0/g' \
+      -e 's/@''GNULIB_DUP''@/0/g' \
+      -e 's/@''GNULIB_DUP2''@/0/g' \
+      -e 's/@''GNULIB_DUP3''@/0/g' \
+      -e 's/@''GNULIB_ENVIRON''@/0/g' \
+      -e 's/@''GNULIB_EUIDACCESS''@/0/g' \
+      -e 's/@''GNULIB_FACCESSAT''@/0/g' \
+      -e 's/@''GNULIB_FCHDIR''@/0/g' \
+      -e 's/@''GNULIB_FCHOWNAT''@/0/g' \
+      -e 's/@''GNULIB_FDATASYNC''@/0/g' \
+      -e 's/@''GNULIB_FSYNC''@/0/g' \
+      -e 's/@''GNULIB_FTRUNCATE''@/0/g' \
+      -e 's/@''GNULIB_GETCWD''@/0/g' \
+      -e 's/@''GNULIB_GETDOMAINNAME''@/0/g' \
+      -e 's/@''GNULIB_GETDTABLESIZE''@/0/g' \
+      -e 's/@''GNULIB_GETGROUPS''@/0/g' \
+      -e 's/@''GNULIB_GETHOSTNAME''@/0/g' \
+      -e 's/@''GNULIB_GETLOGIN''@/0/g' \
+      -e 's/@''GNULIB_GETLOGIN_R''@/0/g' \
+      -e 's/@''GNULIB_GETPAGESIZE''@/0/g' \
+      -e 's/@''GNULIB_GETUSERSHELL''@/0/g' \
+      -e 's/@''GNULIB_GROUP_MEMBER''@/0/g' \
+      -e 's/@''GNULIB_ISATTY''@/0/g' \
+      -e 's/@''GNULIB_LCHOWN''@/0/g' \
+      -e 's/@''GNULIB_LINK''@/0/g' \
+      -e 's/@''GNULIB_LINKAT''@/0/g' \
+      -e 's/@''GNULIB_LSEEK''@/0/g' \
+      -e 's/@''GNULIB_PIPE''@/0/g' \
+      -e 's/@''GNULIB_PIPE2''@/0/g' \
+      -e 's/@''GNULIB_PREAD''@/0/g' \
+      -e 's/@''GNULIB_PWRITE''@/0/g' \
+      -e 's/@''GNULIB_READ''@/0/g' \
+      -e 's/@''GNULIB_READLINK''@/0/g' \
+      -e 's/@''GNULIB_READLINKAT''@/0/g' \
+      -e 's/@''GNULIB_RMDIR''@/0/g' \
+      -e 's/@''GNULIB_SETHOSTNAME''@/0/g' \
+      -e 's/@''GNULIB_SLEEP''@/0/g' \
+      -e 's/@''GNULIB_SYMLINK''@/0/g' \
+      -e 's/@''GNULIB_SYMLINKAT''@/0/g' \
+      -e 's/@''GNULIB_TTYNAME_R''@/0/g' \
+      -e 's/@''GNULIB_UNISTD_H_GETOPT''@/0/g' \
+      -e 's/@''GNULIB_UNISTD_H_NONBLOCKING''@/0/g' \
+      -e 's/@''GNULIB_UNISTD_H_SIGPIPE''@/0/g' \
+      -e 's/@''GNULIB_UNLINK''@/0/g' \
+      -e 's/@''GNULIB_UNLINKAT''@/0/g' \
+      -e 's/@''GNULIB_USLEEP''@/0/g' \
+      -e 's/@''GNULIB_WRITE''@/0/g' \
+      < ./lib/unistd.in.h | \
+  sed -e 's|@''HAVE_CHOWN''@|1|g' \
+      -e 's|@''HAVE_DUP2''@|1|g' \
+      -e 's|@''HAVE_DUP3''@|1|g' \
+      -e 's|@''HAVE_EUIDACCESS''@|1|g' \
+      -e 's|@''HAVE_FACCESSAT''@|1|g' \
+      -e 's|@''HAVE_FCHDIR''@|1|g' \
+      -e 's|@''HAVE_FCHOWNAT''@|1|g' \
+      -e 's|@''HAVE_FDATASYNC''@|1|g' \
+      -e 's|@''HAVE_FSYNC''@|1|g' \
+      -e 's|@''HAVE_FTRUNCATE''@|1|g' \
+      -e 's|@''HAVE_GETDTABLESIZE''@|1|g' \
+      -e 's|@''HAVE_GETGROUPS''@|1|g' \
+      -e 's|@''HAVE_GETHOSTNAME''@|1|g' \
+      -e 's|@''HAVE_GETLOGIN''@|1|g' \
+      -e 's|@''HAVE_GETPAGESIZE''@|1|g' \
+      -e 's|@''HAVE_GROUP_MEMBER''@|1|g' \
+      -e 's|@''HAVE_LCHOWN''@|1|g' \
+      -e 's|@''HAVE_LINK''@|1|g' \
+      -e 's|@''HAVE_LINKAT''@|1|g' \
+      -e 's|@''HAVE_PIPE''@|1|g' \
+      -e 's|@''HAVE_PIPE2''@|1|g' \
+      -e 's|@''HAVE_PREAD''@|1|g' \
+      -e 's|@''HAVE_PWRITE''@|1|g' \
+      -e 's|@''HAVE_READLINK''@|1|g' \
+      -e 's|@''HAVE_READLINKAT''@|1|g' \
+      -e 's|@''HAVE_SETHOSTNAME''@|1|g' \
+      -e 's|@''HAVE_SLEEP''@|1|g' \
+      -e 's|@''HAVE_SYMLINK''@|1|g' \
+      -e 's|@''HAVE_SYMLINKAT''@|1|g' \
+      -e 's|@''HAVE_UNLINKAT''@|1|g' \
+      -e 's|@''HAVE_USLEEP''@|1|g' \
+      -e 's|@''HAVE_DECL_ENVIRON''@|1|g' \
+      -e 's|@''HAVE_DECL_FCHDIR''@|1|g' \
+      -e 's|@''HAVE_DECL_FDATASYNC''@|1|g' \
+      -e 's|@''HAVE_DECL_GETDOMAINNAME''@|1|g' \
+      -e 's|@''HAVE_DECL_GETLOGIN_R''@|1|g' \
+      -e 's|@''HAVE_DECL_GETPAGESIZE''@|1|g' \
+      -e 's|@''HAVE_DECL_GETUSERSHELL''@|1|g' \
+      -e 's|@''HAVE_DECL_SETHOSTNAME''@|1|g' \
+      -e 's|@''HAVE_DECL_TTYNAME_R''@|1|g' \
+      -e 's|@''HAVE_OS_H''@|0|g' \
+      -e 's|@''HAVE_SYS_PARAM_H''@|0|g' \
+  | \
+  sed -e 's|@''REPLACE_CHOWN''@|0|g' \
+      -e 's|@''REPLACE_CLOSE''@|0|g' \
+      -e 's|@''REPLACE_DUP''@|0|g' \
+      -e 's|@''REPLACE_DUP2''@|0|g' \
+      -e 's|@''REPLACE_FCHOWNAT''@|0|g' \
+      -e 's|@''REPLACE_FTRUNCATE''@|0|g' \
+      -e 's|@''REPLACE_GETCWD''@|0|g' \
+      -e 's|@''REPLACE_GETDOMAINNAME''@|0|g' \
+      -e 's|@''REPLACE_GETDTABLESIZE''@|0|g' \
+      -e 's|@''REPLACE_GETLOGIN_R''@|0|g' \
+      -e 's|@''REPLACE_GETGROUPS''@|0|g' \
+      -e 's|@''REPLACE_GETPAGESIZE''@|0|g' \
+      -e 's|@''REPLACE_ISATTY''@|0|g' \
+      -e 's|@''REPLACE_LCHOWN''@|0|g' \
+      -e 's|@''REPLACE_LINK''@|0|g' \
+      -e 's|@''REPLACE_LINKAT''@|0|g' \
+      -e 's|@''REPLACE_LSEEK''@|0|g' \
+      -e 's|@''REPLACE_PREAD''@|0|g' \
+      -e 's|@''REPLACE_PWRITE''@|0|g' \
+      -e 's|@''REPLACE_READ''@|0|g' \
+      -e 's|@''REPLACE_READLINK''@|0|g' \
+      -e 's|@''REPLACE_READLINKAT''@|0|g' \
+      -e 's|@''REPLACE_RMDIR''@|0|g' \
+      -e 's|@''REPLACE_SLEEP''@|0|g' \
+      -e 's|@''REPLACE_SYMLINK''@|0|g' \
+      -e 's|@''REPLACE_SYMLINKAT''@|0|g' \
+      -e 's|@''REPLACE_TTYNAME_R''@|0|g' \
+      -e 's|@''REPLACE_UNLINK''@|0|g' \
+      -e 's|@''REPLACE_UNLINKAT''@|0|g' \
+      -e 's|@''REPLACE_USLEEP''@|0|g' \
+      -e 's|@''REPLACE_WRITE''@|0|g' \
+      -e 's|@''UNISTD_H_HAVE_WINSOCK2_H''@|0|g' \
+      -e 's|@''UNISTD_H_HAVE_WINSOCK2_H_AND_USE_SOCKETS''@|0|g' \
+      -e '/definitions of _GL_FUNCDECL_RPL/r lib/c++defs.h' \
+      -e '/definition of _GL_ARG_NONNULL/r lib/arg-nonnull.h' \
+      -e '/definition of _GL_WARN_ON_USE/r lib/warn-on-use.h'; \
+} > lib/unistd.h-t && \
+mv lib/unistd.h-t lib/unistd.h
+rm -f lib/wchar.h-t lib/wchar.h && \
+{ echo '/* DO NOT EDIT! GENERATED AUTOMATICALLY! */'; \
+  sed -e 's|@''GUARD_PREFIX''@|GL|g' \
+      -e 's|@''INCLUDE_NEXT''@|include_next|g' \
+      -e 's|@''PRAGMA_SYSTEM_HEADER''@|#pragma GCC system_header|g' \
+      -e 's|@''PRAGMA_COLUMNS''@||g' \
+      -e 's|@''HAVE_FEATURES_H''@|1|g' \
+      -e 's|@''NEXT_WCHAR_H''@|<wchar.h>|g' \
+      -e 's|@''HAVE_WCHAR_H''@|1|g' \
+      -e 's/@''GNULIB_BTOWC''@/0/g' \
+      -e 's/@''GNULIB_WCTOB''@/0/g' \
+      -e 's/@''GNULIB_MBSINIT''@/1/g' \
+      -e 's/@''GNULIB_MBRTOWC''@/1/g' \
+      -e 's/@''GNULIB_MBRLEN''@/0/g' \
+      -e 's/@''GNULIB_MBSRTOWCS''@/1/g' \
+      -e 's/@''GNULIB_MBSNRTOWCS''@/0/g' \
+      -e 's/@''GNULIB_WCRTOMB''@/0/g' \
+      -e 's/@''GNULIB_WCSRTOMBS''@/0/g' \
+      -e 's/@''GNULIB_WCSNRTOMBS''@/0/g' \
+      -e 's/@''GNULIB_WCWIDTH''@/0/g' \
+      -e 's/@''GNULIB_WMEMCHR''@/0/g' \
+      -e 's/@''GNULIB_WMEMCMP''@/0/g' \
+      -e 's/@''GNULIB_WMEMCPY''@/0/g' \
+      -e 's/@''GNULIB_WMEMMOVE''@/0/g' \
+      -e 's/@''GNULIB_WMEMSET''@/0/g' \
+      -e 's/@''GNULIB_WCSLEN''@/0/g' \
+      -e 's/@''GNULIB_WCSNLEN''@/0/g' \
+      -e 's/@''GNULIB_WCSCPY''@/0/g' \
+      -e 's/@''GNULIB_WCPCPY''@/0/g' \
+      -e 's/@''GNULIB_WCSNCPY''@/0/g' \
+      -e 's/@''GNULIB_WCPNCPY''@/0/g' \
+      -e 's/@''GNULIB_WCSCAT''@/0/g' \
+      -e 's/@''GNULIB_WCSNCAT''@/0/g' \
+      -e 's/@''GNULIB_WCSCMP''@/0/g' \
+      -e 's/@''GNULIB_WCSNCMP''@/0/g' \
+      -e 's/@''GNULIB_WCSCASECMP''@/0/g' \
+      -e 's/@''GNULIB_WCSNCASECMP''@/0/g' \
+      -e 's/@''GNULIB_WCSCOLL''@/0/g' \
+      -e 's/@''GNULIB_WCSXFRM''@/0/g' \
+      -e 's/@''GNULIB_WCSDUP''@/0/g' \
+      -e 's/@''GNULIB_WCSCHR''@/0/g' \
+      -e 's/@''GNULIB_WCSRCHR''@/0/g' \
+      -e 's/@''GNULIB_WCSCSPN''@/0/g' \
+      -e 's/@''GNULIB_WCSSPN''@/0/g' \
+      -e 's/@''GNULIB_WCSPBRK''@/0/g' \
+      -e 's/@''GNULIB_WCSSTR''@/0/g' \
+      -e 's/@''GNULIB_WCSTOK''@/0/g' \
+      -e 's/@''GNULIB_WCSWIDTH''@/0/g' \
+      < ./lib/wchar.in.h | \
+  sed -e 's|@''HAVE_WINT_T''@|1|g' \
+      -e 's|@''HAVE_BTOWC''@|1|g' \
+      -e 's|@''HAVE_MBSINIT''@|1|g' \
+      -e 's|@''HAVE_MBRTOWC''@|1|g' \
+      -e 's|@''HAVE_MBRLEN''@|1|g' \
+      -e 's|@''HAVE_MBSRTOWCS''@|1|g' \
+      -e 's|@''HAVE_MBSNRTOWCS''@|1|g' \
+      -e 's|@''HAVE_WCRTOMB''@|1|g' \
+      -e 's|@''HAVE_WCSRTOMBS''@|1|g' \
+      -e 's|@''HAVE_WCSNRTOMBS''@|1|g' \
+      -e 's|@''HAVE_WMEMCHR''@|1|g' \
+      -e 's|@''HAVE_WMEMCMP''@|1|g' \
+      -e 's|@''HAVE_WMEMCPY''@|1|g' \
+      -e 's|@''HAVE_WMEMMOVE''@|1|g' \
+      -e 's|@''HAVE_WMEMSET''@|1|g' \
+      -e 's|@''HAVE_WCSLEN''@|1|g' \
+      -e 's|@''HAVE_WCSNLEN''@|1|g' \
+      -e 's|@''HAVE_WCSCPY''@|1|g' \
+      -e 's|@''HAVE_WCPCPY''@|1|g' \
+      -e 's|@''HAVE_WCSNCPY''@|1|g' \
+      -e 's|@''HAVE_WCPNCPY''@|1|g' \
+      -e 's|@''HAVE_WCSCAT''@|1|g' \
+      -e 's|@''HAVE_WCSNCAT''@|1|g' \
+      -e 's|@''HAVE_WCSCMP''@|1|g' \
+      -e 's|@''HAVE_WCSNCMP''@|1|g' \
+      -e 's|@''HAVE_WCSCASECMP''@|1|g' \
+      -e 's|@''HAVE_WCSNCASECMP''@|1|g' \
+      -e 's|@''HAVE_WCSCOLL''@|1|g' \
+      -e 's|@''HAVE_WCSXFRM''@|1|g' \
+      -e 's|@''HAVE_WCSDUP''@|1|g' \
+      -e 's|@''HAVE_WCSCHR''@|1|g' \
+      -e 's|@''HAVE_WCSRCHR''@|1|g' \
+      -e 's|@''HAVE_WCSCSPN''@|1|g' \
+      -e 's|@''HAVE_WCSSPN''@|1|g' \
+      -e 's|@''HAVE_WCSPBRK''@|1|g' \
+      -e 's|@''HAVE_WCSSTR''@|1|g' \
+      -e 's|@''HAVE_WCSTOK''@|1|g' \
+      -e 's|@''HAVE_WCSWIDTH''@|1|g' \
+      -e 's|@''HAVE_DECL_WCTOB''@|1|g' \
+      -e 's|@''HAVE_DECL_WCWIDTH''@|1|g' \
+  | \
+  sed -e 's|@''REPLACE_MBSTATE_T''@|0|g' \
+      -e 's|@''REPLACE_BTOWC''@|0|g' \
+      -e 's|@''REPLACE_WCTOB''@|0|g' \
+      -e 's|@''REPLACE_MBSINIT''@|0|g' \
+      -e 's|@''REPLACE_MBRTOWC''@|0|g' \
+      -e 's|@''REPLACE_MBRLEN''@|0|g' \
+      -e 's|@''REPLACE_MBSRTOWCS''@|0|g' \
+      -e 's|@''REPLACE_MBSNRTOWCS''@|0|g' \
+      -e 's|@''REPLACE_WCRTOMB''@|0|g' \
+      -e 's|@''REPLACE_WCSRTOMBS''@|0|g' \
+      -e 's|@''REPLACE_WCSNRTOMBS''@|0|g' \
+      -e 's|@''REPLACE_WCWIDTH''@|0|g' \
+      -e 's|@''REPLACE_WCSWIDTH''@|0|g' \
+      -e '/definitions of _GL_FUNCDECL_RPL/r lib/c++defs.h' \
+      -e '/definition of _GL_ARG_NONNULL/r lib/arg-nonnull.h' \
+      -e '/definition of _GL_WARN_ON_USE/r lib/warn-on-use.h'; \
+} > lib/wchar.h-t && \
+mv lib/wchar.h-t lib/wchar.h
+rm -f lib/wctype.h-t lib/wctype.h && \
+{ echo '/* DO NOT EDIT! GENERATED AUTOMATICALLY! */'; \
+  sed -e 's|@''GUARD_PREFIX''@|GL|g' \
+      -e 's/@''HAVE_WCTYPE_H''@/1/g' \
+      -e 's|@''INCLUDE_NEXT''@|include_next|g' \
+      -e 's|@''PRAGMA_SYSTEM_HEADER''@|#pragma GCC system_header|g' \
+      -e 's|@''PRAGMA_COLUMNS''@||g' \
+      -e 's|@''NEXT_WCTYPE_H''@|<wctype.h>|g' \
+      -e 's/@''GNULIB_ISWBLANK''@/0/g' \
+      -e 's/@''GNULIB_WCTYPE''@/0/g' \
+      -e 's/@''GNULIB_ISWCTYPE''@/0/g' \
+      -e 's/@''GNULIB_WCTRANS''@/0/g' \
+      -e 's/@''GNULIB_TOWCTRANS''@/0/g' \
+      -e 's/@''HAVE_ISWBLANK''@/1/g' \
+      -e 's/@''HAVE_ISWCNTRL''@/1/g' \
+      -e 's/@''HAVE_WCTYPE_T''@/1/g' \
+      -e 's/@''HAVE_WCTRANS_T''@/1/g' \
+      -e 's/@''HAVE_WINT_T''@/1/g' \
+      -e 's/@''REPLACE_ISWBLANK''@/0/g' \
+      -e 's/@''REPLACE_ISWCNTRL''@/0/g' \
+      -e 's/@''REPLACE_TOWLOWER''@/0/g' \
+      -e '/definitions of _GL_FUNCDECL_RPL/r lib/c++defs.h' \
+      -e '/definition of _GL_WARN_ON_USE/r lib/warn-on-use.h' \
+      < ./lib/wctype.in.h; \
+} > lib/wctype.h-t && \
+mv lib/wctype.h-t lib/wctype.h
+rm -f lib/stdio.h-t lib/stdio.h && \
+{ echo '/* DO NOT EDIT! GENERATED AUTOMATICALLY! */' && \
+  sed -e 's|@''GUARD_PREFIX''@|GL|g' \
+      -e 's|@''INCLUDE_NEXT''@|include_next|g' \
+      -e 's|@''PRAGMA_SYSTEM_HEADER''@|#pragma GCC system_header|g' \
+      -e 's|@''PRAGMA_COLUMNS''@||g' \
+      -e 's|@''NEXT_STDIO_H''@|<stdio.h>|g' \
+      -e 's/@''GNULIB_DPRINTF''@/0/g' \
+      -e 's/@''GNULIB_FCLOSE''@/0/g' \
+      -e 's/@''GNULIB_FDOPEN''@/0/g' \
+      -e 's/@''GNULIB_FFLUSH''@/0/g' \
+      -e 's/@''GNULIB_FGETC''@/1/g' \
+      -e 's/@''GNULIB_FGETS''@/1/g' \
+      -e 's/@''GNULIB_FOPEN''@/0/g' \
+      -e 's/@''GNULIB_FPRINTF''@/1/g' \
+      -e 's/@''GNULIB_FPRINTF_POSIX''@/0/g' \
+      -e 's/@''GNULIB_FPURGE''@/0/g' \
+      -e 's/@''GNULIB_FPUTC''@/1/g' \
+      -e 's/@''GNULIB_FPUTS''@/1/g' \
+      -e 's/@''GNULIB_FREAD''@/1/g' \
+      -e 's/@''GNULIB_FREOPEN''@/0/g' \
+      -e 's/@''GNULIB_FSCANF''@/1/g' \
+      -e 's/@''GNULIB_FSEEK''@/0/g' \
+      -e 's/@''GNULIB_FSEEKO''@/0/g' \
+      -e 's/@''GNULIB_FTELL''@/0/g' \
+      -e 's/@''GNULIB_FTELLO''@/0/g' \
+      -e 's/@''GNULIB_FWRITE''@/1/g' \
+      -e 's/@''GNULIB_GETC''@/1/g' \
+      -e 's/@''GNULIB_GETCHAR''@/1/g' \
+      -e 's/@''GNULIB_GETDELIM''@/0/g' \
+      -e 's/@''GNULIB_GETLINE''@/0/g' \
+      -e 's/@''GNULIB_OBSTACK_PRINTF''@/0/g' \
+      -e 's/@''GNULIB_OBSTACK_PRINTF_POSIX''@/0/g' \
+      -e 's/@''GNULIB_PCLOSE''@/0/g' \
+      -e 's/@''GNULIB_PERROR''@/0/g' \
+      -e 's/@''GNULIB_POPEN''@/0/g' \
+      -e 's/@''GNULIB_PRINTF''@/1/g' \
+      -e 's/@''GNULIB_PRINTF_POSIX''@/0/g' \
+      -e 's/@''GNULIB_PUTC''@/1/g' \
+      -e 's/@''GNULIB_PUTCHAR''@/1/g' \
+      -e 's/@''GNULIB_PUTS''@/1/g' \
+      -e 's/@''GNULIB_REMOVE''@/0/g' \
+      -e 's/@''GNULIB_RENAME''@/0/g' \
+      -e 's/@''GNULIB_RENAMEAT''@/0/g' \
+      -e 's/@''GNULIB_SCANF''@/1/g' \
+      -e 's/@''GNULIB_SNPRINTF''@/0/g' \
+      -e 's/@''GNULIB_SPRINTF_POSIX''@/0/g' \
+      -e 's/@''GNULIB_STDIO_H_NONBLOCKING''@/0/g' \
+      -e 's/@''GNULIB_STDIO_H_SIGPIPE''@/0/g' \
+      -e 's/@''GNULIB_TMPFILE''@/0/g' \
+      -e 's/@''GNULIB_VASPRINTF''@/0/g' \
+      -e 's/@''GNULIB_VDPRINTF''@/0/g' \
+      -e 's/@''GNULIB_VFPRINTF''@/1/g' \
+      -e 's/@''GNULIB_VFPRINTF_POSIX''@/0/g' \
+      -e 's/@''GNULIB_VFSCANF''@/0/g' \
+      -e 's/@''GNULIB_VSCANF''@/0/g' \
+      -e 's/@''GNULIB_VPRINTF''@/1/g' \
+      -e 's/@''GNULIB_VPRINTF_POSIX''@/0/g' \
+      -e 's/@''GNULIB_VSNPRINTF''@/0/g' \
+      -e 's/@''GNULIB_VSPRINTF_POSIX''@/0/g' \
+      < ./lib/stdio.in.h | \
+  sed -e 's|@''HAVE_DECL_FPURGE''@|1|g' \
+      -e 's|@''HAVE_DECL_FSEEKO''@|1|g' \
+      -e 's|@''HAVE_DECL_FTELLO''@|1|g' \
+      -e 's|@''HAVE_DECL_GETDELIM''@|1|g' \
+      -e 's|@''HAVE_DECL_GETLINE''@|1|g' \
+      -e 's|@''HAVE_DECL_OBSTACK_PRINTF''@|1|g' \
+      -e 's|@''HAVE_DECL_SNPRINTF''@|1|g' \
+      -e 's|@''HAVE_DECL_VSNPRINTF''@|1|g' \
+      -e 's|@''HAVE_DPRINTF''@|1|g' \
+      -e 's|@''HAVE_FSEEKO''@|1|g' \
+      -e 's|@''HAVE_FTELLO''@|1|g' \
+      -e 's|@''HAVE_PCLOSE''@|1|g' \
+      -e 's|@''HAVE_POPEN''@|1|g' \
+      -e 's|@''HAVE_RENAMEAT''@|1|g' \
+      -e 's|@''HAVE_VASPRINTF''@|1|g' \
+      -e 's|@''HAVE_VDPRINTF''@|1|g' \
+      -e 's|@''REPLACE_DPRINTF''@|0|g' \
+      -e 's|@''REPLACE_FCLOSE''@|0|g' \
+      -e 's|@''REPLACE_FDOPEN''@|0|g' \
+      -e 's|@''REPLACE_FFLUSH''@|0|g' \
+      -e 's|@''REPLACE_FOPEN''@|0|g' \
+      -e 's|@''REPLACE_FPRINTF''@|0|g' \
+      -e 's|@''REPLACE_FPURGE''@|0|g' \
+      -e 's|@''REPLACE_FREOPEN''@|0|g' \
+      -e 's|@''REPLACE_FSEEK''@|0|g' \
+      -e 's|@''REPLACE_FSEEKO''@|0|g' \
+      -e 's|@''REPLACE_FTELL''@|0|g' \
+      -e 's|@''REPLACE_FTELLO''@|0|g' \
+      -e 's|@''REPLACE_GETDELIM''@|0|g' \
+      -e 's|@''REPLACE_GETLINE''@|0|g' \
+      -e 's|@''REPLACE_OBSTACK_PRINTF''@|0|g' \
+      -e 's|@''REPLACE_PERROR''@|0|g' \
+      -e 's|@''REPLACE_POPEN''@|0|g' \
+      -e 's|@''REPLACE_PRINTF''@|0|g' \
+      -e 's|@''REPLACE_REMOVE''@|0|g' \
+      -e 's|@''REPLACE_RENAME''@|0|g' \
+      -e 's|@''REPLACE_RENAMEAT''@|0|g' \
+      -e 's|@''REPLACE_SNPRINTF''@|0|g' \
+      -e 's|@''REPLACE_SPRINTF''@|0|g' \
+      -e 's|@''REPLACE_STDIO_READ_FUNCS''@|0|g' \
+      -e 's|@''REPLACE_STDIO_WRITE_FUNCS''@|0|g' \
+      -e 's|@''REPLACE_TMPFILE''@|0|g' \
+      -e 's|@''REPLACE_VASPRINTF''@|0|g' \
+      -e 's|@''REPLACE_VDPRINTF''@|0|g' \
+      -e 's|@''REPLACE_VFPRINTF''@|0|g' \
+      -e 's|@''REPLACE_VPRINTF''@|0|g' \
+      -e 's|@''REPLACE_VSNPRINTF''@|0|g' \
+      -e 's|@''REPLACE_VSPRINTF''@|0|g' \
+      -e 's|@''ASM_SYMBOL_PREFIX''@||g' \
+      -e '/definitions of _GL_FUNCDECL_RPL/r lib/c++defs.h' \
+      -e '/definition of _GL_ARG_NONNULL/r lib/arg-nonnull.h' \
+      -e '/definition of _GL_WARN_ON_USE/r lib/warn-on-use.h'; \
+} > lib/stdio.h-t && \
+mv lib/stdio.h-t lib/stdio.h
+rm -f lib/stdlib.h-t lib/stdlib.h && \
+{ echo '/* DO NOT EDIT! GENERATED AUTOMATICALLY! */' && \
+  sed -e 's|@''GUARD_PREFIX''@|GL|g' \
+      -e 's|@''INCLUDE_NEXT''@|include_next|g' \
+      -e 's|@''PRAGMA_SYSTEM_HEADER''@|#pragma GCC system_header|g' \
+      -e 's|@''PRAGMA_COLUMNS''@||g' \
+      -e 's|@''NEXT_STDLIB_H''@|<stdlib.h>|g' \
+      -e 's/@''GNULIB__EXIT''@/0/g' \
+      -e 's/@''GNULIB_ATOLL''@/0/g' \
+      -e 's/@''GNULIB_CALLOC_POSIX''@/0/g' \
+      -e 's/@''GNULIB_CANONICALIZE_FILE_NAME''@/0/g' \
+      -e 's/@''GNULIB_GETLOADAVG''@/0/g' \
+      -e 's/@''GNULIB_GETSUBOPT''@/0/g' \
+      -e 's/@''GNULIB_GRANTPT''@/0/g' \
+      -e 's/@''GNULIB_MALLOC_POSIX''@/1/g' \
+      -e 's/@''GNULIB_MBTOWC''@/0/g' \
+      -e 's/@''GNULIB_MKDTEMP''@/0/g' \
+      -e 's/@''GNULIB_MKOSTEMP''@/0/g' \
+      -e 's/@''GNULIB_MKOSTEMPS''@/0/g' \
+      -e 's/@''GNULIB_MKSTEMP''@/0/g' \
+      -e 's/@''GNULIB_MKSTEMPS''@/0/g' \
+      -e 's/@''GNULIB_POSIX_OPENPT''@/0/g' \
+      -e 's/@''GNULIB_PTSNAME''@/0/g' \
+      -e 's/@''GNULIB_PTSNAME_R''@/0/g' \
+      -e 's/@''GNULIB_PUTENV''@/0/g' \
+      -e 's/@''GNULIB_QSORT_R''@/0/g' \
+      -e 's/@''GNULIB_RANDOM''@/0/g' \
+      -e 's/@''GNULIB_RANDOM_R''@/0/g' \
+      -e 's/@''GNULIB_REALLOC_POSIX''@/0/g' \
+      -e 's/@''GNULIB_REALPATH''@/0/g' \
+      -e 's/@''GNULIB_RPMATCH''@/0/g' \
+      -e 's/@''GNULIB_SECURE_GETENV''@/0/g' \
+      -e 's/@''GNULIB_SETENV''@/0/g' \
+      -e 's/@''GNULIB_STRTOD''@/0/g' \
+      -e 's/@''GNULIB_STRTOLL''@/0/g' \
+      -e 's/@''GNULIB_STRTOULL''@/0/g' \
+      -e 's/@''GNULIB_SYSTEM_POSIX''@/0/g' \
+      -e 's/@''GNULIB_UNLOCKPT''@/0/g' \
+      -e 's/@''GNULIB_UNSETENV''@/0/g' \
+      -e 's/@''GNULIB_WCTOMB''@/0/g' \
+      < ./lib/stdlib.in.h | \
+  sed -e 's|@''HAVE__EXIT''@|1|g' \
+      -e 's|@''HAVE_ATOLL''@|1|g' \
+      -e 's|@''HAVE_CANONICALIZE_FILE_NAME''@|1|g' \
+      -e 's|@''HAVE_DECL_GETLOADAVG''@|1|g' \
+      -e 's|@''HAVE_GETSUBOPT''@|1|g' \
+      -e 's|@''HAVE_GRANTPT''@|1|g' \
+      -e 's|@''HAVE_MKDTEMP''@|1|g' \
+      -e 's|@''HAVE_MKOSTEMP''@|1|g' \
+      -e 's|@''HAVE_MKOSTEMPS''@|1|g' \
+      -e 's|@''HAVE_MKSTEMP''@|1|g' \
+      -e 's|@''HAVE_MKSTEMPS''@|1|g' \
+      -e 's|@''HAVE_POSIX_OPENPT''@|1|g' \
+      -e 's|@''HAVE_PTSNAME''@|1|g' \
+      -e 's|@''HAVE_PTSNAME_R''@|1|g' \
+      -e 's|@''HAVE_RANDOM''@|1|g' \
+      -e 's|@''HAVE_RANDOM_H''@|1|g' \
+      -e 's|@''HAVE_RANDOM_R''@|1|g' \
+      -e 's|@''HAVE_REALPATH''@|1|g' \
+      -e 's|@''HAVE_RPMATCH''@|1|g' \
+      -e 's|@''HAVE_SECURE_GETENV''@|1|g' \
+      -e 's|@''HAVE_DECL_SETENV''@|1|g' \
+      -e 's|@''HAVE_STRTOD''@|1|g' \
+      -e 's|@''HAVE_STRTOLL''@|1|g' \
+      -e 's|@''HAVE_STRTOULL''@|1|g' \
+      -e 's|@''HAVE_STRUCT_RANDOM_DATA''@|1|g' \
+      -e 's|@''HAVE_SYS_LOADAVG_H''@|0|g' \
+      -e 's|@''HAVE_UNLOCKPT''@|1|g' \
+      -e 's|@''HAVE_DECL_UNSETENV''@|1|g' \
+      -e 's|@''REPLACE_CALLOC''@|0|g' \
+      -e 's|@''REPLACE_CANONICALIZE_FILE_NAME''@|0|g' \
+      -e 's|@''REPLACE_MALLOC''@|0|g' \
+      -e 's|@''REPLACE_MBTOWC''@|0|g' \
+      -e 's|@''REPLACE_MKSTEMP''@|0|g' \
+      -e 's|@''REPLACE_PTSNAME''@|0|g' \
+      -e 's|@''REPLACE_PTSNAME_R''@|0|g' \
+      -e 's|@''REPLACE_PUTENV''@|0|g' \
+      -e 's|@''REPLACE_QSORT_R''@|0|g' \
+      -e 's|@''REPLACE_RANDOM_R''@|0|g' \
+      -e 's|@''REPLACE_REALLOC''@|0|g' \
+      -e 's|@''REPLACE_REALPATH''@|0|g' \
+      -e 's|@''REPLACE_SETENV''@|0|g' \
+      -e 's|@''REPLACE_STRTOD''@|0|g' \
+      -e 's|@''REPLACE_UNSETENV''@|0|g' \
+      -e 's|@''REPLACE_WCTOMB''@|0|g' \
+      -e '/definitions of _GL_FUNCDECL_RPL/r lib/c++defs.h' \
+      -e '/definition of _Noreturn/r ./build-aux/snippet/_Noreturn.h' \
+      -e '/definition of _GL_ARG_NONNULL/r lib/arg-nonnull.h' \
+      -e '/definition of _GL_WARN_ON_USE/r lib/warn-on-use.h'; \
+} > lib/stdlib.h-t && \
+mv lib/stdlib.h-t lib/stdlib.h
+rm -f lib/string.h-t lib/string.h && \
+{ echo '/* DO NOT EDIT! GENERATED AUTOMATICALLY! */' && \
+  sed -e 's|@''GUARD_PREFIX''@|GL|g' \
+      -e 's|@''INCLUDE_NEXT''@|include_next|g' \
+      -e 's|@''PRAGMA_SYSTEM_HEADER''@|#pragma GCC system_header|g' \
+      -e 's|@''PRAGMA_COLUMNS''@||g' \
+      -e 's|@''NEXT_STRING_H''@|<string.h>|g' \
+      -e 's/@''GNULIB_FFSL''@/0/g' \
+      -e 's/@''GNULIB_FFSLL''@/0/g' \
+      -e 's/@''GNULIB_MBSLEN''@/0/g' \
+      -e 's/@''GNULIB_MBSNLEN''@/0/g' \
+      -e 's/@''GNULIB_MBSCHR''@/0/g' \
+      -e 's/@''GNULIB_MBSRCHR''@/0/g' \
+      -e 's/@''GNULIB_MBSSTR''@/0/g' \
+      -e 's/@''GNULIB_MBSCASECMP''@/0/g' \
+      -e 's/@''GNULIB_MBSNCASECMP''@/0/g' \
+      -e 's/@''GNULIB_MBSPCASECMP''@/0/g' \
+      -e 's/@''GNULIB_MBSCASESTR''@/0/g' \
+      -e 's/@''GNULIB_MBSCSPN''@/0/g' \
+      -e 's/@''GNULIB_MBSPBRK''@/0/g' \
+      -e 's/@''GNULIB_MBSSPN''@/0/g' \
+      -e 's/@''GNULIB_MBSSEP''@/0/g' \
+      -e 's/@''GNULIB_MBSTOK_R''@/0/g' \
+      -e 's/@''GNULIB_MEMCHR''@/1/g' \
+      -e 's/@''GNULIB_MEMMEM''@/0/g' \
+      -e 's/@''GNULIB_MEMPCPY''@/0/g' \
+      -e 's/@''GNULIB_MEMRCHR''@/0/g' \
+      -e 's/@''GNULIB_RAWMEMCHR''@/0/g' \
+      -e 's/@''GNULIB_STPCPY''@/0/g' \
+      -e 's/@''GNULIB_STPNCPY''@/0/g' \
+      -e 's/@''GNULIB_STRCHRNUL''@/0/g' \
+      -e 's/@''GNULIB_STRDUP''@/0/g' \
+      -e 's/@''GNULIB_STRNCAT''@/0/g' \
+      -e 's/@''GNULIB_STRNDUP''@/1/g' \
+      -e 's/@''GNULIB_STRNLEN''@/1/g' \
+      -e 's/@''GNULIB_STRPBRK''@/0/g' \
+      -e 's/@''GNULIB_STRSEP''@/0/g' \
+      -e 's/@''GNULIB_STRSTR''@/0/g' \
+      -e 's/@''GNULIB_STRCASESTR''@/0/g' \
+      -e 's/@''GNULIB_STRTOK_R''@/0/g' \
+      -e 's/@''GNULIB_STRERROR''@/1/g' \
+      -e 's/@''GNULIB_STRERROR_R''@/0/g' \
+      -e 's/@''GNULIB_STRSIGNAL''@/0/g' \
+      -e 's/@''GNULIB_STRVERSCMP''@/0/g' \
+      < ./lib/string.in.h | \
+  sed -e 's|@''HAVE_FFSL''@|1|g' \
+      -e 's|@''HAVE_FFSLL''@|1|g' \
+      -e 's|@''HAVE_MBSLEN''@|0|g' \
+      -e 's|@''HAVE_MEMCHR''@|1|g' \
+      -e 's|@''HAVE_DECL_MEMMEM''@|1|g' \
+      -e 's|@''HAVE_MEMPCPY''@|1|g' \
+      -e 's|@''HAVE_DECL_MEMRCHR''@|1|g' \
+      -e 's|@''HAVE_RAWMEMCHR''@|1|g' \
+      -e 's|@''HAVE_STPCPY''@|1|g' \
+      -e 's|@''HAVE_STPNCPY''@|1|g' \
+      -e 's|@''HAVE_STRCHRNUL''@|1|g' \
+      -e 's|@''HAVE_DECL_STRDUP''@|1|g' \
+      -e 's|@''HAVE_DECL_STRNDUP''@|1|g' \
+      -e 's|@''HAVE_DECL_STRNLEN''@|1|g' \
+      -e 's|@''HAVE_STRPBRK''@|1|g' \
+      -e 's|@''HAVE_STRSEP''@|1|g' \
+      -e 's|@''HAVE_STRCASESTR''@|1|g' \
+      -e 's|@''HAVE_DECL_STRTOK_R''@|1|g' \
+      -e 's|@''HAVE_DECL_STRERROR_R''@|1|g' \
+      -e 's|@''HAVE_DECL_STRSIGNAL''@|1|g' \
+      -e 's|@''HAVE_STRVERSCMP''@|1|g' \
+      -e 's|@''REPLACE_STPNCPY''@|0|g' \
+      -e 's|@''REPLACE_MEMCHR''@|0|g' \
+      -e 's|@''REPLACE_MEMMEM''@|0|g' \
+      -e 's|@''REPLACE_STRCASESTR''@|0|g' \
+      -e 's|@''REPLACE_STRCHRNUL''@|0|g' \
+      -e 's|@''REPLACE_STRDUP''@|0|g' \
+      -e 's|@''REPLACE_STRSTR''@|0|g' \
+      -e 's|@''REPLACE_STRERROR''@|0|g' \
+      -e 's|@''REPLACE_STRERROR_R''@|0|g' \
+      -e 's|@''REPLACE_STRNCAT''@|0|g' \
+      -e 's|@''REPLACE_STRNDUP''@|0|g' \
+      -e 's|@''REPLACE_STRNLEN''@|0|g' \
+      -e 's|@''REPLACE_STRSIGNAL''@|0|g' \
+      -e 's|@''REPLACE_STRTOK_R''@|0|g' \
+      -e 's|@''UNDEFINE_STRTOK_R''@|0|g' \
+      -e '/definitions of _GL_FUNCDECL_RPL/r lib/c++defs.h' \
+      -e '/definition of _GL_ARG_NONNULL/r lib/arg-nonnull.h' \
+      -e '/definition of _GL_WARN_ON_USE/r lib/warn-on-use.h'; \
+      < ./lib/string.in.h; \
+} > lib/string.h-t && \
+mv lib/string.h-t lib/string.h
+make  all-recursive
+make[1]: Entering directory '/var/tmp/portage/app-misc/hello-2.10/work/hello-2.10'
+Making all in po
+make[2]: Entering directory '/var/tmp/portage/app-misc/hello-2.10/work/hello-2.10/po'
+make[2]: Nothing to be done for 'all'.
+make[2]: Leaving directory '/var/tmp/portage/app-misc/hello-2.10/work/hello-2.10/po'
+make[2]: Entering directory '/var/tmp/portage/app-misc/hello-2.10/work/hello-2.10'
+rm -f lib/charset.alias-t lib/charset.alias && \
+/bin/sh ./lib/config.charset 'x86_64-pc-linux-gnu' > lib/charset.alias-t && \
+mv lib/charset.alias-t lib/charset.alias
+rm -f lib/ref-add.sed-t lib/ref-add.sed && \
+sed -e '/^#/d' -e 's/@''PACKAGE''@/hello/g' lib/ref-add.sin > lib/ref-add.sed-t && \
+mv lib/ref-add.sed-t lib/ref-add.sed
+rm -f lib/ref-del.sed-t lib/ref-del.sed && \
+sed -e '/^#/d' -e 's/@''PACKAGE''@/hello/g' lib/ref-del.sin > lib/ref-del.sed-t && \
+mv lib/ref-del.sed-t lib/ref-del.sed
+KAT · Building app-misc/hello-2.10
+  Configured make jobs: 2
+  Configured defaults (actual commands in the build log)
+  CFLAGS         -O2 -pipe
+  CXXFLAGS       -O2 -pipe
+  LDFLAGS        -Wl,-O1 -Wl,--as-needed -Wl,-z,pack-relative-relocs
+  CHOST          x86_64-pc-linux-gnu
+  ABI            amd64
+  MULTILIB_ABIS  amd64 x86
+  MAKEOPTS       -j2
+  Observed driver: x86_64-pc-linux-gnu-gcc
+[...]  CC       lib/c-ctype.c
+[...]  CC       lib/c-strcasecmp.c
+[...]  CC       lib/c-strncasecmp.c
+[...]  CC       lib/close-stream.c
+[...]  CC       lib/closeout.c
+[...]  CC       lib/dirname.c
+[...]  CC       lib/basename.c
+[...]  CC       lib/dirname-lgpl.c
+[...]  CC       lib/basename-lgpl.c
+[...]  CC       lib/stripslash.c
+[...]  CC       lib/exitfail.c
+[...]  CC       lib/localcharset.c
+[...]  CC       lib/progname.c
+[...]  CC       lib/quotearg.c
+[...]  CC       lib/strnlen1.c
+[...]  CC       lib/unistd.c
+[...]  CC       lib/wctype-h.c
+[...]  CC       lib/xmalloc.c
+[...]  CC       lib/xalloc-die.c
+[...]  CC       lib/xstrndup.c
+[...]  CC       src/hello.c
+rm -f lib/libhello.a
+x86_64-pc-linux-gnu-ar cru lib/libhello.a lib/c-ctype.o lib/c-strcasecmp.o lib/c-strncasecmp.o lib/close-stream.o lib/closeout.o lib/dirname.o lib/basename.o lib/dirname-lgpl.o lib/basename-lgpl.o lib/stripslash.o lib/exitfail.o lib/localcharset.o lib/progname.o lib/quotearg.o lib/strnlen1.o lib/unistd.o lib/wctype-h.o lib/xmalloc.o lib/xalloc-die.o lib/xstrndup.o
+x86_64-pc-linux-gnu-ranlib lib/libhello.a
+[...]  LINK     hello
+make[2]: Leaving directory '/var/tmp/portage/app-misc/hello-2.10/work/hello-2.10'
+make[1]: Leaving directory '/var/tmp/portage/app-misc/hello-2.10/work/hello-2.10'
+>>> Source compiled.
+KAT · app-misc/hello-2.10 | compile exit 0 | 37s | 10 warnings | 0 error lines
+  Build log: /var/tmp/portage/app-misc/hello-2.10/temp/build.log
+KAT app-misc/hello-2.10  Test
+>>> Test phase [not enabled]: app-misc/hello-2.10
+KAT app-misc/hello-2.10  Install
+
+>>> Install app-misc/hello-2.10 into /var/tmp/portage/app-misc/hello-2.10/image
+make -j2 DESTDIR=/var/tmp/portage/app-misc/hello-2.10/image install
+make  install-recursive
+make[1]: Entering directory '/var/tmp/portage/app-misc/hello-2.10/work/hello-2.10'
+Making install in po
+make[2]: Entering directory '/var/tmp/portage/app-misc/hello-2.10/work/hello-2.10/po'
+installing bg.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/bg/LC_MESSAGES/hello.mo
+installing ca.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/ca/LC_MESSAGES/hello.mo
+installing da.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/da/LC_MESSAGES/hello.mo
+installing de.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/de/LC_MESSAGES/hello.mo
+installing el.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/el/LC_MESSAGES/hello.mo
+installing eo.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/eo/LC_MESSAGES/hello.mo
+installing es.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/es/LC_MESSAGES/hello.mo
+installing et.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/et/LC_MESSAGES/hello.mo
+installing eu.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/eu/LC_MESSAGES/hello.mo
+installing fa.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/fa/LC_MESSAGES/hello.mo
+installing fi.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/fi/LC_MESSAGES/hello.mo
+installing fr.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/fr/LC_MESSAGES/hello.mo
+installing ga.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/ga/LC_MESSAGES/hello.mo
+installing gl.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/gl/LC_MESSAGES/hello.mo
+installing he.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/he/LC_MESSAGES/hello.mo
+installing hr.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/hr/LC_MESSAGES/hello.mo
+installing hu.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/hu/LC_MESSAGES/hello.mo
+installing id.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/id/LC_MESSAGES/hello.mo
+installing it.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/it/LC_MESSAGES/hello.mo
+installing ja.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/ja/LC_MESSAGES/hello.mo
+installing ka.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/ka/LC_MESSAGES/hello.mo
+installing ko.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/ko/LC_MESSAGES/hello.mo
+installing lv.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/lv/LC_MESSAGES/hello.mo
+installing ms.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/ms/LC_MESSAGES/hello.mo
+installing nb.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/nb/LC_MESSAGES/hello.mo
+installing nl.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/nl/LC_MESSAGES/hello.mo
+installing nn.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/nn/LC_MESSAGES/hello.mo
+installing pl.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/pl/LC_MESSAGES/hello.mo
+installing pt.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/pt/LC_MESSAGES/hello.mo
+installing pt_BR.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/pt_BR/LC_MESSAGES/hello.mo
+installing ro.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/ro/LC_MESSAGES/hello.mo
+installing ru.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/ru/LC_MESSAGES/hello.mo
+installing sk.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/sk/LC_MESSAGES/hello.mo
+installing sl.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/sl/LC_MESSAGES/hello.mo
+installing sr.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/sr/LC_MESSAGES/hello.mo
+installing sv.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/sv/LC_MESSAGES/hello.mo
+installing th.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/th/LC_MESSAGES/hello.mo
+installing tr.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/tr/LC_MESSAGES/hello.mo
+installing uk.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/uk/LC_MESSAGES/hello.mo
+installing vi.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/vi/LC_MESSAGES/hello.mo
+installing zh_CN.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/zh_CN/LC_MESSAGES/hello.mo
+installing zh_TW.gmo as /var/tmp/portage/app-misc/hello-2.10/image/usr/share/locale/zh_TW/LC_MESSAGES/hello.mo
+if test "hello" = "gettext-tools"; then \
+  /usr/bin/mkdir -p /var/tmp/portage/app-misc/hello-2.10/image/usr/share/gettext/po; \
+  for file in Makefile.in.in remove-potcdate.sin quot.sed boldquot.sed en@quot.header en@boldquot.header insert-header.sin Rules-quot   Makevars.template; do \
+    /usr/bin/install -c -m 644 ./$file \
+		    /var/tmp/portage/app-misc/hello-2.10/image/usr/share/gettext/po/$file; \
+  done; \
+  for file in Makevars; do \
+    rm -f /var/tmp/portage/app-misc/hello-2.10/image/usr/share/gettext/po/$file; \
+  done; \
+else \
+  : ; \
+fi
+make[2]: Leaving directory '/var/tmp/portage/app-misc/hello-2.10/work/hello-2.10/po'
+make[2]: Entering directory '/var/tmp/portage/app-misc/hello-2.10/work/hello-2.10'
+make[3]: Entering directory '/var/tmp/portage/app-misc/hello-2.10/work/hello-2.10'
+if test yes = no; then \
+  case 'linux-gnu' in \
+    darwin[56]*) \
+      need_charset_alias=true ;; \
+    darwin* | cygwin* | mingw* | pw32* | cegcc*) \
+      need_charset_alias=false ;; \
+    *) \
+      need_charset_alias=true ;; \
+  esac ; \
+else \
+  need_charset_alias=false ; \
+fi ; \
+if $need_charset_alias; then \
+  /bin/sh /var/tmp/portage/app-misc/hello-2.10/work/hello-2.10/build-aux/install-sh -d /var/tmp/portage/app-misc/hello-2.10/image/usr/lib64 ; \
+fi ; \
+if test -f /var/tmp/portage/app-misc/hello-2.10/image/usr/lib64/charset.alias; then \
+  sed -f lib/ref-add.sed /var/tmp/portage/app-misc/hello-2.10/image/usr/lib64/charset.alias > /var/tmp/portage/app-misc/hello-2.10/image/usr/lib64/charset.tmp ; \
+  /usr/bin/install -c -m 644 /var/tmp/portage/app-misc/hello-2.10/image/usr/lib64/charset.tmp /var/tmp/portage/app-misc/hello-2.10/image/usr/lib64/charset.alias ; \
+  rm -f /var/tmp/portage/app-misc/hello-2.10/image/usr/lib64/charset.tmp ; \
+else \
+  if $need_charset_alias; then \
+    sed -f lib/ref-add.sed lib/charset.alias > /var/tmp/portage/app-misc/hello-2.10/image/usr/lib64/charset.tmp ; \
+    /usr/bin/install -c -m 644 /var/tmp/portage/app-misc/hello-2.10/image/usr/lib64/charset.tmp /var/tmp/portage/app-misc/hello-2.10/image/usr/lib64/charset.alias ; \
+    rm -f /var/tmp/portage/app-misc/hello-2.10/image/usr/lib64/charset.tmp ; \
+  fi ; \
+fi
+ /usr/bin/mkdir -p '/var/tmp/portage/app-misc/hello-2.10/image/usr/bin'
+ /usr/bin/mkdir -p '/var/tmp/portage/app-misc/hello-2.10/image/usr/share/info'
+KAT · Installing app-misc/hello-2.10
+[...]  INSTALL  /var/tmp/portage/app-misc/hello-2.10/image/usr/bin
+ /usr/bin/mkdir -p '/var/tmp/portage/app-misc/hello-2.10/image/usr/share/man/man1'
+[...]  INSTALL  /var/tmp/portage/app-misc/hello-2.10/image/usr/share/info
+[...]  INSTALL  /var/tmp/portage/app-misc/hello-2.10/image/usr/share/man/man1
+ install-info --info-dir='/var/tmp/portage/app-misc/hello-2.10/image/usr/share/info' '/var/tmp/portage/app-misc/hello-2.10/image/usr/share/info/hello.info'
+make[3]: Leaving directory '/var/tmp/portage/app-misc/hello-2.10/work/hello-2.10'
+make[2]: Leaving directory '/var/tmp/portage/app-misc/hello-2.10/work/hello-2.10'
+make[1]: Leaving directory '/var/tmp/portage/app-misc/hello-2.10/work/hello-2.10'
+>>> Completed installing app-misc/hello-2.10 into /var/tmp/portage/app-misc/hello-2.10/image
+
+ * Final size of build directory: 4764 KiB (4.6 MiB)
+ * Final size of installed tree:   692 KiB
+
+KAT · app-misc/hello-2.10 | install exit 0 | 47s | 0 warnings | 0 error lines
+  Build log: /var/tmp/portage/app-misc/hello-2.10/temp/build.log
+strip: x86_64-pc-linux-gnu-strip --strip-unneeded -N __gentoo_check_ldflags__ -R .comment -R .GCC.command.line -R .note.gnu.gold-version
+   /usr/bin/hello
+>>> Creating binpkg
+>>> Done.
+
+>>> Installing (1 of 1) app-misc/hello-2.10::kat-upstream
+
+>>> Recording app-misc/hello in "world" favorites file...
+
+>>> Completed (1 of 1) app-misc/hello-2.10::kat-upstream
+KAT [1/1] app-misc/hello-2.10
+
+ * Regenerating GNU info directory index...
+ * Processed 105 info files.
+KAT · Transaction finished | 10m 11s
+  app-misc/hello-2.10  Installed  Source / upstream
+  Completed: 1/1 | Compiler warnings observed: 10
+  Source / upstream: 1
++ /usr/bin/hello --version
+hello (GNU Hello) 2.10
+
+Copyright (C) 2014 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
++ /usr/bin/hello
++ grep -F 'Hello, world!'
+Hello, world!
++ grep -F ' /usr/bin/hello ' /var/db/pkg/app-misc/hello-2.10/CONTENTS
+obj /usr/bin/hello 41773c5110b5031cc29742cc2b3a1155 1798469261
++ grep -Fx kat-upstream /var/db/pkg/app-misc/hello-2.10/repository
+kat-upstream
++ test -s /var/db/pkg/app-misc/hello-2.10/KAT_SOURCE
+++ find /var/cache/binpkgs -name 'hello-2.10-*.gpkg.tar' -print -quit
++ gpkg=/var/cache/binpkgs/app-misc/hello/hello-2.10-1.gpkg.tar
++ sha256sum /var/cache/binpkgs/app-misc/hello/hello-2.10-1.gpkg.tar
+ff015980126efada4f55c4e9357cbbb8ad6b87526986fc4cd4ce72bdbc4bec21  /var/cache/binpkgs/app-misc/hello/hello-2.10-1.gpkg.tar
++ cat /var/lib/portage/world
+app-misc/hello
++ echo KAT_UPSTREAM_INSTALL_OK
+KAT_UPSTREAM_INSTALL_OK
++ kat --pretend --depclean --quiet
+!!! Section 'kitty-fixture' in repos.conf has location attribute set to nonexistent directory: '/scratch/fixture.04EPQM'
++ kat --usepkgonly --oneshot =app-misc/hello-2.10
+!!! Section 'kitty-fixture' in repos.conf has location attribute set to nonexistent directory: '/scratch/fixture.04EPQM'
+KAT source · app-misc/hello-2.10 (upstream) · review approved · e4b0d10a705e
+KAT Resolving dependencies
+Calculating dependencies ...
+Dependency resolution took 12.29 s (backtrack: 0/20).
+
+KAT · Transaction plan
+PACKAGE         VERSION  ACTION   METHOD
+app-misc/hello  2.10     Rebuild  Cached binary
+Rebuild: 1
+Cached binary: 1
+KAT · Configuration and package details
+  app-misc/hello-2.10:0::kat-upstream (masked) 0 KiB
+
+Total: 1 package (1 reinstall, 1 binary), Size of downloads: 0 KiB
+
+KAT Dependencies resolved
+KAT Processing 1 package job
+KAT Binary  app-misc/hello-2.10::kat-upstream
+
+>>> Emerging binary (1 of 1) app-misc/hello-2.10::kat-upstream
+ * hello-2.10-1.gpkg.tar BLAKE2B MD5 SHA1 SHA512 size ;-) ...            [ ok ]
+>>> Extracting info
+>>> Extracting app-misc/hello-2.10
+
+>>> Installing (1 of 1) app-misc/hello-2.10::kat-upstream
+
+>>> Completed (1 of 1) app-misc/hello-2.10::kat-upstream
+KAT [1/1] app-misc/hello-2.10
+
+ * GNU info directory index is up-to-date.
+KAT · Transaction finished | 37s
+  app-misc/hello-2.10  Rebuilt  Cached binary
+  Completed: 1/1 | Compiler warnings observed: 0
+  Cached binary: 1
++ /usr/bin/hello --version
+hello (GNU Hello) 2.10
+
+Copyright (C) 2014 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
++ echo KAT_UPSTREAM_GPKG_OK
+KAT_UPSTREAM_GPKG_OK
++ kat --unmerge app-misc/hello
+!!! Section 'kitty-fixture' in repos.conf has location attribute set to nonexistent directory: '/scratch/fixture.04EPQM'
+WARNING: One or more repositories have missing repo_name entries:
+
+	/scratch/fixture.04EPQM/profiles/repo_name
+
+NOTE: Each repo_name entry should be a plain text file containing a
+unique name for the repository on the first line.
+
+ * This action can remove important packages! In order to be safer, use
+ * `kat -pv --depclean <atom>` to check for reverse dependencies before
+ * removing packages.
+
+ app-misc/hello
+    selected: 2.10
+   protected: none
+     omitted: none
+
+All selected packages: =app-misc/hello-2.10
+
+>>> 'Selected' packages are slated for removal.
+>>> 'Protected' and 'omitted' packages will not be removed.
+
+>>> Unmerging (1 of 1) app-misc/hello-2.10...
+
+ * Regenerating GNU info directory index...
+ * Processed 104 info files.
+KAT · Transaction finished | 12s
+  app-misc/hello-2.10  Removed  Installed
+  Completed: 1 | Compiler warnings observed: 0
+  Installed: 1
++ portageq has_version / app-misc/hello
+!!! Section 'kitty-fixture' in repos.conf has location attribute set to nonexistent directory: '/scratch/fixture.04EPQM'
++ test '!' -e /usr/bin/hello
++ echo KAT_GUEST_OK
+KAT_GUEST_OK
+KAT_STATUS=0
+[  745.413764] sysrq: Resetting

@@ -1,0 +1,9 @@
+arch-tag https://gitlab.archlinux.org/archlinux/packaging/packages/which/-/raw/2.26-1/PKGBUILD 844 27841a03e15cdbdb066c5a02299a98dbb3abf69bfe8a807d6efa7f84a49e960e b'# Maintainer: S\xc3\xa9bastien Luttri'
+arch-old HTTP Error 404: Not Found
+arch-version https://archlinux.org/packages/core/x86_64/which/json/ 666 9754c44fcf85a64e62a7606ba3688fa6a8a5b4e49cd9cd88c9a9ae84f815097b b'{"pkgname": "which", "pkgbase":'
+upstream-226 https://ftp.gnu.org/gnu/which/which-2.26.tar.gz 205751 758dc7d6fb44b9a2812a2884cacc6d19227dd3258d165357381a752cfa94f4b2 b'\x1f\x8b\x08\x00\xa9\xcb\tk\x02\x03\xec\xbdkC\xdbH\xb6(:_\xa3\xbfp\xbe\xd48\x9c\xb1\x9d\xb1\r'
+debian-key https://ftp-master.debian.org/keys/archive-key-13.asc 11861 6f1d277429dd7ffedcc6f8688a7ad9a458859b1139ffa026d1eeaadcbffb0da7 b'-----BEGIN PGP PUBLIC KEY BLOCK'
+debian-release-key https://ftp-master.debian.org/keys/release-13.asc 1384 4d097bb93f83d731f475c5b92a0c2fcf108cfce1d4932792fca72d00b48d198b b'-----BEGIN PGP PUBLIC KEY BLOCK'
+debian-sources https://deb.debian.org/debian/dists/stable/main/source/Sources.xz 10538456 b449439c113900c8607c1005f7a1ec0704d0f3b7376ba312b2150c79e4e4e06c b'\xfd7zXZ\x00\x00\x04\xe6\xd6\xb4F\x04\xc0\xd7\xa2\x99\x02\x80\x80\x80\x0c!\x01\x16\x00\x00\x00\xce\xc98'
+debian-which HTTP Error 404: Not Found
+fedora-sources https://src.fedoraproject.org/rpms/which/raw/rawhide/f/sources 158 51918eb5ffbe23bb29f5add055cd7bbab2023a2796f77109dc86a1d78938cda6 b'SHA512 (which-2.26.tar.gz) = 06'

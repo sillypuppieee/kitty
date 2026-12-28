@@ -1,0 +1,89 @@
+From cabdc5b7f69ceee3f14e5a8981c2d21d32afb45e Mon Sep 17 00:00:00 2001
+From: svizidal-dev <301703984+svizidal-dev@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 12:50:28 +0000
+Subject: [PATCH] Identify KAT development builds independently of the
+ installed Portage engine
+
+
+diff --git a/lib/_emerge/kat_build.py.in b/lib/_emerge/kat_build.py.in
+index 70d8ea4eda9a477cf848f15f1a3f8400e8bd44cc..2ee42fdb434982a19caa1d93b8aa9c4ee2a3aec7 100644
+--- a/lib/_emerge/kat_build.py.in
++++ b/lib/_emerge/kat_build.py.in
+@@ -1,5 +1,7 @@
+ # SPDX-License-Identifier: GPL-2.0-only
+-version = "1.0.0-dev"
++from .kat_release import VERSION as version
++
++package = @KAT_PACKAGE@
+ upstream = "d7b29f0a71bf3f61e34e64adfbf8695662c1dc8f"
+ revision = @KAT_REVISION@
+ configuration = @KAT_CONFIGURATION@
+diff --git a/lib/_emerge/kat_identity.py b/lib/_emerge/kat_identity.py
+index 2ec5163ff3ccf885c0d08c4e6eac30755ba21710..b9a6bca43ee8afe22d410d197a75db0df56ad2dc 100644
+--- a/lib/_emerge/kat_identity.py
++++ b/lib/_emerge/kat_identity.py
+@@ -5,6 +5,7 @@ import os
+ import sys
+
+ import portage
++from _emerge.kat_release import VERSION
+
+
+ def command_name():
+@@ -15,7 +16,7 @@ def kat_version():
+     try:
+         from _emerge import kat_build
+     except ImportError:
+-        return "KAT — Kitty Package Manager\nVersion: 1.0.0-dev (source tree)\n" + (
++        return f"KAT — Kitty Package Manager\nVersion: {VERSION} (source tree)\n" + (
+             f"Upstream base: Portage {portage.VERSION}\n"
+         )
+
+@@ -23,6 +24,7 @@ def kat_version():
+         "KAT — Kitty Package Manager\n"
+         f"Version: {kat_build.version}\n"
+         f"Upstream base: Portage {portage.VERSION}\n"
++        f"Package revision: {kat_build.package}\n"
+         f"Upstream revision: {kat_build.upstream}\n"
+         f"Downstream revision: {kat_build.revision}\n"
+         f"Build configuration: {kat_build.configuration}\n"
+diff --git a/lib/_emerge/kat_release.py b/lib/_emerge/kat_release.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..20106835c8f68e15a79dff1301afd4ecd6a0fe2f
+--- /dev/null
++++ b/lib/_emerge/kat_release.py
+@@ -0,0 +1,14 @@
++# SPDX-License-Identifier: GPL-2.0-only
++"""The public KAT identity is independent of the engine and package revisions."""
++import re
++
++VERSION = "v1.01.0-dev"
++
++
++def version_key(value):
++    """Order an in-development version before its corresponding tested release."""
++    found = re.fullmatch(r"v(0|[1-9][0-9]*)[.]([0-9]{2})[.](0|[1-9][0-9]*)(-dev)?", value)
++    if not found:
++        raise ValueError(f"Invalid public KAT version: {value!r}")
++    major, feature, patch, development = found.groups()
++    return int(major), int(feature), int(patch), development is None
+diff --git a/lib/_emerge/meson.build b/lib/_emerge/meson.build
+index c6de5b4ef2a10e12310b88fb0bf1e34432c0392a..24c81e28ea714ac4f9730d298cd9955b9313d2b5 100644
+--- a/lib/_emerge/meson.build
++++ b/lib/_emerge/meson.build
+@@ -90,6 +90,7 @@ py.install_sources(
+         'kat_output.py',
+         'kitty_ninja_progress.py',
+         'kat_identity.py',
++        'kat_release.py',
+         'kat_modifications.py',
+         'kitty_repositories.py',
+         'kitty_providers.py',
+@@ -118,6 +119,7 @@ subdir('resolver')
+
+ kat_conf = configuration_data()
+ kat_conf.set_quoted('KAT_REVISION', run_command(py, '-c', 'import os; print(os.getenv("KAT_REVISION", "unknown"))', check : true).stdout().strip())
++kat_conf.set_quoted('KAT_PACKAGE', run_command(py, '-c', 'import os; print(os.getenv("KAT_PACKAGE", "development tree"))', check : true).stdout().strip())
+ kat_conf.set_quoted('KAT_DATE', run_command(py, '-c', 'import os; print(os.getenv("KAT_BUILD_DATE", "unknown"))', check : true).stdout().strip())
+ kat_conf.set_quoted('KAT_CONFIGURATION', 'native-extensions=@0@, system-wide=@1@, code-only=@2@'.format(
+     get_option('native-extensions'), get_option('system-wide'), get_option('code-only')

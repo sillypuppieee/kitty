@@ -1,5 +1,7 @@
 # Kitty package manager status
 
+**v1.01.0-dev** compiled two real packages from reviewed inputs in offline guests. [Scope and evidence](KAT-V1.01.0.md). The latest packaged revision is r106.
+
 **r106** shows active Kitty Source modifications before confirmation and checks older patches against prepared source on upgrades. [Changes and verification](changes/KAT-R106.md).
 
 **26 December 2026 · r105** adds transaction plans, five compiler views and a verified update with automatic rollback. [Release notes and validation](changes/KAT-R105.md).

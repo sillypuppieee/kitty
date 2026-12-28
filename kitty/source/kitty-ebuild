@@ -14,17 +14,12 @@ from urllib.parse import urlsplit
 _TOKEN = re.compile(r"[a-zA-Z0-9+_.-]+")
 _ATOM = re.compile(r"[a-zA-Z0-9+_.-]+/[a-zA-Z0-9+_.-]+")
 _SHA = re.compile(r"[0-9a-f]{64}")
-_TEMPLATES = {
-    "meson": "inherit meson\n",
-    "cmake": "inherit cmake\n",
-    "make": """src_compile() {
-    emake
-}
-src_install() {
-    emake DESTDIR="${D}" install
-}
-""",
-}
+# Use the checkout when running the development copy, or the installed KAT module.
+if Path(__file__).resolve().parent.name == "source":
+    tree = Path(__file__).resolve().parent.parent / "package-manager/source/lib"
+    if (tree / "_emerge/kitty_ebuild.py").is_file():
+        sys.path.insert(0, str(tree))
+from _emerge.kitty_ebuild import _TEMPLATES, manifest, render
 
 
 def identifier(value):
@@ -81,27 +76,12 @@ def generate(descriptor, archive, repository):
     target = category_path / package
     if target.exists() or target.is_symlink():
         raise ValueError("Package directory already exists")
-    template = _TEMPLATES[spec["build_system"]]
-    recipe = f"""# Generated from a pinned source release for local review.
-EAPI=8
-DESCRIPTION="Locally generated source package"
-HOMEPAGE="{url}"
-SRC_URI="{url} -> {archive.name}"
-S="${{WORKDIR}}/{spec['source_directory']}"
-LICENSE="{spec['license']}"
-SLOT="0"
-KEYWORDS="~amd64"
-RDEPEND="{' '.join(dependencies)}"
-DEPEND="${{RDEPEND}}"
-
-{template}"""
+    recipe = render(spec, archive)
     with tempfile.TemporaryDirectory(prefix=".kitty-ebuild-", dir=category_path) as temporary:
         pending = Path(temporary) / "package"
         pending.mkdir()
         (pending / f"{package}-{version}.ebuild").write_text(recipe)
-        (pending / "Manifest").write_text(
-            f"DIST {archive.name} {size} BLAKE2B {blake} SHA512 {sha512}\n"
-        )
+        (pending / "Manifest").write_text(manifest(archive, size, blake, sha512))
         shutil.copyfile(descriptor, pending / "kitty-source.toml")
         target.mkdir()
         try:

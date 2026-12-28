@@ -12,7 +12,7 @@ Kitty retains the underlying architecture and philosophy of Gentoo while introdu
 
 **Kitty V1 · 21 December 2026** The [stage 005 ISO](docs/development/changes/ISO-006.md) and [persistent installation and rescue boot](docs/development/changes/TARGET-001.md) passed in QEMU. [Physical checks](docs/development/changes/evidence/kitty-physical-migration/installed.log) confirmed the userspace migration on the ThinkPad. Post-migration reboot, physical rollback and several device tests remain open. [V1 checkpoint](docs/development/V1-CHECKPOINT.md)
 
-**In development · KAT v1.01.0** Multi-source integration aims to bring reviewed external source recipes into the native package workflow. The latest packaged revision is r106. The new feature release is pending validation.
+**In development · KAT v1.01.0-dev** KAT built GNU which from an Arch recipe and GNU Hello from a reviewed upstream release in offline QEMU guests. The latest packaged revision is r106. [Development checkpoint and evidence](docs/development/KAT-V1.01.0.md)
 
 ---
 
@@ -121,9 +121,28 @@ On an interactive terminal, `auto` scrolls short builds and updates a single lin
 
 Try `kat -pv firefox` to preview a native package. KAT checks active repositories and [approved optional repositories](docs/development/changes/KAT-R104.md). An approved pinned Git snapshot can be reused offline, including during updates and [resumed builds](docs/development/changes/PKG-023.md).
 
-For missing names, the current [AUR and upstream configuration](docs/development/changes/PKG-012.md) can display metadata. A [live AUR lookup](docs/development/changes/evidence/kitty-live-providers/native.log) returned paru. The [reviewed ebuild generator](docs/development/changes/SOURCE-007.md) built a Make fixture from a pinned source archive. Automatic external source translation and installation are under development.
+For missing names, the current [AUR and upstream configuration](docs/development/changes/PKG-012.md) can display metadata. A [live AUR lookup](docs/development/changes/evidence/kitty-live-providers/native.log) returned paru. The [reviewed ebuild generator](docs/development/changes/SOURCE-007.md) built a Make fixture from a pinned source archive.
+
+### Reviewed source packages · development builds
+
+    kitty:# kat --version
+    KAT — Kitty Package Manager
+    Version: v1.01.0-dev
+
+On a development guest with an approved local catalogue, inspect a release before building it.
+
+    kat --kat-inspect=summary hello
+    kat --kat-inspect=recipe --kat-provider=upstream '=app-misc/hello-2.10'
+    kat --kat-inspect=json hello
+    kat --kat-provider=upstream '=app-misc/hello-2.10'
+
+An ordinary package request still checks native repositories first. The development build reads administrator-pinned recipes and archives offline. KAT verifies the approved inputs, generates a temporary repository and hands the ebuild and dependencies to Portage. You can see the provider in the transaction and the recipe in the installed package's KAT_SOURCE file. Your existing repository and metadata settings still work. See the [setup, review and recovery guide](docs/development/KAT-MULTI-SOURCE.md).
+
+The [GNU which test](docs/development/changes/evidence/kat-v1.01.0/upstream-which.log) took a real .kat help-text edit from 2.25 to 2.26. Kitty Source reopened the verified source, Kitty Diff showed the edit and Kitty Recover restored the stock executable and archived the patch. [GNU Hello](docs/development/changes/evidence/kat-v1.01.0/upstream-hello.log) also passed a binary reinstall and removal. AUR, Debian and Fedora recipes still need conversion work. KAT currently requires local inputs for these builds.
 
 ### Install an update
+
+The following workflow applies to reviewed releases. The development build has no update bundle yet. The release helper checks the public version against the native source pin. New public bundles use the KAT version while legacy archives keep their revision names. The updater verifies the installed identity and checks the previous version again on rollback. [Staged r106 upgrade and recovery](docs/development/changes/evidence/kat-v1.01.0/legacy.log)
 
 From the prepared checkout or an extracted update bundle, run `sudo ./scripts/kitty-update-kat --auto`. The updater saves a rollback package, checks the installed revision, help and a preview, and restores the prior package on verification failure. Omit `--auto` for a confirmation prompt. Run `kat --version` to view the downstream source revision.
 
@@ -162,7 +181,7 @@ See the [feature matrix](docs/development/PACKAGE-MANAGER-FEATURES.md) and [chan
 
 - Broader real-world dependency, update and third-party compatibility testing.
 - ThinkPad compilation measurements and a real hardware timing corpus.
-- KAT v1.01.0 multi-source integration, dependency translation and external package lifecycle testing.
+- KAT v1.01.0 provider coverage, mixed dependency graphs, source resume, world updates and release validation.
 - More comprehensive recovery, progress reporting and shell completions.
 - Wider migration testing, including physical reboot and independent rollback.
 
@@ -426,7 +445,7 @@ Users remain free to modify their desktop, colours, fonts, terminal and system a
         [~] Broader Portage Compatibility
         [/] Bash, Fish and Zsh Completions
         [/] ThinkPad Userspace Migration
-        [>] Multi-source Package Integration · v1.01.0
+        [>] Multi-source Package Integration · v1.01.0-dev
     }
 
     Base System: {
@@ -496,7 +515,7 @@ Users remain free to modify their desktop, colours, fonts, terminal and system a
 
 `kitty:# cat ./development/current`
 
-## Development checkpoint · 26 December 2026
+## Development checkpoint · 28 December 2026
 
 Kitty V1 completed its documented milestones on 21 December. See the [acceptance record](docs/development/V1-CHECKPOINT.md) for the scope of each test. The ThinkPad userspace checks verified Kitty identity, kernel, OpenRC, baselayout, KAT and installed branding. The [Fastfetch tweak](docs/development/changes/evidence/kitty-fastfetch-272/summary.log) rendered the native logo. The optional Fish prompt has a separate test history.
 

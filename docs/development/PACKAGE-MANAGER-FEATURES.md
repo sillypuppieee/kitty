@@ -2,6 +2,7 @@
 
 | Feature | State | Evidence or remaining scope |
 | --- | --- | --- |
+| Reviewed sources and version identity | Development stage and selected QEMU installs | [Arch which, upstream Hello and .kat recovery](KAT-V1.01.0.md). AUR, Debian and Fedora acceptance open. |
 | Transaction plan and compiler views | Verified in a disposable installation | All five modes, native C build, diagnostics, raw logs, binary package, retry and rollback. [r105](changes/KAT-R105.md) |
 | Native KAT entry point and version provenance | Verified in an installed build | Native command, diagnostics, status and installed manual. [r104](changes/KAT-R104.md) |
 | Automatic repository activation | Verified in an installed build | Local directories and pinned Git inventories support short, versioned and repository-qualified names. [r104](changes/KAT-R104.md) |

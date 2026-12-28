@@ -1,0 +1,13 @@
++ /kit/scripts/kitty-update-kat --auto
+Downstream revision: 7d5ebaabb77c09c581f656aae28e62ec265e02dd
+Downstream revision: 7d5ebaabb77c09c581f656aae28e62ec265e02dd
++ echo KAT_UPGRADE_REGISTRY_OK
+KAT_UPGRADE_REGISTRY_OK
++ /kit/scripts/kitty-update-kat
+Downstream revision: 7d5ebaabb77c09c581f656aae28e62ec265e02dd
+sys-apps/portage-3.0.84-r106 is already installed.
+rolled back
+KITTY_KAT_UPGRADE=rollback scripts/testing/kitty-migration migration-001
+Downstream revision: 7d5ebaabb77c09c581f656aae28e62ec265e02dd
+Downstream revision: 7c37b348279288191dd479ea72ba6012057c85ad
+KAT_VERIFICATION_ROLLBACK_OK

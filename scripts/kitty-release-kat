@@ -10,20 +10,34 @@ cd "$(dirname "$0")/.."
 exec 8>build/storage-registry/active.lock
 flock -s 8
 src=repositories/official/sys-apps/portage
-dist=releases/portage/kat-1.0.0-dev
+fail() { printf 'KAT release: %s\n' "$*" >&2; exit 1; }
 ebuild=$(find "$src" -maxdepth 1 -type f -name 'portage-*-r*.ebuild' -printf "%f\n" | sort -V | tail -1)
 [[ $ebuild =~ -(r[0-9]+)\.ebuild$ ]]
 release=${BASH_REMATCH[1]}
 revision=$(sed -n 's/^KAT_REVISION="\([0-9a-f]\{40\}\)"$/\1/p' "$src/$ebuild")
 [[ $(git -C kitty/package-manager/source rev-parse HEAD) == "$revision" ]]
 git -C kitty/package-manager/source diff --quiet HEAD --
+public=$(sed -n 's/^KAT_PUBLIC_VERSION="\([^"]*\)"$/\1/p' "$src/$ebuild")
+if grep -q '^KAT_PUBLIC_VERSION' "$src/$ebuild"; then
+    [[ $public =~ ^v(0|[1-9][0-9]*)\.[0-9]{2}\.(0|[1-9][0-9]*)$ ]] || fail 'Expected a final public KAT version.'
+    dist_path="releases/portage/kat-$public"
+else
+    [[ $ebuild =~ ^portage-3\.0\.84-r(10[0-6])\.ebuild$ ]] || fail 'Missing public KAT version.'
+    dist_path=releases/portage/kat-1.0.0-dev
+fi
+dist=$dist_path
+if [[ -n $public ]]; then
+    pinned=$(git -C kitty/package-manager/source show "$revision:lib/_emerge/kat_release.py" |
+        sed -n 's/^VERSION="\([^"]*\)"$/\1/p;s/^VERSION = "\([^"]*\)"$/\1/p')
+    [[ $public == "$pinned" ]] || fail 'Version differs from pinned native source.'
+fi
 mkdir -p "$dist"
 scripts/build/kitty-kat-distfile "$PWD/$dist" "$release"
 archive="kat-$revision.tar.gz"
 awk -v file="$archive" -v dir="$dist" '$1=="DIST" && $2==file {print $5 "  " dir "/" file}' "$src/Manifest" | b2sum -c -
 awk -v file="$archive" -v dir="$dist" '$1=="DIST" && $2==file {print $7 "  " dir "/" file}' "$src/Manifest" | sha512sum -c -
 
-name=kitty-kat-$release
+name=kitty-kat-${public:-$release}
 bundle="$dist/$name-update.tar.gz"
 tmp=$(mktemp "$dist/.update.XXXXXXXX")
 trap 'rm -f -- "$tmp"' EXIT

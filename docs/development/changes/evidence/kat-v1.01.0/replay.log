@@ -1,0 +1,6 @@
+git read-tree HEAD~2
+git apply --cached 0030-kat-public-version.patch 0031-reviewed-source-candidates.patch
+base 7d5ebaabb77c09c581f656aae28e62ec265e02dd
+head 6bf558f485b14dfe128df4044bb92fb4461e7d2b
+expected 1cf7888e0d30ec093f78bd79536ad1adde688b02
+actual 1cf7888e0d30ec093f78bd79536ad1adde688b02

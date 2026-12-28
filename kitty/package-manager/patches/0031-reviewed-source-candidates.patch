@@ -1,0 +1,1050 @@
+From 6bf558f485b14dfe128df4044bb92fb4461e7d2b Mon Sep 17 00:00:00 2001
+From: svizidal-dev <301703984+svizidal-dev@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 14:46:07 +0000
+Subject: [PATCH] Resolve pinned source candidates in temporary native
+ repositories with reviewed inputs and installed provenance
+
+
+diff --git a/bin/kat-complete b/bin/kat-complete
+index 5e173b32dee3335453867ed8cc5bbaacee457417..ef30f768532c5cf99837496a69a95e3c6eed6b89 100755
+--- a/bin/kat-complete
++++ b/bin/kat-complete
+@@ -11,10 +11,13 @@ OPTIONS = (
+     "--fetchonly", "--getbinpkg", "--info", "--jobs", "--load-average", "--newuse",
+     "--oneshot", "--pretend", "--quiet", "--resume", "--search", "--sync", "--unmerge",
+     "--update", "--usepkg", "--usepkgonly", "--verbose", "--version",
++    "--kat-provider=", "--kat-inspect=",
+     "--output=", "--output-scroll=", "--output-threshold=",
+     "--kitty-package-mode=", "--kitty-progress=",
+ )
+ MODES = {
++    "--kat-provider=": ("arch", "aur", "debian", "fedora", "upstream"),
++    "--kat-inspect=": ("summary", "recipe", "json"),
+     "--output=": ("auto", "compact", "live", "full", "quiet"),
+     "--output-scroll=": ("auto", "always", "never"),
+     "--kitty-package-mode=": ("source", "binary", "auto", "ask"),
+diff --git a/lib/_emerge/EbuildPhase.py b/lib/_emerge/EbuildPhase.py
+index 92945c8ea53210b01bdb1bee23bee9f419b587a0..65711f1fee8295c4c750b19cb069d8ae11b37f1a 100644
+--- a/lib/_emerge/EbuildPhase.py
++++ b/lib/_emerge/EbuildPhase.py
+@@ -476,6 +476,9 @@ class EbuildPhase(CompositeTask):
+         elif self.phase == "install":
+             out = io.StringIO()
+             _post_src_install_write_metadata(settings)
++            if settings.get("PORTAGE_REPO_NAME", "").startswith("kat-"):
++                from _emerge.kat_sources import record_provenance
++                record_provenance(settings)
+             _post_src_install_uid_fix(settings, out)
+             msg = out.getvalue()
+             if msg:
+diff --git a/lib/_emerge/help.py b/lib/_emerge/help.py
+index 509bc729bba53c7a4dc5f1164becf95af6beeec6..37bba1fc856d83c5cbf2df2e8f2fd6715fe89a8d 100644
+--- a/lib/_emerge/help.py
++++ b/lib/_emerge/help.py
+@@ -142,6 +142,8 @@ def emerge_help():
+         + " >         ]"
+     )
+     print("          [ " + green("--kitty-package-mode") + " <source|binary|auto|ask> ]")
++    print("          [ " + green("--kat-provider") + " <arch|aur|debian|fedora|upstream> ]")
++    print("          [ " + green("--kat-inspect") + " <summary|recipe|json> ]")
+     print("          [ " + green("--output") + " <auto|compact|live|full|quiet> ]")
+     print("          [ --output-threshold N ] [ --output-scroll auto|always|never ]")
+     print("          [ " + green("--kitty-progress") + " <raw|minimal|verbose|dashboard> ]")
+diff --git a/lib/_emerge/kat_output.py b/lib/_emerge/kat_output.py
+index 7ce3ee2e9f56949e8f787e3259163d8a5759c69c..0e1b12b6dc4857d932733c7f93e0a68ee2f06fcf 100644
+--- a/lib/_emerge/kat_output.py
++++ b/lib/_emerge/kat_output.py
+@@ -552,5 +552,7 @@ def register_transaction(packages):
+ def package_method(pkg):
+     if pkg.type_name == "binary":
+         return "Remote binary" if pkg.remote else "Cached binary"
++    if pkg.repo in ("kat-arch", "kat-aur", "kat-upstream", "kat-debian", "kat-fedora"):
++        return "Source / " + pkg.repo[4:]
+     # A naming convention is not evidence about the contents of a source tree.
+     return "Ebuild (-bin)" if pkg.cp.endswith("-bin") else "Source"
+diff --git a/lib/_emerge/kat_recipes.py b/lib/_emerge/kat_recipes.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..4f7639d0d108255c86b4720829dd82bcefe253ec
+--- /dev/null
++++ b/lib/_emerge/kat_recipes.py
+@@ -0,0 +1,283 @@
++# SPDX-License-Identifier: GPL-2.0-only
++"""Read provider records as data. Only reviewed templates can emit build phases."""
++
++from dataclasses import asdict, dataclass
++import hashlib
++import io
++import json
++import lzma
++import re
++import subprocess
++import tomllib
++
++from portage.dep import Atom
++from portage.exception import InvalidAtom
++from portage.versions import ververify
++
++# These rules describe actual capabilities, not approximate foreign package names.
++DEPENDENCIES = {
++    "arch": {"bash": "app-shells/bash", "glibc": "sys-libs/glibc", "make": "dev-build/make"},
++    "aur": {"bash": "app-shells/bash", "glibc": "sys-libs/glibc", "make": "dev-build/make"},
++    "debian": {"make": "dev-build/make", "texinfo": "sys-apps/texinfo"},
++    "fedora": {"make": "dev-build/make", "bash": "app-shells/bash", "glibc": "sys-libs/glibc"},
++}
++# Native atoms, including USE, slot and version constraints, must be supplied by
++# the reviewer for upstream releases. Never interpolate an arbitrary atom.
++_NATIVE = re.compile(r"(?:>=|<=|=|>|<|~)?[\w+.-]+/[\w+.-]+(?::[\w+./=-]+)?(?:\[[a-z0-9_+@,-]+\])?", re.ASCII)
++_NAME = re.compile(r"[a-z0-9][a-z0-9_+.-]{0,90}")
++_TOKEN = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._+-]{0,127}")
++_IMPL = ("configure", "make", "cmake", "meson")
++
++
++@dataclass(frozen=True)
++class Recipe:
++    provider: str
++    project: str
++    original_version: str
++    version: str
++    revision: str
++    url: str
++    license: str
++    build_system: str
++    source_directory: str
++    runtime: tuple
++    build: tuple
++    checks: tuple = ()
++    optional: tuple = ()
++    patches: tuple = ()
++    features: tuple = ()
++    architecture: str = "amd64"
++
++    def record(self):
++        return dict(schema=1, **asdict(self))
++
++
++def _one(data, key):
++    values = data.get(key)
++    if not isinstance(values, list) or len(values) != 1:
++        raise ValueError(f"expected exactly one {key}")
++    return values[0]
++
++
++def _mapped(provider, fields):
++    output = []
++    for field in fields:
++        if field not in DEPENDENCIES[provider]:
++            raise ValueError(f"{provider}: unmapped or constrained dependency {field!r}")
++        output.append(DEPENDENCIES[provider][field])
++    return tuple(sorted(set(output)))
++
++
++def _native(items):
++    if not isinstance(items, list) or len(items) > 48:
++        raise ValueError("expected at most 48 reviewed dependency atoms")
++    result = []
++    for value in items:
++        if not isinstance(value, str) or not _NATIVE.fullmatch(value):
++            raise ValueError("unsupported native dependency expression")
++        try:
++            atom = Atom(value, allow_repo=False, allow_wildcard=False)
++        except InvalidAtom as error:
++            raise ValueError(f"invalid native dependency {value}") from error
++        if atom.blocker:
++            raise ValueError("blockers need a reviewed conflict rule")
++        result.append(value)
++    return tuple(sorted(set(result)))
++
++
++def _upstream(row, raw, archive):
++    spec = tomllib.loads(raw.decode())
++    required = {"atom", "version", "url", "sha256", "license", "build_system", "source_directory"}
++    if not required <= spec.keys() <= required | {"dependencies", "build_dependencies"}:
++        raise ValueError("unsupported or missing reviewed release descriptor fields")
++    if any(spec[key] != row[key] for key in ("atom", "version", "url", "sha256")):
++        raise ValueError("release descriptor differs from approved project and pins")
++    if spec["build_system"] not in _IMPL:
++        raise ValueError("unsupported build system or unverified vendored dependencies")
++    return Recipe("upstream", row["project"], spec["version"], spec["version"], row["revision"],
++                  spec["url"], spec["license"], spec["build_system"], spec["source_directory"],
++                  _native(spec.get("dependencies", [])), _native(spec.get("build_dependencies", [])))
++
++
++def _arch(row, raw, archive):
++    # Deliberately a small complete grammar. Unknown shell syntax fails before
++    # expansion. The only substitutions are the two validated literal tokens.
++    text = raw.decode()
++    lines = [s.strip() for s in text.splitlines() if s.strip() and not s.lstrip().startswith("#")]
++    fields = {}
++    while lines and re.fullmatch(r"[a-z0-9_]+=.*", lines[0]):
++        key, value = lines.pop(0).split("=", 1)
++        if key in fields or key not in {"pkgname", "pkgver", "pkgrel", "pkgdesc", "arch", "url",
++                                        "license", "depends", "makedepends", "source", "b2sums", "sha256sums"}:
++            raise ValueError(f"Arch unsupported, repeated or split field: {key}")
++        if value == "(":
++            values = []
++            while lines and lines[0] != ")":
++                values.append(lines.pop(0))
++            if not lines:
++                raise ValueError("unfinished Arch list")
++            lines.pop(0)
++        elif value.startswith("(") and value.endswith(")"):
++            values = value[1:-1].split()
++        else:
++            values = [value]
++        if not all(re.fullmatch(r"""(?:[a-zA-Z0-9._+-]+|'[^'\n]*'|"[^"\n]*")""", v) for v in values):
++            raise ValueError("unsupported dynamic Arch expression")
++        fields[key] = [v.strip("'\"") for v in values]
++    name, version, revision = (_one(fields, key) for key in ("pkgname", "pkgver", "pkgrel"))
++    if name != row["project"] or version != row["version"] or revision != row["revision"]:
++        raise ValueError("Arch project, version or package revision changed")
++    if "x86_64" not in fields.get("arch", []):
++        raise ValueError("Arch recipe does not support x86_64")
++    if _one(fields, "license") != "GPL-3.0-or-later":
++        raise ValueError("unmapped Arch licence")
++    url = _one(fields, "source").replace("$pkgname", name).replace("$pkgver", version)
++    if url != row["url"]:
++        raise ValueError("Arch source URL differs from approved source")
++    if "b2sums" in fields and "sha256sums" in fields:
++        raise ValueError("multiple checksum groups need review")
++    if "b2sums" in fields:
++        if _one(fields, "b2sums") != hashlib.blake2b(archive).hexdigest():
++            raise ValueError("Arch BLAKE2b mismatch")
++    elif _one(fields, "sha256sums") != row["sha256"]:
++        raise ValueError("Arch SHA-256 mismatch")
++    expected = ["build() {", "cd $pkgname-$pkgver", "./configure --prefix=/usr", "make", "}",
++                "package() {", "cd $pkgname-$pkgver", 'make DESTDIR="$pkgdir" install', "}"]
++    if lines != expected:
++        raise ValueError("unreviewed Arch prepare/build/check/package instructions")
++    return Recipe("arch", name, f"{version}-{revision}", version, revision, url, "GPL-3+", "configure",
++                  f"{name}-{version}", _mapped("arch", fields.get("depends", [])),
++                  _mapped("arch", [*fields.get("makedepends", []), "make"]))
++
++
++def _aur(row, raw, archive):
++    # SRCINFO alone cannot certify what the community PKGBUILD will do.
++    info = {}
++    for line in raw.decode().splitlines():
++        line = line.strip()
++        if not line or line.startswith("#"):
++            continue
++        key, sep, value = line.partition(" = ")
++        if not sep or not re.fullmatch(r"[a-z0-9_]+", key):
++            raise ValueError("invalid AUR .SRCINFO")
++        info.setdefault(key, []).append(value)
++    if _one(info, "pkgbase") != row["project"] or _one(info, "pkgname") != row["project"]:
++        raise ValueError("AUR split or different package needs explicit output rules")
++    if (_one(info, "pkgver"), _one(info, "pkgrel")) != (row["version"], row["revision"]):
++        raise ValueError("AUR version changed")
++    if "sha256sums" not in info and "b2sums" not in info:
++        raise ValueError("AUR .SRCINFO lacks a supported strong checksum")
++    if info.keys() - {"pkgbase", "pkgname", "pkgdesc", "pkgver", "pkgrel", "arch", "url", "license",
++                      "source", "sha256sums", "b2sums", "depends", "makedepends"}:
++        raise ValueError("unsupported AUR split, version, conflict or optional feature")
++    if row.get("community_review") is not True:
++        raise ValueError("AUR requires separate community recipe review")
++    pkg = _arch(row, row["_pkgbuild"], archive)
++    for key, expected in (("depends", pkg.runtime), ("makedepends", pkg.build)):
++        deps = list(info.get(key, []))
++        if key == "makedepends":
++            deps.append("make")
++        if _mapped("aur", deps) != expected:
++            raise ValueError(f"AUR .SRCINFO and PKGBUILD disagree on {key}")
++    if (_one(info, "source") != pkg.url or "x86_64" not in info["arch"]
++            or _one(info, "license") != "GPL-3.0-or-later"):
++        raise ValueError("AUR source, licence or platform disagrees with PKGBUILD")
++    for key, expected in (("sha256sums", row["sha256"]), ("b2sums", hashlib.blake2b(archive).hexdigest())):
++        if key in info and _one(info, key) != expected:
++            raise ValueError("AUR .SRCINFO source pin mismatch")
++    from dataclasses import replace
++    return replace(pkg, provider="aur")
++
++
++def _fedora(row, raw, archive):
++    text = raw.decode()
++    header, sep, body = text.partition("%description")
++    fields = {}
++    for line in header.splitlines():
++        if not line.strip() or line.startswith("#"):
++            continue
++        key, colon, value = line.partition(":")
++        if not colon or key not in {"Name", "Version", "Release", "Summary", "License", "URL",
++                                    "Source0", "Requires", "BuildRequires"} or key in fields:
++            raise ValueError(f"Fedora requires manual review of {line[:60]!r}")
++        fields[key] = value.strip()
++    if not sep or fields["Name"] != row["project"] or fields["Version"] != row["version"]:
++        raise ValueError("Fedora identity mismatch")
++    release = fields["Release"].removesuffix("%{?dist}")
++    if not release.isdecimal() or release != row["revision"]:
++        raise ValueError("unsupported Fedora release macro")
++    if fields["License"] != "GPL-3.0-or-later":
++        raise ValueError("unmapped Fedora licence")
++    url = fields["Source0"].replace("%{name}", fields["Name"]).replace("%{version}", fields["Version"])
++    if url != row["url"]:
++        raise ValueError("Fedora URL mismatch")
++    description, prep, phases = body.partition("\n%prep\n")
++    if not prep or "%" in description or "\x00" in description:
++        raise ValueError("unexpected Fedora description or missing prep")
++    sections = ["%prep", *(line.strip() for line in phases.splitlines() if line.strip())]
++    if sections != ["%prep", "%autosetup", "%build", "%configure", "%make_build", "%install",
++                    "%make_install", "%files", "%{_bindir}/" + row["project"]]:
++        raise ValueError("unsupported Fedora macros, files, patches or scriptlets")
++    return Recipe("fedora", fields["Name"], f"{row['version']}-{release}", row["version"],
++                  release, url, "GPL-3+", "configure", fields["Name"] + "-" + row["version"],
++                  _mapped("fedora", fields.get("Requires", "").split()),
++                  _mapped("fedora", fields.get("BuildRequires", "").split()))
++
++
++def _debian(row, raw, archive):
++    # Verify the exact InRelease and the hash chain to the archive before
++    # interpreting a single dependency. Trust anchors are the operator's.
++    import tempfile
++    from pathlib import Path
++
++    with tempfile.TemporaryDirectory() as tmp:
++        key = Path(tmp) / "trusted.gpg"
++        key.write_bytes(row["_keyring"])
++        result = subprocess.run(["/usr/bin/gpgv", "--homedir", tmp, "--keyring", str(key),
++                                 "--status-fd=1", "-"], input=raw, capture_output=True,
++                                timeout=15, check=False)
++    if result.returncode or not re.fullmatch(r"[0-9A-F]{40}", row["signer"]) or not any(
++        line.startswith(b"[GNUPG:] VALIDSIG ") and line.split()[-1] == row["signer"].encode()
++        for line in result.stdout.splitlines()
++    ):
++        raise ValueError("Debian InRelease signature verification failed")
++    release = raw.decode()
++    if f"\nCodename: {row['suite']}\n" not in release:
++        raise ValueError("unexpected Debian suite")
++    index = row["_sources"]
++    record = f"{hashlib.sha256(index).hexdigest()} {len(index):8} main/source/Sources.xz"
++    if not any(line.split() == record.split() for line in release.splitlines()):
++        raise ValueError("Debian Sources.xz digest mismatch")
++    stream = lzma.LZMADecompressor(memlimit=128*1024**2)
++    decoded = stream.decompress(index, max_length=96*1024**2)
++    if not stream.eof or stream.unused_data:
++        raise ValueError("invalid or oversized Debian Sources index")
++    records = [p for p in decoded.decode().split("\n\n") if p.startswith("Package: " + row["project"] + "\n")]
++    if len(records) != 1:
++        raise ValueError("missing or ambiguous Debian source package")
++    stanza = records[0]
++    if f"\nVersion: {row['version']}-{row['revision']}\n" not in stanza:
++        raise ValueError("Debian revision or epoch mismatch")
++    source_name = row["project"] + "_" + row["version"] + ".orig.tar." + row["url"].rsplit(".", 1)[1]
++    if not row["url"].endswith("/" + source_name) or not any(
++            line.split() == [row["sha256"], str(len(archive)), source_name]
++            for line in stanza.partition("Checksums-Sha256:")[2].splitlines()):
++        raise ValueError("Debian source archive mismatch")
++    raise ValueError("Debian signed source found. Quilt, control and debhelper rules require review")
++
++
++def translate(entry, raw, archive):
++    """Map a supported immutable recipe to the native generator input."""
++    if entry["provider"] not in ADAPTERS or not _NAME.fullmatch(entry["project"]):
++        raise ValueError("unknown provider or invalid source identity")
++    if not ververify(entry["version"]) or not re.fullmatch(r"[0-9]+(?:[.][0-9]+)*", entry["version"]):
++        raise ValueError("unsupported epoch, prerelease or native version mapping")
++    if not isinstance(entry["revision"], str) or not _TOKEN.fullmatch(entry["revision"]):
++        raise ValueError("invalid provider revision")
++    recipe = ADAPTERS[entry["provider"]](entry, raw, archive)
++    if not all(isinstance(x, str) and _TOKEN.fullmatch(x) for x in (recipe.source_directory, recipe.license)):
++        raise ValueError("unsafe source directory or licence")
++    return recipe
++
++
++ADAPTERS = {"arch": _arch, "aur": _aur, "debian": _debian, "fedora": _fedora, "upstream": _upstream}
+diff --git a/lib/_emerge/kat_sources.py b/lib/_emerge/kat_sources.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..de730e7c93d90bf0044b6a7c453724eca9b9a632
+--- /dev/null
++++ b/lib/_emerge/kat_sources.py
+@@ -0,0 +1,541 @@
++# SPDX-License-Identifier: GPL-2.0-only
++"""Reviewed source records, inspection and native transaction-local publication."""
++
++import gzip
++import hashlib
++import io
++import json
++import lzma
++from contextlib import contextmanager
++import os
++from pathlib import Path
++import re
++import stat
++import subprocess
++import tarfile
++import tempfile
++import zlib
++import tomllib
++from urllib.parse import urlsplit
++
++from portage.const import USER_CONFIG_PATH
++from portage.dep import Atom
++from portage.exception import InvalidAtom
++
++from _emerge.kat_recipes import ADAPTERS, translate
++from _emerge.kitty_ebuild import render, manifest
++from _emerge.kitty_events import emit_progress
++
++_MAX = 32 * 1024**2
++_SHA = re.compile("[0-9a-f]{64}")
++_PROTOCOL = 1
++_ALLOWED = {
++    "provider", "project", "atom", "version", "revision", "origin", "url",
++    "recipe_sha256", "sha256", "approval", "community_review", "pkgbuild_sha256",
++    "keyring_sha256", "sources_sha256", "suite", "signer", "priority",
++}
++_ORIGINS = {
++    "arch": ("gitlab.archlinux.org",),
++    "aur": ("aur.archlinux.org",),
++    "debian": ("deb.debian.org",),
++    "fedora": ("src.fedoraproject.org",),
++}
++
++
++def _https(value):
++    if not isinstance(value, str) or not re.fullmatch(
++        r"https://[a-z0-9][a-z0-9.-]*/[a-zA-Z0-9+._/-]+", value, re.ASCII
++    ) or any(p in ("", ".", "..") for p in value[8:].split("/")):
++        raise ValueError("require an exact HTTPS address without credentials, redirects or expressions")
++    return urlsplit(value)
++
++
++def _read(path, limit):
++    with open(path, "rb", opener=lambda name, flags: os.open(
++        name, flags | os.O_NOFOLLOW | os.O_NONBLOCK
++    )) as stream:
++        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
++            raise ValueError("cache entry must be a regular file")
++        data = stream.read(limit + 1)
++    if len(data) > limit:
++        raise ValueError(f"{path.name} exceeds the input limit")
++    return data
++
++
++def _object(store, digest, limit):
++    if not isinstance(digest, str) or not _SHA.fullmatch(digest):
++        raise ValueError("missing or malformed SHA-256 object pin")
++    try:
++        raw = _read(store / digest, limit)
++    except FileNotFoundError as error:
++        raise ValueError(f"offline cache miss: restore verified object {digest} to {store}") from error
++    if hashlib.sha256(raw).hexdigest() != digest:
++        raise ValueError(f"source cache integrity failure: {digest}")
++    return raw
++
++
++def _layout(data, root, extension):
++    """Inspect only bounded raw tar headers; never unpack into the caller's tree."""
++    maximum = 64 * 1024**2
++    if extension == "gz":
++        with gzip.GzipFile(fileobj=io.BytesIO(data)) as reader:
++            raw = reader.read(maximum + 1)
++    elif extension == "xz":
++        decoder = lzma.LZMADecompressor(memlimit=128 * 1024**2)
++        raw = decoder.decompress(data, max_length=maximum + 1)
++        if not decoder.eof or decoder.unused_data:
++            raise ValueError("oversized or trailing xz data")
++    else:
++        raise ValueError("require a .tar.gz or .tar.xz source release")
++    if len(raw) > maximum:
++        raise ValueError("source expands past the review limit")
++    paths = {}
++    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:", errorlevel=2) as stream:
++        for item in stream:
++            name = item.name
++            if (len(paths) >= 10000 or len(name) > 512 or name in paths or item.mode & 0o7000
++                    or not (item.isdir() or item.isreg()) or item.issparse() or item.linkname
++                    or item.size < 0 or item.size > maximum or name.split("/")[0] != root
++                    or any(p in ("", ".", "..", ".git") for p in name.split("/"))
++                    or "\\" in name or not name.isprintable()):
++                raise ValueError("unsafe, duplicate or unsupported source archive entry")
++            paths[name] = item.isfile()
++        if any(raw[stream.offset:]):
++            raise ValueError("unexpected trailing source archive entries")
++    if not any(paths.values()):
++        raise ValueError("source archive is empty")
++    return paths
++
++
++def _canonical(model):
++    return json.dumps(model, ensure_ascii=True, sort_keys=True, separators=(",", ":")) + "\n"
++
++
++def inspect_candidate(entry, store):
++    if not isinstance(entry, dict) or entry.keys() - _ALLOWED:
++        raise ValueError("unsupported provider fields")
++    if any(not isinstance(entry.get(key), str) for key in
++           ("provider", "project", "atom", "version", "revision", "origin", "url", "recipe_sha256", "sha256")):
++        raise ValueError("incomplete package identity, origin or verified source pins")
++    row = entry.copy()
++    provider, cp = row["provider"], row["atom"]
++    if provider not in ADAPTERS or not re.fullmatch(r"[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9+_.-]*", cp):
++        raise ValueError("unknown provider or malformed native category/package")
++    if Atom(cp).cp != cp:
++        raise ValueError("expected an unversioned native identity")
++    origin = _https(row["origin"])
++    site = _https(row["url"])
++    if origin.hostname not in _ORIGINS.get(provider, (origin.hostname,)):
++        raise ValueError("unapproved packaging origin")
++    if not site.path.endswith((".tar.gz", ".tar.xz")):
++        raise ValueError("unsupported release archive")
++    for key, limit in {"pkgbuild": 131072, "keyring": 2**20, "sources": _MAX}.items():
++        if key + "_sha256" in row:
++            row["_" + key] = _object(store, row[key + "_sha256"], limit)
++    foreign = _object(store, row["recipe_sha256"], 512 * 1024)
++    archive = _object(store, row["sha256"], _MAX)
++    recipe = translate(row, foreign, archive)
++    if recipe.project != row["project"] or recipe.version != row["version"] or recipe.url != row["url"]:
++        raise ValueError("source identity drift")
++    cpv = cp + "-" + recipe.version
++    if Atom("=" + cpv).cp != cp:
++        raise ValueError("ambiguous source version mapping")
++    extension = site.path.rsplit(".", 1)[1]
++    files = _layout(archive, recipe.source_directory, extension)
++    expected = {"make": "Makefile", "configure": "configure", "cmake": "CMakeLists.txt", "meson": "meson.build"}
++    if not files.get(recipe.source_directory + "/" + expected[recipe.build_system]):
++        raise ValueError("missing declared build-system entry point")
++    filename = Path("kat-" + row["sha256"] + ".tar." + extension)
++    spec = dict(atom=cp, version=recipe.version, url=recipe.url, sha256=row["sha256"],
++                license=recipe.license, build_system=recipe.build_system,
++                source_directory=recipe.source_directory, dependencies=recipe.runtime)
++    ebuild = render(spec, filename, build_requires=recipe.build)
++    # Use the normal EAPI 8 phases, keywords, licence checks and dependency solver.
++    ebuild = ebuild.replace('EAPI=8\n', 'EAPI=8\nRESTRICT="fetch mirror"\n', 1)
++    record = manifest(filename, len(archive), hashlib.blake2b(archive).hexdigest(),
++                      hashlib.sha512(archive).hexdigest())
++    data = dict(recipe.record(), atom=cp, cpv=cpv, origin=row["origin"], epoch=0, slot="0",
++                recipe_sha256=row["recipe_sha256"], source_sha256=row["sha256"],
++                recipe_origin=provider, source_bytes=len(archive), mapping_schema=1,
++                build_template=recipe.build_system, repository="kat-" + provider,
++                inputs={key: value for key, value in entry.items() if key != "approval"},
++                source_file=filename.name, ebuild=ebuild, manifest=record, signature="local SHA-256 pin")
++    review = hashlib.sha256(_canonical(data).encode()).hexdigest()
++    data.update(approval=review, approved=entry.get("approval") == review)
++    return data, archive
++
++
++def _scope(config):
++    settings = config.target_config.settings
++    return Path(settings["PORTAGE_CONFIGROOT"]) / USER_CONFIG_PATH
++
++
++def _catalog(config):
++    directory = _scope(config)
++    catalog = directory / "kitty-providers.toml"
++    if not catalog.exists():
++        return [], None
++    policy = tomllib.loads(_read(catalog, 256 * 1024).decode())
++    if "sources" not in policy:
++        return [], None
++    for node in (directory, catalog):
++        meta = node.lstat()
++        if node.is_symlink() or meta.st_uid != 0 or meta.st_mode & 0o022:
++            raise ValueError("the source policy must be administrator-owned and protected")
++    records = policy["sources"]
++    if not isinstance(records, list) or len(records) > 64:
++        raise ValueError("expected at most 64 explicitly approved source entries")
++    for entry in records:
++        if not isinstance(entry, dict) or entry.get("provider") not in ADAPTERS:
++            raise ValueError("invalid source selection")
++        if not isinstance(entry.get("atom"), str) or not isinstance(entry.get("version"), str):
++            raise ValueError("source entries require a native atom and version")
++        if (not re.fullmatch(r"[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9+_.-]*", entry["atom"])
++                or not re.fullmatch("[0-9]+(?:[.][0-9]+)*", entry["version"])):
++            raise ValueError("invalid source atom or unrepresentable version")
++        if "approval" in entry and (not isinstance(entry["approval"], str) or not _SHA.fullmatch(entry["approval"])):
++            raise ValueError("approval must be an exact review digest")
++        if type(entry.get("priority", 0)) is not int or abs(entry.get("priority", 0)) > 1000:
++            raise ValueError("candidate priority must be an integer from -1000 to 1000")
++    records.sort(key=lambda row: (-row.get("priority", 0), row["provider"], row["atom"], row["version"]))
++    return records, directory / "kitty-sources"
++
++
++def _targets(arg, records):
++    from _emerge.is_valid_package_atom import insert_category_into_atom
++
++    if not arg or arg.startswith(("@", "/", "!")):
++        return
++    try:
++        short = "/" not in arg
++        atom = Atom(insert_category_into_atom(arg, "null") if short else arg, allow_repo=True)
++    except InvalidAtom:
++        return
++    if atom.blocker or atom.repo or atom.slot or atom.use:
++        return
++    for entry in records:
++        cp = entry["atom"]
++        if (short and cp.split("/")[-1] == atom.cp.split("/")[-1]) or cp == atom.cp:
++            requested = Atom(insert_category_into_atom(arg, cp.split("/")[0])) if short else atom
++            if requested.match(cp + "-" + entry["version"]):
++                yield entry, requested
++
++
++def inspect_sources(config):
++    if config.action is not None or len(config.args) != 1:
++        raise ValueError("--kat-inspect needs one package name or exact version")
++    entries, store = _catalog(config)
++    selected = config.opts.get("--kat-provider")
++    style = config.opts["--kat-inspect"]
++    records = []
++    for row, atom in _targets(config.args[0], entries):
++        if selected and row["provider"] != selected:
++            continue
++        try:
++            data, _ = inspect_candidate(row, store)
++        except (OSError, ValueError, KeyError, TypeError, tarfile.TarError, EOFError,
++                subprocess.SubprocessError, zlib.error, lzma.LZMAError) as error:
++            data = {k: row.get(k) for k in ("provider", "project", "atom", "version", "revision")}
++            data.update(approved=False, refusal=str(error))
++        records.append(data)
++    if style == "json":
++        print(_canonical(records), end="")
++    else:
++        for record in records:
++            print(_display(record))
++            if "refusal" not in record:
++                print("Review SHA-256: " + record["approval"])
++                if style == "recipe":
++                    print(record["ebuild"], record["manifest"], sep="")
++    return 0 if records and all("refusal" not in row for row in records) else 1
++
++
++def _display(record):
++    why = record.get("refusal") or ("review approved" if record["approved"] else "review required")
++    return "".join(c for c in f"KAT source · {record['atom']}-{record['version']} ({record['provider']}) · {why}"
++                   if c.isprintable())[:520]
++
++
++def _native_match(portdb, request, short):
++    """Any native match (even masked) stays with the resolver."""
++    if not short:
++        return bool(portdb.xmatch("match-all", request))
++    package = request.cp.split("/")[1]
++    cats = [cat for cat in portdb.categories if portdb.cp_list(f"{cat}/{package}")]
++    if len(cats) > 1:
++        return True
++    if cats:
++        qualified = str(request).replace(request.cp, cats[0] + "/" + package, 1)
++        return bool(portdb.xmatch("match-all", Atom(qualified)))
++    return False
++
++
++def resolve_sources(config, records, store):
++    """Bounded expansion of approved repository inputs. Resolution stays native."""
++    from _emerge.kitty_repositories import _resume_arguments
++
++    provider = config.opts.get("--kat-provider")
++    native = config.target_config.trees["porttree"].dbapi
++    installed = config.target_config.trees["vartree"].dbapi
++    queue = [(arg, (), provider) for arg in config.args if not arg.startswith("@")]
++    if "--resume" in config.opts:
++        # Reconstruct exactly the recorded merge versions. A short favourite
++        # must not pull a newer generation into the interrupted transaction.
++        queue.clear()
++        for arg in _resume_arguments(config):
++            cpv, explicit, repository = arg.partition("::")
++            if repository.startswith("kat-") and repository[4:] in ADAPTERS:
++                queue.append((cpv, (), repository[4:]))
++    if any(arg in ("@world", "@selected") for arg in config.args) and "--update" in config.opts:
++        for cp in sorted(set(row["atom"] for row in records)):
++            for version in installed.match(cp):
++                repo, = installed.aux_get(version, ["repository"])
++                if repo.startswith("kat-") and repo[4:] in ADAPTERS:
++                    queue.append((cp, (), repo[4:]))
++    chosen = {}
++    visits = set()
++    while queue:
++        arg, chain, prefer = queue.pop(0)
++        if (arg, prefer) in visits:
++            continue
++        visits.add((arg, prefer))
++        if len(visits) > 96 or len(chain) >= 10:
++            raise ValueError("provider dependency limit reached: " + " -> ".join((*chain, arg)))
++        available = list(_targets(arg, records))
++        if not available:
++            if chain:
++                raise ValueError("unmapped requirement: " + " -> ".join((*chain, arg)))
++            if prefer and not chain:
++                raise ValueError(f"no pinned {prefer} recipe for {arg}")
++            continue
++        if "/" not in arg and not prefer and _native_match(native, available[0][1], True):
++            # A native match in any category takes precedence over an ambiguous
++            # catalogue unless the named package already has a source receipt.
++            if not any(installed.match(row["atom"]) for row, _ in available):
++                continue
++        if len({row["atom"] for row, _ in available}) > 1:
++            raise ValueError(f"{arg} maps to multiple package categories; specify category/package")
++        request = available[0][1]
++        prior = set()
++        for cpv in installed.match(request.cp):
++            repo, = installed.aux_get(cpv, ["repository"])
++            prior.add(repo)
++        existing = {name[4:] for name in prior if name.startswith("kat-") and name[4:] in ADAPTERS}
++        if len(existing) > 1 or (prefer and existing and prefer not in existing):
++            raise ValueError(f"{request.cp} has another installed source; review the provider change")
++        pinned = next(iter(existing), None)
++        if not pinned and _native_match(native, request, "/" not in arg):
++            if prefer and not chain:
++                raise ValueError(f"{request} already has a native candidate; inspect it with kat --pretend")
++            continue
++        if prior and not pinned and (not prefer or not request.operator):
++            # Never replace an installed native package by a short-name guess.
++            if prefer and not chain:
++                raise ValueError(f"specify an unavailable exact version to switch {request.cp}")
++            continue
++        pool = [row for row, _ in available if not (prefer or pinned) or row["provider"] == (prefer or pinned)]
++        if not pool:
++            raise ValueError(f"{request}: approved source {prefer or pinned} absent from catalogue")
++        if not prefer and not pinned:
++            highest = max(row.get("priority", 0) for row in pool)
++            preferred = {row["provider"] for row in pool if row.get("priority", 0) == highest}
++            if len(preferred) == 1 and len({row["project"] for row in pool}) == 1:
++                pool = [row for row in pool if row["provider"] in preferred]
++        providers = {entry["provider"] for entry in pool}
++        if len(providers) > 1:
++            raise ValueError(f"{request}: choose --kat-provider from {', '.join(sorted(providers))}")
++        if len({row["project"] for row in pool}) != 1:
++            raise ValueError(f"{request}: differing project identities need administrator review")
++        for row in sorted(pool, key=lambda entry: entry["version"]):
++            cpv = row["atom"] + "-" + row["version"]
++            if cpv in chosen:
++                if chosen[cpv][0]["inputs"] != {k: v for k, v in row.items() if k != "approval"}:
++                    raise ValueError(f"{cpv}: conflicting recipe pins, review version mapping")
++                continue
++            if len(chosen) >= 16:
++                raise ValueError("too many generated versions in one transaction")
++            try:
++                data, archive = inspect_candidate(row, store)
++            except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError,
++                    tarfile.TarError, EOFError, zlib.error, lzma.LZMAError) as error:
++                raise ValueError(" -> ".join((*chain, cpv)) + ": " + str(error)) from error
++            if not data["approved"]:
++                raise ValueError(f"{cpv} needs review: kat --kat-inspect=recipe --kat-provider={data['provider']} ={cpv}")
++            if config.target_config.settings["ARCH"] != data["architecture"]:
++                raise ValueError(f"{cpv}: unsupported build architecture")
++            if len(archive) + sum(len(a) for _, a in chosen.values()) > 128 * 1024**2:
++                raise ValueError("transaction exceeds verified archive limit")
++            if data["repository"] in native.getRepositories():
++                raise ValueError(f"reserved provider repository name {data['repository']} already in use")
++            for installed_cpv in installed.match("=" + cpv):
++                receipt = Path(installed.getpath(installed_cpv, "KAT_SOURCE"))
++                if pinned:
++                    if not receipt.is_file():
++                        raise ValueError(f"{cpv}: missing installed source receipt, restore KAT_SOURCE")
++                    previous = json.loads(_read(receipt, 512 * 1024))
++                    if not isinstance(previous, dict) or previous.get("approval") != data["approval"]:
++                        raise ValueError(f"{cpv}: installed recipe digest changed at the same version")
++            chosen[cpv] = (data, archive)
++            for dependency in dict.fromkeys((*data["runtime"], *data["build"])):
++                child = Atom(dependency)
++                if child.cp in chain or child.cp == request.cp:
++                    raise ValueError("provider cycle: " + " -> ".join((*chain, request.cp, child.cp)))
++                if native.cp_list(child.cp) or installed.cp_list(child.cp):
++                    continue
++                if not list(_targets(dependency, records)):
++                    raise ValueError("unmapped requirement: " + " -> ".join((*chain, request.cp, dependency)))
++                queue.append((dependency, (*chain, request.cp), None))
++    return chosen
++
++
++def _write(path, data):
++    path.parent.mkdir(parents=True, exist_ok=True)
++    with path.open("xb") as output:
++        output.write(data.encode() if isinstance(data, str) else data)
++    path.chmod(0o644)
++
++
++def publish(records, root):
++    """Create a complete repository below a fresh private transaction directory."""
++    locations = {}
++    dist = root / "distfiles"
++    for data, archive in records.values():
++        repo = data["repository"]
++        locations.setdefault(repo, root / repo)
++        atom, version = data["atom"], data["version"]
++        package = locations[repo] / atom
++        name = atom.split("/")[1] + "-" + version
++        _write(package / (name + ".ebuild"), data["ebuild"])
++        _write(package / (name + ".kat.json"), _canonical(data))
++        with (package / "Manifest").open("a") as output:
++            output.write(data["manifest"])
++        if not (dist / data["source_file"]).exists():
++            _write(dist / data["source_file"], archive)
++    pins = {}
++    for data, _ in records.values():
++        pins.setdefault(data["repository"], []).append([data["cpv"], data["approval"]])
++    for name, repo in locations.items():
++        _write(repo / "profiles/repo_name", name + "\n")
++        _write(repo / "profiles/kat-source-lock", _canonical(sorted(pins[name])))
++        categories = sorted({p.name for p in repo.iterdir() if p.name != "profiles"})
++        _write(repo / "profiles/categories", "\n".join(categories) + "\n")
++        _write(repo / "metadata/layout.conf", "masters = gentoo\nthin-manifests = true\n")
++    for directory in root.rglob("*"):
++        if directory.is_dir():
++            directory.chmod(0o755)
++    root.chmod(0o755)
++    return locations
++
++
++@contextmanager
++def source_repositories(config, reload_config):
++    """Participate in the existing approved overlay lifetime, including --pretend."""
++    if config.action is not None or (not config.args and "--resume" not in config.opts):
++        if "--kat-provider" in config.opts:
++            raise ValueError("use --kat-provider with a package request")
++        yield
++        return
++    records, store = _catalog(config)
++    if not records and "--kat-provider" not in config.opts and "--resume" not in config.opts:
++        yield
++        return
++    prepared = resolve_sources(config, records, store)
++    if not prepared:
++        yield
++        return
++    if "--pretend" not in config.opts and "--fetchonly" not in config.opts:
++        require_isolation(config.target_config.settings)
++    with active_snapshot(prepared, config.target_config.settings):
++        reload_config(emerge_config=config)
++        for data, _ in prepared.values():
++            emit_progress("reviewed_source", provider=data["provider"], package=data["cpv"],
++                          revision=data["revision"], digest=data["approval"], trust=data["signature"])
++            if "--quiet" not in config.opts:
++                print(_display(data) + " · " + data["approval"][:12])
++        yield
++
++
++def require_isolation(settings):
++    required = {"userpriv", "sandbox", "usersandbox", "network-sandbox"}
++    missing = required.difference(settings.features)
++    if missing:
++        raise ValueError("reviewed external builds require FEATURES: " + " ".join(sorted(missing)))
++    from portage import data
++    if data.portage_uid == 0:
++        raise ValueError("reviewed builds require a separate unprivileged portage account")
++
++
++@contextmanager
++def active_snapshot(prepared, settings):
++    # Portage may switch uid between dependency solving and the metadata phase.
++    # Keep generated files readable but publish no permanent repos.conf.
++    with tempfile.TemporaryDirectory(prefix="kat-reviewed-", dir="/tmp") as private:
++        root = Path(private)
++        locations = publish(prepared, root)
++        original = {key: os.environ.get(key) for key in ("PORTAGE_REPOSITORIES", "PORTAGE_RO_DISTDIRS")}
++        try:
++            sections = [settings.repositories.config_string()]
++            for repo, location in locations.items():
++                sections.append(f"[{repo}]\nlocation = {location}\nmasters = gentoo\n"
++                                "priority = -2000\nauto-sync = no\n")
++            os.environ["PORTAGE_REPOSITORIES"] = "\n".join(sections)
++            os.environ["PORTAGE_RO_DISTDIRS"] = (
++                f"{root}/distfiles " + settings.get("PORTAGE_RO_DISTDIRS", "")
++            ).strip()
++            yield
++        finally:
++            for key, value in original.items():
++                if value is None:
++                    os.environ.pop(key, None)
++                else:
++                    os.environ[key] = value
++
++
++def record_provenance(settings):
++    repo = settings.get("PORTAGE_REPO_NAME", "")
++    if not (repo.startswith("kat-") and repo[4:] in ADAPTERS) or repo not in settings.repositories:
++        return
++    location = Path(settings.repositories[repo].location)
++    if not (location / "profiles/kat-source-lock").is_file():
++        return
++    folder = location / settings["CATEGORY"] / settings["PN"]
++    receipt = folder / (settings["PF"] + ".kat.json")
++    if not receipt.is_file():
++        raise ValueError("missing external source receipt")
++    raw = _read(receipt, 512 * 1024)
++    if json.loads(raw)["ebuild"] != (folder / (settings["PF"] + ".ebuild")).read_text():
++        raise ValueError("native source differs from its reviewed recipe")
++    (Path(settings["PORTAGE_BUILDDIR"]) / "build-info" / "KAT_SOURCE").write_bytes(raw)
++
++
++@contextmanager
++def prepared_source(atom, repository, installed, cpv, settings):
++    """Make only the reverified source available to Kitty Source and ebuild."""
++    if not (repository and repository.startswith("kat-") and repository[4:] in ADAPTERS):
++        yield None
++        return
++    from types import SimpleNamespace
++    import portage
++
++    config = SimpleNamespace(target_config=SimpleNamespace(settings=settings))
++    records, store = _catalog(config)
++    pool = []
++    for record, _ in _targets(atom, records):
++        if record["provider"] != repository[4:]:
++            continue
++        record, archive = inspect_candidate(record, store)
++        if record["approved"] and record["repository"] == repository:
++            pool.append((record, archive))
++    if len(pool) != 1:
++        raise ValueError("Kitty Source requires one reviewed candidate with the original provider")
++    record, archive = pool[0]
++    if repository in settings.repositories:
++        raise ValueError("another repository uses the reviewed source name")
++    if cpv is not None:
++        receipt = Path(installed.getpath(cpv, "KAT_SOURCE"))
++        if (not receipt.is_file() or json.loads(_read(receipt, 512 * 1024))["approval"] != record["approval"]):
++            raise ValueError("Kitty Source receipt differs from approved source")
++    require_isolation(settings)
++    with active_snapshot({record["cpv"]: (record, archive)}, settings):
++        trees = portage.create_trees(env=os.environ.copy())
++        yield trees[settings["EROOT"]]["porttree"].dbapi
+diff --git a/lib/_emerge/kitty_ebuild.py b/lib/_emerge/kitty_ebuild.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..671e1a023f54eb64745084488f6d33f83c3e5190
+--- /dev/null
++++ b/lib/_emerge/kitty_ebuild.py
+@@ -0,0 +1,40 @@
++# SPDX-License-Identifier: GPL-2.0-only
++"""Static EAPI 8 renderer shared with kitty-ebuild. Validate input before rendering."""
++_TEMPLATES = {
++    "configure": "",
++    "meson": "inherit meson\n",
++    "cmake": "inherit cmake\n",
++    "make": """src_compile() {
++    emake
++}
++src_install() {
++    emake DESTDIR="${D}" install
++}
++""",
++}
++
++
++def render(spec, archive, *, build_requires=()):
++    url = spec["url"]
++    dependencies = spec.get("dependencies", [])
++    template = _TEMPLATES[spec["build_system"]]
++    recipe = f"""# Generated from a pinned source release for local review.
++EAPI=8
++DESCRIPTION="Locally generated source package"
++HOMEPAGE="{url}"
++SRC_URI="{url} -> {archive.name}"
++S="${{WORKDIR}}/{spec['source_directory']}"
++LICENSE="{spec['license']}"
++SLOT="0"
++KEYWORDS="~amd64"
++RDEPEND="{' '.join(dependencies)}"
++DEPEND="${{RDEPEND}}"
++
++{template}"""
++    if build_requires:
++        recipe = recipe.replace('DEPEND="${RDEPEND}"\n', 'DEPEND="${RDEPEND}"\nBDEPEND="' + " ".join(build_requires) + '"\n')
++    return recipe
++
++
++def manifest(archive, size, blake, sha512):
++    return f"DIST {archive.name} {size} BLAKE2B {blake} SHA512 {sha512}\n"
+diff --git a/lib/_emerge/kitty_repositories.py b/lib/_emerge/kitty_repositories.py
+index 72c2b11fe28d74071b74ec4db35ec80045292940..1d7c6ba02843fa0762d96843613ccafbbce94bad 100644
+--- a/lib/_emerge/kitty_repositories.py
++++ b/lib/_emerge/kitty_repositories.py
+@@ -124,6 +124,15 @@ def pinned_repository_revision(settings, repository):
+         location = Path(settings.repositories[repository].location)
+     except (KeyError, TypeError):
+         return None
++    if repository.startswith("kat-") and location.parent.name.startswith("kat-reviewed-"):
++        # The resume schema already carries a 40-hex immutable repository pin.
++        # Bind the complete approval list, including input and translation pins.
++        import hashlib
++        try:
++            raw = (location / "profiles/kat-source-lock").read_bytes()
++        except OSError:
++            return None
++        return hashlib.sha256(raw).hexdigest()[:40]
+     cache = Path(settings["EROOT"]) / CACHE_PATH / "kitty-repos"
+     if location.parent != cache:
+         return None
+diff --git a/lib/_emerge/main.py b/lib/_emerge/main.py
+index 52cd561a16d63c52aeeea2760fd92cb4aaef79b1..6eb5569229bb495fa0657bf5c091122676f6f69f 100644
+--- a/lib/_emerge/main.py
++++ b/lib/_emerge/main.py
+@@ -534,6 +534,14 @@ def parse_opts(tmpcmdline, silent=False):
+             "help": "continue as much as possible after an error",
+             "choices": true_y_or_n,
+         },
++        "--kat-provider": {
++            "help": "Select an approved source provider for an unresolved package",
++            "choices": ("arch", "aur", "debian", "fedora", "upstream"),
++        },
++        "--kat-inspect": {
++            "help": "Inspect verified provider metadata and the generated recipe",
++            "choices": ("summary", "recipe", "json"),
++        },
+         "--kitty-package-mode": {
+             "help": "Select source-only, binary-only or compatible binary preference",
+             "choices": ("source", "binary", "auto", "ask"),
+@@ -1468,8 +1476,20 @@ def emerge_main(args: Optional[list[str]] = None):
+         )
+
+     try:
+-        with approved_repositories(emerge_config, load_emerge_config), use_policy(emerge_config):
+-            return run_action(emerge_config)
++        from contextlib import ExitStack
++        from _emerge.kat_sources import inspect_sources, source_repositories
++
++        with ExitStack() as stack:
++            try:
++                if "--kat-inspect" in emerge_config.opts:
++                    return inspect_sources(emerge_config)
++                stack.enter_context(approved_repositories(emerge_config, load_emerge_config))
++                stack.enter_context(source_repositories(emerge_config, load_emerge_config))
++            except (ValueError, OSError) as error:
++                print(f"KAT: {error}", file=sys.stderr)
++                return 1
++            with use_policy(emerge_config):
++                return run_action(emerge_config)
+     finally:
+         # Call destructors for our portdbapi instances.
+         for x in emerge_config.trees.values():
+diff --git a/lib/_emerge/meson.build b/lib/_emerge/meson.build
+index 24c81e28ea714ac4f9730d298cd9955b9313d2b5..73ef7f6b6f59fadc6c2eaa3d4126856bce2f5e44 100644
+--- a/lib/_emerge/meson.build
++++ b/lib/_emerge/meson.build
+@@ -94,6 +94,9 @@ py.install_sources(
+         'kat_modifications.py',
+         'kitty_repositories.py',
+         'kitty_providers.py',
++        'kitty_ebuild.py',
++        'kat_sources.py',
++        'kat_recipes.py',
+         'kitty_recovery.py',
+         'kitty_resources.py',
+         'kitty_use_policy.py',
+diff --git a/man/kat.1 b/man/kat.1
+index 0c568b482c86e065990a30e807b07526a46d27b9..55ad913a1263e7ad7d5a881ae850f9451dc206a5 100644
+--- a/man/kat.1
++++ b/man/kat.1
+@@ -18,6 +18,23 @@ Activation lasts for this transaction. The repository name must match
+ \fBprofiles/repo_name\fR and its masters must be active.
+ Pinned Git entries require git_url, revision and a packages list.
+ Preview mode uses local or previously cached trees only.
++.SH "REVIEWED SOURCES (DEVELOPMENT)"
++Administrator-pinned source entries in
++.B /etc/portage/kitty-providers.toml
++use SHA-256 objects from
++.B /etc/portage/kitty-sources
++under the configuration root. KAT performs no automatic downloads for these entries.
++.TP
++.BR "\-\-kat-inspect=summary|recipe|json"
++Inspect a single package without merging. Review the recipe, Manifest, input
++pins and dependencies before adding the approval digest to the source entry.
++.TP
++.BR "\-\-kat-provider=arch|aur|debian|fedora|upstream"
++Select a provider for an unavailable atom. Normal native masks, keywords and
++licences apply. Unapproved or unsupported inputs stop the transaction.
++.PP
++Public KAT versions are independent of the Portage version and package revision.
++Run \fBkat --version\fR for build provenance.
+ .SH "SYNOPSIS"
+ .TP
+ .BR kat

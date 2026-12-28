@@ -1,5 +1,7 @@
 # Kitty change history
 
+- [KAT v1.01.0-dev](../KAT-V1.01.0.md) adds reviewed native source candidates and installed provenance. [Development record](KAT-V1.01.0.json).
+
 - [KAT r106](KAT-R106.md) restores the .kat notice before confirmation and keeps compatible modifications on upgrades.
 - [KAT r105](KAT-R105.md) adds compiler views, transaction summaries and a tested update and recovery script.
 - [ThinkPad configuration rationale](THINKPAD-CONFIG.md) and [per-symbol changes in JSON](thinkpad-config.json).

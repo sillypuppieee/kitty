@@ -1,0 +1,6 @@
+arch https://gitlab.archlinux.org/archlinux/packaging/packages/which/-/raw/main/PKGBUILD 844 27841a03e15cdbdb066c5a02299a98dbb3abf69bfe8a807d6efa7f84a49e960e b'# Maintainer: S\xc3\xa9bastien Luttringer <seblu@archlinux.org>\n# Co'
+aur https://aur.archlinux.org/rpc/v5/info?arg%5B%5D=paru 710 867a8914bdc98ddf41e95283e41565dba44ea5369e1d6e195e8d1eff1f313b40 b'{"resultcount":1,"results":[{"CoMaintainers":["josie"],"Depend'
+aur-recipe https://aur.archlinux.org/cgit/aur.git/plain/.SRCINFO?h=paru 703 03d8321d01a0ab63414241431b48e7f0b340657624097fc3650b2268ac1e41c8 b'pkgbase = paru\n\tpkgdesc = Feature packed AUR helper\n\tpkgver = '
+debian https://deb.debian.org/debian/dists/stable/InRelease 140420 bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870 b'-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA256\n\nOrigin: Debia'
+fedora https://src.fedoraproject.org/rpms/which/raw/rawhide/f/which.spec 14484 1d40f8526c33df6f7a6f4e60a47c9a5c54ebd4f0b90b30b79b73d76484fbec50 b'%global has_which2_alias 1\n\nSummary: Displays where a particul'
+upstream https://ftp.gnu.org/gnu/which/which-2.23.tar.gz 201930 a2c558226fc4d9e4ce331bd2fd3c3f17f955115d2c00e447618a4ef9978a2a73 b'\x1f\x8b\x08\x00\x00\x00\x00\x00\x02\x03\xec<kw\xda\xc8\x92\xf3u\xf8\x15\xbd\xc4\xe7\x182\x80\xe3W\xb2\xd7\x89\xe7\x04c\xecp\xc6\x01\x16\xf08Y\x8eW#C\x03\xba\x11\x12#\x89`\xdf\xc9\xeco\xdf\xaa\xean'

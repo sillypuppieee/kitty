@@ -1,0 +1,13 @@
+KAT — Kitty Package Manager
+Version: v1.01.0-dev
+Package revision: development-tree
+Downstream revision: 6bf558f485b14dfe128df4044bb92fb4461e7d2b
+STAGED_METADATA_OK
+STAGED_GENERATOR_OK
+STAGED_PINNED_OK
+KAT_OUTPUT_OK compact
+KAT_OUTPUT_OK quiet
+KAT_OUTPUT_OK auto
+KAT_OUTPUT_OK live
+KAT_OUTPUT_OK full
+STAGED_OUTPUT_OK

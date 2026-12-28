@@ -4,6 +4,7 @@ The status applies only to the environment named here. [Detailed package manager
 
 | Feature | Status | Evidence or remaining test |
 | --- | --- | --- |
+| KAT v1.01.0-dev | Disposable guest only | [Reviewed recipes and remaining gates](KAT-V1.01.0.md) |
 | KAT r103, first boot and native system identity | Verified in an installed build | [Stage 005 live UEFI guest](changes/ISO-006.md) |
 | System migration, kernel retention and independent recovery | Verified in an installed build | [Disposable Gentoo root](changes/MIGRATION-005.md) |
 | Source workspaces, ordered tweaks and scoped USE | Verified in an installed build | [Provenance](changes/SOURCE-011.md) and [flag resolution](changes/SOURCE-012.md) in staging |

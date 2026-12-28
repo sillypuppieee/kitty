@@ -1,0 +1,32 @@
+test_kat_command_identity (test_emerge.EmergeParity.test_kat_command_identity) ... ok
+test_context_conflict_leaves_entire_series_unapplied (test_kat_modifications.CarryForward.test_context_conflict_leaves_entire_series_unapplied) ... ok
+test_exact_version_still_checks_baseline (test_kat_modifications.CarryForward.test_exact_version_still_checks_baseline) ... ok
+test_private_preview_and_plain_build (test_kat_modifications.CarryForward.test_private_preview_and_plain_build) ... ok
+test_repository_downgrade_and_pin_guards (test_kat_modifications.CarryForward.test_repository_downgrade_and_pin_guards) ... ok
+test_versioned_directory_and_provenance (test_kat_modifications.CarryForward.test_versioned_directory_and_provenance) ... ok
+test_auto_and_resizing (test_kat_output.Presentation.test_auto_and_resizing) ... ok
+test_backends (test_kat_output.Presentation.test_backends) ... ok
+test_binary_and_summary (test_kat_output.Presentation.test_binary_and_summary) ... ok
+test_diagnostics_and_exit (test_kat_output.Presentation.test_diagnostics_and_exit) ... ok
+test_modes_and_large_stream (test_kat_output.Presentation.test_modes_and_large_stream) ... ok
+test_multilib_reset (test_kat_output.Presentation.test_multilib_reset) ... ok
+test_non_tty_and_color (test_kat_output.Presentation.test_non_tty_and_color) ... ok
+test_unknown_and_split_bytes (test_kat_output.Presentation.test_unknown_and_split_bytes) ... ok
+test_archive_paths_and_types (test_kat_sources.Candidate.test_archive_paths_and_types) ... ok
+test_cache_integrity (test_kat_sources.Candidate.test_cache_integrity) ... ok
+test_generated_permissions_and_provenance (test_kat_sources.Candidate.test_generated_permissions_and_provenance) ... ok
+test_installed_provider_and_same_version_drift (test_kat_sources.Candidate.test_installed_provider_and_same_version_drift) ... ok
+test_native_mask_and_ambiguity (test_kat_sources.Candidate.test_native_mask_and_ambiguity) ... ok
+test_no_shell_evaluation (test_kat_sources.Candidate.test_no_shell_evaluation) ... ok
+test_offline_recursive_mapping (test_kat_sources.Candidate.test_offline_recursive_mapping) ... ok
+test_public_identity (test_kat_sources.Candidate.test_public_identity) ... ok
+test_refuse_untrusted_fields (test_kat_sources.Candidate.test_refuse_untrusted_fields) ... ok
+test_review_binds_recipe_revision_and_mapping (test_kat_sources.Candidate.test_review_binds_recipe_revision_and_mapping) ... ok
+test_review_is_offline_and_does_not_publish (test_kat_sources.Candidate.test_review_is_offline_and_does_not_publish) ... ok
+test_selection_and_isolation (test_kat_sources.Candidate.test_selection_and_isolation) ... ok
+test_snapshot_environment_cleanup (test_kat_sources.Candidate.test_snapshot_environment_cleanup) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 3.126s
+
+OK

@@ -1,0 +1,23 @@
+[[sources]]
+atom = "sys-apps/which"
+origin = "https://gitlab.archlinux.org/archlinux/packaging/packages/which/-/raw/2.26-1/PKGBUILD"
+project = "which"
+provider = "arch"
+recipe_sha256 = "27841a03e15cdbdb066c5a02299a98dbb3abf69bfe8a807d6efa7f84a49e960e"
+revision = "1"
+sha256 = "758dc7d6fb44b9a2812a2884cacc6d19227dd3258d165357381a752cfa94f4b2"
+url = "https://ftp.gnu.org/gnu/which/which-2.26.tar.gz"
+version = "2.26"
+approval = "7d81b4971395cd51fe4081a4398a353e654a75a1e8832c1506932b8c050c5103"
+
+[[sources]]
+atom = "app-misc/hello"
+origin = "https://ftp.gnu.org/gnu/hello/hello-2.10.tar.gz"
+project = "hello"
+provider = "upstream"
+recipe_sha256 = "81db77b528c0605fe0e0183511d0d678d2886dafe3479fcb6a46b8d9a172431f"
+revision = "release-2.10"
+sha256 = "31e066137a962676e89f69d1b65382de95a7ef7d914b8cb956f41ea72e0f516b"
+url = "https://ftp.gnu.org/gnu/hello/hello-2.10.tar.gz"
+version = "2.10"
+approval = "e4b0d10a705efae33129b15acb4892eae73ff19dc8dfffcc7abb356f80f1467b"

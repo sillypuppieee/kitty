@@ -1,0 +1,62 @@
+{
+  "id": "KAT-V1.01.0",
+  "recorded_at": "2026-12-28T21:54:57.168244+00:00",
+  "status": "development",
+  "version": "v1.01.0-dev",
+  "packaged": "3.0.84-r106",
+  "native_tree": "1cf7888e0d30ec093f78bd79536ad1adde688b02",
+  "native_revision": "6bf558f485b14dfe128df4044bb92fb4461e7d2b",
+  "original": "Metadata discovery, overlays and standalone generation",
+  "replacement": "Review-bound local inputs, native temporary source repositories and VDB receipts",
+  "configuration_symbols": [
+    "--kat-provider",
+    "--kat-inspect",
+    "kitty-providers.toml",
+    "KAT_SOURCE"
+  ],
+  "acceptance": {
+    "arch": [
+      "which-2.26"
+    ],
+    "upstream": [
+      "hello-2.10",
+      "which-2.25",
+      "which-2.26"
+    ],
+    "debian": "signed metadata only",
+    "fedora": "spec refused",
+    "aur": "recipe refused"
+  },
+  "blockers": [
+    "provider coverage",
+    "mixed graph",
+    "resume and world",
+    "release verification"
+  ],
+  "host_deployed": false,
+  "evidence": [
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/README.md",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/arch-which.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/baseline.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/connectivity.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/debian-signature.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/extra-probes.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/guest-policy.toml",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/hello-2.10.toml",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/history.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/identity.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/legacy.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/permissions.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/provider-review.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/release-probes.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/replay.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/resolver.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/staged.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/unit.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/upgrade-policy.toml",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/upstream-hello.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/upstream-which.log",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/which-2.25.toml",
+    "/home/lillie/Projects/kitty/docs/development/changes/evidence/kat-v1.01.0/which-2.26.toml"
+  ]
+}

@@ -1,5 +1,7 @@
 # Kitty V1 development checkpoint
 
+The December 28 [KAT development checkpoint](KAT-V1.01.0.md) tracks source translation separately from the packaged r106 and image acceptance.
+
 Updated 19 December 2026. `kitty-development-amd64-v1-stage-005.iso` passed QEMU UEFI boot, first-boot preferences and installed system verification. [Boot evidence and screenshot](changes/ISO-006.md) · [Acceptance matrix](FEATURE-MATRIX.md) · [Next steps](MASTER-NEXT-STEPS.md)
 
 | V1 area | Evidence | Remaining work |

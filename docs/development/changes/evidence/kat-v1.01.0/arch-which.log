@@ -1,0 +1,351 @@
+vic bootstrap
+export PATH=/usr/bin:/usr/sbin:/bin:/sbin HOME=/root
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mkdir -p /scratch
+mount /dev/vdb /scratch
+test -f /scratch/run.sh || echo b > /proc/sysrq-trigger
+bash /scratch/run.sh
+echo KAT_STATUS=$?
+sync
+echo b >/proc/sysrq-trigger
++ cd /scratch
++ chown -hR 0:0 /etc /root /scratch
++ chown 0:0 / /usr /usr/bin /usr/sbin /usr/lib /usr/lib64 /var /var/lib /var/db /var/tmp /tmp
++ chmod 1777 /tmp /var/tmp
++ chown -hR portage:portage /var/cache/distfiles /var/cache/binpkgs /var/tmp/portage /var/lib/portage/home
++ mount -t tmpfs -o mode=1777 tmpfs /tmp
++ mount -t tmpfs tmpfs /run
++ mkdir -p /dev/pts
++ mount -t devpts devpts /dev/pts
++ ln -sfn /proc/self/fd /dev/fd
++ ln -sfn /proc/self/fd/0 /dev/stdin
++ ln -sfn /proc/self/fd/1 /dev/stdout
++ ln -sfn /proc/self/fd/2 /dev/stderr
++ mkdir -p /dev/shm
++ mount -t tmpfs -o mode=1777 tmpfs /dev/shm
++ chown -hR 0:0 /scratch /etc/portage
++ chmod 0755 /scratch
++ tar -C /scratch -cf - usr
++ tar --keep-directory-symlink -xf - -C /
++ kat --version
+KAT — Kitty Package Manager
+Version: v1.01.0-dev
+Upstream base: Portage 3.0.84
+Package revision: 3.0.84-r107
+Upstream revision: d7b29f0a71bf3f61e34e64adfbf8695662c1dc8f
+Downstream revision: 7d5ebaabb77c09c581f656aae28e62ec265e02dd
+Build configuration: native-extensions=true, system-wide=true, code-only=false
+Build date: 2026-12-27
++ cp /scratch/registry.toml /etc/portage/kitty-providers.toml
++ cp -r /scratch/inputs /etc/portage/kitty-sources
++ mkdir -p /etc/portage/package.accept_keywords
++ echo '=sys-apps/which-2.26 ~amd64'
++ export 'FEATURES=userpriv userfetch sandbox usersandbox network-sandbox buildpkg -news -parallel-install'
++ FEATURES='userpriv userfetch sandbox usersandbox network-sandbox buildpkg -news -parallel-install'
++ export MAKEOPTS=-j2 CLEAN_DELAY=0 FETCHCOMMAND=/bin/false RESUMECOMMAND=/bin/false
++ MAKEOPTS=-j2
++ CLEAN_DELAY=0
++ FETCHCOMMAND=/bin/false
++ RESUMECOMMAND=/bin/false
++ export PKGDIR=/var/cache/binpkgs BINPKG_FORMAT=gpkg
++ PKGDIR=/var/cache/binpkgs
++ BINPKG_FORMAT=gpkg
++ kat --kat-inspect=recipe --kat-provider=arch =sys-apps/which-2.26
+!!! Section 'kitty-fixture' in repos.conf has location attribute set to nonexistent directory: '/scratch/fixture.04EPQM'
+KAT source · sys-apps/which-2.26 (arch) · review approved
+Review SHA-256: 7d81b4971395cd51fe4081a4398a353e654a75a1e8832c1506932b8c050c5103
+# Generated from a pinned source release for local review.
+EAPI=8
+RESTRICT="fetch mirror"
+DESCRIPTION="Locally generated source package"
+HOMEPAGE="https://ftp.gnu.org/gnu/which/which-2.26.tar.gz"
+SRC_URI="https://ftp.gnu.org/gnu/which/which-2.26.tar.gz -> kat-758dc7d6fb44b9a2812a2884cacc6d19227dd3258d165357381a752cfa94f4b2.tar.gz"
+S="${WORKDIR}/which-2.26"
+LICENSE="GPL-3+"
+SLOT="0"
+KEYWORDS="~amd64"
+RDEPEND="app-shells/bash sys-libs/glibc"
+DEPEND="${RDEPEND}"
+BDEPEND="dev-build/make"
+
+DIST kat-758dc7d6fb44b9a2812a2884cacc6d19227dd3258d165357381a752cfa94f4b2.tar.gz 205751 BLAKE2B 278a15215064d63b5363001090cf1145369c8cecd436e7253c492924ea23f5b053222c9647b096d5ed62cd7437497c9d5440d1dc95315039fb2613e1a595af15 SHA512 067dfea41a327cacd376771168bedc3c3db6dd2f72cc7875119a2941567464f21c7f1725d15c4d734118770e3e664c3da029f71782e2d243504ec17e3fa0c144
+
++ kat --kat-provider=arch --output=compact --pretend =which-2.26
+!!! Section 'kitty-fixture' in repos.conf has location attribute set to nonexistent directory: '/scratch/fixture.04EPQM'
+KAT source · sys-apps/which-2.26 (arch) · review approved · 7d81b4971395
+KAT Resolving dependencies
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ...
+Dependency resolution took 45.43 s (backtrack: 0/20).
+
+KAT Dependencies resolved
+KAT · Transaction plan
+PACKAGE         VERSION      ACTION   METHOD
+sys-apps/which  2.23 → 2.26  Upgrade  Source / arch
+Upgrade: 1
+Source / arch: 1
+Estimated source work: unknown
+KAT · Configuration and package details
+  sys-apps/which-2.26:0::kat-arch (restricted files available) (masked) 0 KiB
+
+Total: 1 package (1 upgrade), Size of downloads: 0 KiB
+Fetch Restriction: 1 package
++ kat --kat-provider=arch --output=compact --verbose =which-2.26
+!!! Section 'kitty-fixture' in repos.conf has location attribute set to nonexistent directory: '/scratch/fixture.04EPQM'
+KAT source · sys-apps/which-2.26 (arch) · review approved · 7d81b4971395
+KAT Resolving dependencies
+
+These are the packages that would be merged, in order:
+
+Calculating dependencies ...
+Dependency resolution took 22.65 s (backtrack: 0/20).
+
+KAT · Transaction plan
+PACKAGE         VERSION      ACTION   METHOD
+sys-apps/which  2.23 → 2.26  Upgrade  Source / arch
+  sys-apps/which-2.26:0::kat-arch (restricted files available) (masked)
+Upgrade: 1
+Source / arch: 1
+Estimated source work: unknown
+KAT · Configuration and package details
+  sys-apps/which-2.26:0::kat-arch (restricted files available) (masked) 0 KiB
+
+Total: 1 package (1 upgrade), Size of downloads: 0 KiB
+Fetch Restriction: 1 package
+
+KAT Dependencies resolved
+KAT Processing 1 package job
+
+>>> Verifying ebuild manifests
+KAT Source  sys-apps/which-2.26::kat-arch
+
+>>> Emerging (1 of 1) sys-apps/which-2.26::kat-arch
+ * kat-758dc7d6fb44b9a2812a2884cacc6d19227dd3258d165357381a752cfa94f4b2.tar.gz BLAKE2B SHA512 size ;-) ...                                 [ ok ]
+>>> Unpacking source...
+>>> Unpacking 'kat-758dc7d6fb44b9a2812a2884cacc6d19227dd3258d165357381a752cfa94f4b2.tar.gz' to /var/tmp/portage/sys-apps/which-2.26/work
+>>> Source unpacked in /var/tmp/portage/sys-apps/which-2.26/work
+>>> Preparing source in /var/tmp/portage/sys-apps/which-2.26/work/which-2.26 ...
+>>> Source prepared.
+KAT sys-apps/which-2.26  Configure
+>>> Configuring source in /var/tmp/portage/sys-apps/which-2.26/work/which-2.26 ...
+ * econf: updating which-2.26/config.guess with /usr/share/gnuconfig/config.guess
+ * econf: updating which-2.26/config.sub with /usr/share/gnuconfig/config.sub
+KAT · Configuring sys-apps/which-2.26
+[...]  CONFIG   ./configure --prefix=/usr --build=x86_64-pc-linux-gnu --host=x86_64-pc-linux-gnu --mandir=/usr/share/man --infodir=/usr/share/info --datadir=/usr/share --sysconfdir=/etc --localstatedir=/var/lib --datarootdir=/usr/share --disable-dependency-tracking --disable-silent-rules --docdir=/usr/share/doc/which-2.26 --htmldir=/usr/share/doc/which-2.26/html --libdir=/usr/lib64
+[...]  CONFIG   checking for a BSD-compatible install... /usr/bin/install -c
+[...]  CONFIG   checking whether sleep supports fractional seconds... yes
+[...]  CONFIG   checking filesystem timestamp resolution... 0.01
+[...]  CONFIG   checking whether build environment is sane... yes
+[...]  CONFIG   checking for a race-free mkdir -p... /usr/bin/mkdir -p
+[...]  CONFIG   checking for gawk... gawk
+[...]  CONFIG   checking whether make sets $(MAKE)... yes
+[...]  CONFIG   checking whether make supports nested variables... yes
+[...]  CONFIG   checking xargs -n works... yes
+[...]  CONFIG   checking whether UID '250' is supported by ustar format... yes
+[...]  CONFIG   checking whether GID '250' is supported by ustar format... yes
+[...]  CONFIG   checking how to create a ustar tar archive... gnutar
+[...]  CONFIG   checking whether to enable maintainer-specific portions of Makefiles... no
+[...]  CONFIG   checking for x86_64-pc-linux-gnu-gcc... x86_64-pc-linux-gnu-gcc
+[...]  CONFIG   checking whether the C compiler works... yes
+[...]  CONFIG   checking for C compiler default output file name... a.out
+[...]  CONFIG   checking for suffix of executables...
+[...]  CONFIG   checking whether we are cross compiling... no
+[...]  CONFIG   checking for suffix of object files... o
+[...]  CONFIG   checking whether the compiler supports GNU C... yes
+[...]  CONFIG   checking whether x86_64-pc-linux-gnu-gcc accepts -g... yes
+[...]  CONFIG   checking for x86_64-pc-linux-gnu-gcc option to enable C23 features... none needed
+[...]  CONFIG   checking whether x86_64-pc-linux-gnu-gcc understands -c and -o together... yes
+[...]  CONFIG   checking whether make supports the include directive... yes (GNU style)
+[...]  CONFIG   checking dependency style of x86_64-pc-linux-gnu-gcc... none
+[...]  CONFIG   checking for x86_64-pc-linux-gnu-g++... x86_64-pc-linux-gnu-g++
+[...]  CONFIG   checking whether the compiler supports GNU C++... yes
+[...]  CONFIG   checking whether x86_64-pc-linux-gnu-g++ accepts -g... yes
+[...]  CONFIG   checking dependency style of x86_64-pc-linux-gnu-g++... none
+[...]  CONFIG   checking how to run the C++ preprocessor... x86_64-pc-linux-gnu-g++ -E
+[...]  CONFIG   checking build system type... x86_64-pc-linux-gnu
+[...]  CONFIG   checking host system type... x86_64-pc-linux-gnu
+[...]  CONFIG   checking how to run the C preprocessor... x86_64-pc-linux-gnu-gcc -E
+[...]  CONFIG   checking for egrep -e... /usr/bin/grep -E
+[...]  CONFIG   checking whether C++ compiler accepts -ferror-limit=2... no
+[...]  CONFIG   checking whether C++ compiler accepts -fmax-errors=2... yes
+[...]  CONFIG   checking for xmalloc in -liberty... yes
+configure: xmalloc function found in libiberty
+[...]  CONFIG   checking for library containing GetProfilesDirectoryA... no
+[...]  CONFIG   checking for stdio.h... yes
+[...]  CONFIG   checking for stdlib.h... yes
+[...]  CONFIG   checking for string.h... yes
+[...]  CONFIG   checking for inttypes.h... yes
+[...]  CONFIG   checking for stdint.h... yes
+[...]  CONFIG   checking for strings.h... yes
+[...]  CONFIG   checking for sys/stat.h... yes
+[...]  CONFIG   checking for sys/types.h... yes
+[...]  CONFIG   checking for unistd.h... yes
+[...]  CONFIG   checking for unistd.h... (cached) yes
+[...]  CONFIG   checking for string.h... (cached) yes
+[...]  CONFIG   checking for libiberty.h... no
+[...]  CONFIG   checking whether stat file-mode macros are broken... no
+[...]  CONFIG   checking for an ANSI C-conforming const... yes
+[...]  CONFIG   checking for size_t... yes
+[...]  CONFIG   checking for uid_t... yes
+[...]  CONFIG   checking for gid_t... yes
+[...]  CONFIG   checking type of array argument to getgroups... gid_t
+[...]  CONFIG   checking for strchr... yes
+[...]  CONFIG   checking for memcpy... yes
+[...]  CONFIG   checking for getopt_long... yes
+[...]  CONFIG   checking for getcwd... yes
+[...]  CONFIG   checking for getwd... yes
+[...]  CONFIG   checking for sysconf... yes
+[...]  CONFIG   checking for getgroups... yes
+[...]  CONFIG   checking for eaccess... yes
+[...]  CONFIG   checking for x86_64-pc-linux-gnu-gcc option to support large files... none needed
+[...]  CONFIG   checking for ar... ar
+[...]  CONFIG   checking for x86_64-pc-linux-gnu-ranlib... x86_64-pc-linux-gnu-ranlib
+[...]  CONFIG   checking for stdlib.h... (cached) yes
+[...]  CONFIG   checking for memory.h... yes
+[...]  CONFIG   checking for pwd.h... yes
+[...]  CONFIG   checking for strings.h... (cached) yes
+[...]  CONFIG   checking for getpwent... yes
+[...]  CONFIG   checking for getpwnam... yes
+[...]  CONFIG   checking for getpwuid... yes
+[...]  CONFIG   checking whether getpw functions are declared in pwd.h... yes
+[...]  CONFIG   checking that generated files are newer than configure... done
+[...]  CONFIG   configure: creating ./config.status
+config.status: creating maintMakefile
+config.status: creating Makefile
+config.status: creating config.h
+config.status: executing depfiles commands
+>>> Source configured.
+KAT · sys-apps/which-2.26 | configure exit 0 | 52s | 0 warnings | 0 error lines
+  Build log: /var/tmp/portage/sys-apps/which-2.26/temp/build.log
+KAT sys-apps/which-2.26  Compile
+>>> Compiling source in /var/tmp/portage/sys-apps/which-2.26/work/which-2.26 ...
+make -j2
+make  all-recursive
+make[1]: Entering directory '/var/tmp/portage/sys-apps/which-2.26/work/which-2.26'
+Making all in .
+make[2]: Entering directory '/var/tmp/portage/sys-apps/which-2.26/work/which-2.26'
+KAT · Building sys-apps/which-2.26
+  Configured make jobs: 2
+  Configured defaults (actual commands in the build log)
+  CFLAGS         -O2 -pipe
+  CXXFLAGS       -O2 -pipe
+  LDFLAGS        -Wl,-O1 -Wl,--as-needed -Wl,-z,pack-relative-relocs
+  CHOST          x86_64-pc-linux-gnu
+  ABI            amd64
+  MULTILIB_ABIS  amd64 x86
+  MAKEOPTS       -j2
+  Observed driver: x86_64-pc-linux-gnu-gcc
+[...]  CC       getopt.c
+[...]  CC       getopt1.c
+[...]  CC       bash.c
+[...]  CC       which.c
+[...]  CC       tilde.c
+[...]  LINK     which
+make[2]: Leaving directory '/var/tmp/portage/sys-apps/which-2.26/work/which-2.26'
+make[1]: Leaving directory '/var/tmp/portage/sys-apps/which-2.26/work/which-2.26'
+>>> Source compiled.
+KAT · sys-apps/which-2.26 | compile exit 0 | 8s | 0 warnings | 0 error lines
+  Build log: /var/tmp/portage/sys-apps/which-2.26/temp/build.log
+KAT sys-apps/which-2.26  Test
+>>> Test phase [not enabled]: sys-apps/which-2.26
+KAT sys-apps/which-2.26  Install
+
+>>> Install sys-apps/which-2.26 into /var/tmp/portage/sys-apps/which-2.26/image
+make -j2 DESTDIR=/var/tmp/portage/sys-apps/which-2.26/image install
+make  install-recursive
+make[1]: Entering directory '/var/tmp/portage/sys-apps/which-2.26/work/which-2.26'
+Making install in .
+make[2]: Entering directory '/var/tmp/portage/sys-apps/which-2.26/work/which-2.26'
+make[3]: Entering directory '/var/tmp/portage/sys-apps/which-2.26/work/which-2.26'
+ /usr/bin/mkdir -p '/var/tmp/portage/sys-apps/which-2.26/image/usr/bin'
+ /usr/bin/mkdir -p '/var/tmp/portage/sys-apps/which-2.26/image/usr/share/info'
+KAT · Installing sys-apps/which-2.26
+[...]  INSTALL  /var/tmp/portage/sys-apps/which-2.26/image/usr/bin
+[...]  INSTALL  /var/tmp/portage/sys-apps/which-2.26/image/usr/share/info
+ /usr/bin/mkdir -p '/var/tmp/portage/sys-apps/which-2.26/image/usr/share/man/man1'
+[...]  INSTALL  /var/tmp/portage/sys-apps/which-2.26/image/usr/share/man/man1
+ install-info --info-dir='/var/tmp/portage/sys-apps/which-2.26/image/usr/share/info' '/var/tmp/portage/sys-apps/which-2.26/image/usr/share/info/which.info'
+make[3]: Leaving directory '/var/tmp/portage/sys-apps/which-2.26/work/which-2.26'
+make[2]: Leaving directory '/var/tmp/portage/sys-apps/which-2.26/work/which-2.26'
+make[1]: Leaving directory '/var/tmp/portage/sys-apps/which-2.26/work/which-2.26'
+>>> Completed installing sys-apps/which-2.26 into /var/tmp/portage/sys-apps/which-2.26/image
+
+ * Final size of build directory: 1172 KiB (1.1 MiB)
+ * Final size of installed tree:   124 KiB
+
+KAT · sys-apps/which-2.26 | install exit 0 | 15s | 0 warnings | 0 error lines
+  Build log: /var/tmp/portage/sys-apps/which-2.26/temp/build.log
+strip: x86_64-pc-linux-gnu-strip --strip-unneeded -N __gentoo_check_ldflags__ -R .comment -R .GCC.command.line -R .note.gnu.gold-version
+   /usr/bin/which
+>>> Creating binpkg
+>>> Done.
+
+>>> Installing (1 of 1) sys-apps/which-2.26::kat-arch
+ * checking 8 files for package collisions
+>>> Merging sys-apps/which-2.26 to /
+--- /usr/
+--- /usr/bin/
+>>> /usr/bin/which
+--- /usr/share/
+--- /usr/share/info/
+>>> /usr/share/info/which.info.bz2
+--- /usr/share/man/
+--- /usr/share/man/man1/
+>>> /usr/share/man/man1/which.1.bz2
+--- /usr/share/doc/
+>>> /usr/share/doc/which-2.26/
+>>> /usr/share/doc/which-2.26/AUTHORS.bz2
+>>> /usr/share/doc/which-2.26/README.alias.bz2
+>>> /usr/share/doc/which-2.26/NEWS.bz2
+>>> /usr/share/doc/which-2.26/README.bz2
+>>> /usr/share/doc/which-2.26/README.md.bz2
+>>> Safely unmerging already-installed instance...
+--- replaced obj /usr/share/man/man1/which.1.bz2
+--- replaced dir /usr/share/man/man1
+--- replaced dir /usr/share/man
+--- replaced obj /usr/share/info/which.info.bz2
+--- replaced dir /usr/share/info
+<<<          obj /usr/share/doc/which-2.23/README.md.bz2
+<<<          obj /usr/share/doc/which-2.23/README.bz2
+<<<          obj /usr/share/doc/which-2.23/README.alias.bz2
+<<<          obj /usr/share/doc/which-2.23/NEWS.bz2
+<<<          obj /usr/share/doc/which-2.23/AUTHORS.bz2
+--- replaced dir /usr/share/doc
+--- replaced dir /usr/share
+--- replaced obj /usr/bin/which
+--- replaced dir /usr/bin
+--- replaced dir /usr
+<<<          dir /usr/share/doc/which-2.23
+>>> Regenerating /etc/ld.so.cache...
+>>> Original instance of package unmerged safely.
+>>> sys-apps/which-2.26 merged.
+
+>>> Completed (1 of 1) sys-apps/which-2.26::kat-arch
+KAT [1/1] sys-apps/which-2.26
+
+ * Regenerating GNU info directory index...
+ * Processed 104 info files.
+KAT · Transaction finished | 2m 32s
+  sys-apps/which-2.26  Upgraded  Source / arch
+  Completed: 1/1 | Compiler warnings observed: 0
+  Source / arch: 1
++ /usr/bin/which --version
+GNU which v2.26, Copyright (C) 1999 - 2026 Carlo Wood.
+GNU which comes with ABSOLUTELY NO WARRANTY;
+This program is free software; your freedom to use, change
+and distribute this program is protected by the GPL.
++ grep -Fx /usr/bin/which /var/db/pkg/sys-apps/which-2.26/CONTENTS
++ grep -F ' /usr/bin/which ' /var/db/pkg/sys-apps/which-2.26/CONTENTS
+obj /usr/bin/which 82683a136726a16caabc94a9dda93c0b 1798375937
++ cat /var/db/pkg/sys-apps/which-2.26/repository
+kat-arch
++ test -s /var/db/pkg/sys-apps/which-2.26/KAT_SOURCE
++ find /var/cache/binpkgs -name '*.gpkg.tar'
+/var/cache/binpkgs/sys-apps/which/which-2.26-1.gpkg.tar
++ echo KAT_GUEST_OK
+KAT_GUEST_OK
+KAT_STATUS=0
+[  231.645720] sysrq: Resetting
